@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Invoices;
 
 use App\Filament\Resources\Invoices\Pages\CreateInvoice;
+use App\Filament\Resources\Invoices\Pages\CreateProforma;
 use App\Filament\Resources\Invoices\Schemas\InvoiceForm;
 use App\Models\Invoice;
 use Filament\Resources\Resource;
@@ -10,7 +11,7 @@ use Filament\Schemas\Schema;
 
 /**
  * Invoices. Reached from the "Contabilità" page (App\Filament\Pages\Contabilita),
- * so it has no menu entry of its own. For now only "Nuova fattura" exists.
+ * so it has no menu entry of its own. For now "Nuova fattura" and "Nuovo proforma".
  */
 class InvoiceResource extends Resource
 {
@@ -33,6 +34,7 @@ class InvoiceResource extends Resource
     {
         return [
             'create' => CreateInvoice::route('/create'),
+            'create-proforma' => CreateProforma::route('/proforma/nuovo'),
         ];
     }
 }

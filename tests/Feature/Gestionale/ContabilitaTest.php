@@ -9,6 +9,9 @@ use App\Enums\WithholdingReason;
 use App\Enums\WithholdingType;
 use App\Filament\Pages\Contabilita;
 use App\Filament\Resources\Invoices\Pages\CreateInvoice;
+use App\Filament\Resources\Invoices\Pages\CreateProforma;
+use App\Filament\Support\ProformaActions;
+use App\Mail\ProformaMail;
 use App\Models\AccessLog;
 use App\Models\Appointment;
 use App\Models\Expense;
@@ -21,6 +24,7 @@ use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -56,8 +60,97 @@ class ContabilitaTest extends TestCase
         Livewire::test(Contabilita::class)
             ->assertSee(['Contabilità', 'Nuova fattura', 'Novembre 2026', '(Mese corrente)', 'Informazioni generali', '2 documenti emessi', '202,00 €', '152,00 €', 'Da incassare: 1', '75,2% del fatturato'])
             ->assertSee(['Fatture Attive', 'Fatture Passive', 'Proforma', 'Sedute da saldare', 'Spese', 'Cerca cliente...', '1/2026', 'Rossi Mario'])
-            ->set('tab', 'proforma')
+            ->set('tab', 'unpaid_sessions')
             ->assertSee('Work in progress');
+    }
+
+    #[Test]
+    public function aProformaIsCreatedWithItsOwnNumbering(): void
+    {
+        $this->invoice(['number' => 1, 'total' => 100]);
+
+        Livewire::test(Contabilita::class)
+            ->set('tab', 'proforma')
+            ->assertSee(['Non abbiamo trovato nessun documento', 'Crea il tuo primo proforma', 'Crea nuovo documento']);
+
+        Livewire::test(CreateProforma::class)
+            ->assertSee(['Nuovo proforma', 'Informazioni relative al proforma', 'Accettato', 'Termine ultimo pagamento', 'Crea documento'])
+            ->assertDontSee('Tipo documento')
+            ->assertSchemaStateSet(['number' => 1, 'accepted' => false])
+            ->fillForm(['patient_id' => $this->patient->id, 'payment_method' => 'cash', 'due_on' => '2026-12-17'])
+            ->fillForm(fn (array $state) => ['items' => array_map(fn () => ['description' => 'Terapia manuale', 'quantity' => '1', 'discount' => '0'], $state['items'])])
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertSet('savedProformaId', Invoice::proformas()->value('id'))
+            ->mountAction('saved', ['record' => Invoice::proformas()->value('id')])
+            ->assertMountedActionModalSee(['Documento salvato!', 'Cosa vuoi fare adesso?', 'Apri PDF', 'Invia per email', 'Torna alla contabilità'])
+            // Clicking "Crea documento" again does not create a second proforma.
+            ->call('create');
+        $this->assertSame(1, Invoice::proformas()->count());
+
+        Livewire::test(CreateProforma::class)
+            ->mountAction('sendProforma', ['record' => Invoice::proformas()->value('id')])
+            ->assertActionDataSet(['email' => $this->patient->email])
+            ->assertMountedActionModalSee(['Invio documento per email', '1/2026', 'Rossi Mario', 'Invia', 'cartella spam']);
+
+        $proforma = Invoice::proformas()->firstOrFail();
+        $this->assertSame('1/2026', $proforma->display_number);
+        $this->assertFalse($proforma->accepted);
+        $this->assertFalse($proforma->paid);
+        $this->assertSame('50.00', $proforma->total);
+        $this->assertStringContainsString('non costituisce fattura valida', $proforma->central_text);
+        $this->assertSame(2, Invoice::nextNumber(2026, Invoice::KIND_PROFORMA));
+        $this->assertSame(2, Invoice::nextNumber(2026));
+
+        // The proforma do not count in the summary nor in "Fatture Attive".
+        Livewire::test(Contabilita::class)
+            ->assertSee('1 documenti emessi')
+            ->assertCanNotSeeTableRecords([$proforma])
+            ->set('tab', 'proforma')
+            ->assertCanSeeTableRecords([$proforma])
+            ->assertSee(['Rossi Mario', '17-12-2026', 'NO']);
+    }
+
+    #[Test]
+    public function aProformaCanBeAcceptedSentDuplicatedAndDeleted(): void
+    {
+        Mail::fake();
+        $proforma = $this->invoice(['kind' => 'proforma', 'number' => 1, 'total' => 52, 'customer' => ['name' => 'Rossi Mario', 'email' => 'mario@example.test']]);
+        $proforma->items()->create(['description' => 'Terapia manuale', 'unit_price' => 48.08, 'quantity' => 1, 'vat_code' => 'N2.2', 'total' => 48.08]);
+
+        Livewire::test(Contabilita::class)
+            ->set('tab', 'proforma')
+            ->callTableColumnAction('accepted', $proforma)
+            ->mountTableAction('sendProforma', $proforma)
+            ->assertTableActionDataSet(['email' => 'mario@example.test'])
+            ->setTableActionData(['email' => 'altro@example.test'])
+            ->callMountedTableAction()
+            ->assertHasNoTableActionErrors()
+            ->assertNotified('Proforma 1/2026 inviato')
+            ->callTableAction('duplicate', $proforma)
+            ->assertNotified('Proforma 2/2026 creato');
+
+        $this->assertTrue($proforma->fresh()->accepted);
+        $this->assertNotNull($proforma->fresh()->sent_at);
+        Mail::assertSent(ProformaMail::class, fn (ProformaMail $mail) => $mail->hasTo('altro@example.test') && $mail->number === '1/2026');
+        $this->assertDatabaseHas('access_logs', ['event' => 'proforma_sent', 'subject_id' => $this->patient->id]);
+
+        $copy = Invoice::proformas()->where('number', 2)->firstOrFail();
+        $this->assertFalse($copy->accepted);
+        $this->assertNull($copy->sent_at);
+        $this->assertSame(1, $copy->items()->count());
+
+        $this->get(ProformaActions::pdfUrl($proforma))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+
+        Livewire::test(Contabilita::class)
+            ->set('tab', 'proforma')
+            ->callTableAction('delete', $copy);
+        $this->assertModelMissing($copy);
+
+        // An invoice is never deleted, and has no proforma PDF.
+        $invoice = $this->invoice(['number' => 1]);
+        $this->assertFalse(auth()->user()->can('delete', $invoice));
+        $this->get(ProformaActions::pdfUrl($invoice))->assertNotFound();
     }
 
     #[Test]

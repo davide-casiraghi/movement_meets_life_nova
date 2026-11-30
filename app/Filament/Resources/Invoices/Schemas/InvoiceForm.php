@@ -43,22 +43,22 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\HtmlString;
 
 /**
- * "Nuovo documento contabile": Generali, Prestazione (the lines), Tassazione,
- * Coordinate bancarie, Altro, and the sticky bar with the totals at the bottom.
- * Defaults come from config('gestionale.invoice').
+ * "Nuovo documento contabile" and "Nuovo proforma": Generali, Prestazione (the
+ * lines), Tassazione, Coordinate bancarie, Altro, and the sticky bar with the
+ * totals at the bottom. Defaults come from config('gestionale.invoice').
  */
 class InvoiceForm
 {
-    public static function configure(Schema $schema): Schema
+    public static function configure(Schema $schema, string $kind = Invoice::KIND_INVOICE): Schema
     {
         return $schema
             ->columns(1)
             ->components([
-                self::general(),
+                $kind === Invoice::KIND_PROFORMA ? self::proformaGeneral() : self::general(),
                 self::lines(),
                 self::taxation(),
                 self::bank(),
-                self::other(),
+                self::other($kind),
                 View::make('filament.gestionale.invoice-summary')
                     ->viewData(fn (Get $get) => self::summary($get)),
             ]);
@@ -69,45 +69,16 @@ class InvoiceForm
         return PatientForm::darkSection('Generali', 'Informazioni relative alla fatturazione', Heroicon::UserCircle)
             ->columns(3)
             ->schema([
-                Select::make('patient_id')
-                    ->label('Paziente')
-                    ->placeholder('Cerca paziente...')
-                    ->options(fn () => Patient::query()
-                        ->orderBy('last_name')->orderBy('first_name')
-                        ->get()
-                        ->mapWithKeys(fn (Patient $p) => [$p->id => $p->full_name.($p->birth_date ? ' - '.$p->birth_date->format('d/m/Y') : '')]))
-                    ->searchable()
-                    ->required(),
+                self::patient(),
                 Select::make('type')
                     ->label('Tipo documento')
                     ->options(InvoiceType::class)
                     ->default(config('gestionale.invoice.type'))
                     ->selectablePlaceholder(false)
                     ->required(),
-                TextInput::make('number')
-                    ->label('Numero')
-                    ->integer()
-                    ->minValue(1)
-                    ->default(fn () => Invoice::nextNumber((int) now()->year))
-                    ->required()
-                    ->rule(fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
-                        $year = self::year($get('issued_on'));
+                self::number(Invoice::KIND_INVOICE),
 
-                        if ($year && Invoice::query()->where('year', $year)->where('number', (int) $value)->exists()) {
-                            $fail("Il numero {$value} è già stato usato nel {$year}: il primo libero è ".Invoice::nextNumber($year).'.');
-                        }
-                    }),
-
-                self::date('issued_on', 'Data documento')
-                    ->default(today())
-                    ->required()
-                    ->live()
-                    // A new year starts a new sequence.
-                    ->afterStateUpdated(function (?string $old, ?string $state, Set $set) {
-                        if (self::year($old) !== self::year($state) && self::year($state)) {
-                            $set('number', Invoice::nextNumber(self::year($state)));
-                        }
-                    }),
+                self::issuedOn(Invoice::KIND_INVOICE),
                 Select::make('payment_method')
                     ->label('Metodo pagamento')
                     ->options(PaymentMethod::class)
@@ -131,6 +102,80 @@ class InvoiceForm
                     ->label(FormHelpers::optional('Termine ultimo pagamento'))
                     ->afterOrEqual('issued_on'),
             ]);
+    }
+
+    /** "Generali" of a proforma: no document type nor payment, "Accettato" instead. */
+    private static function proformaGeneral()
+    {
+        return PatientForm::darkSection('Generali', 'Informazioni relative al proforma', Heroicon::UserCircle)
+            ->columns(3)
+            ->schema([
+                self::patient(),
+                self::number(Invoice::KIND_PROFORMA)
+                    ->hintIcon(Heroicon::QuestionMarkCircle, tooltip: 'I proforma hanno una numerazione propria, separata da quella delle fatture.'),
+                self::issuedOn(Invoice::KIND_PROFORMA),
+                self::date('due_on', 'Termine ultimo pagamento')
+                    ->label(FormHelpers::optional('Termine ultimo pagamento'))
+                    ->afterOrEqual('issued_on'),
+                Select::make('payment_method')
+                    ->label('Metodo pagamento')
+                    ->options(PaymentMethod::class)
+                    ->placeholder('Seleziona metodo pagamento')
+                    ->required(),
+                Group::make([
+                    Text::make(new HtmlString('<span class="gest-field-label">Stato documento<sup class="gest-required">*</sup></span>')),
+                    Checkbox::make('accepted')
+                        ->label('Accettato')
+                        ->live()
+                        ->extraFieldWrapperAttributes(fn (Get $get) => ['class' => 'gest-paid-box '.($get('accepted') ? 'gest-paid-box-on' : 'gest-paid-box-off')]),
+                ])->extraAttributes(['class' => 'gest-paid-group']),
+                // The kind of invoice the proforma will become.
+                Hidden::make('type')->default(config('gestionale.invoice.type')),
+            ]);
+    }
+
+    private static function patient(): Select
+    {
+        return Select::make('patient_id')
+            ->label('Paziente')
+            ->placeholder('Cerca paziente...')
+            ->options(fn () => Patient::query()
+                ->orderBy('last_name')->orderBy('first_name')
+                ->get()
+                ->mapWithKeys(fn (Patient $p) => [$p->id => $p->full_name.($p->birth_date ? ' - '.$p->birth_date->format('d/m/Y') : '')]))
+            ->searchable()
+            ->required();
+    }
+
+    private static function number(string $kind): TextInput
+    {
+        return TextInput::make('number')
+            ->label('Numero')
+            ->integer()
+            ->minValue(1)
+            ->default(fn () => Invoice::nextNumber((int) now()->year, $kind))
+            ->required()
+            ->rule(fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get, $kind): void {
+                $year = self::year($get('issued_on'));
+
+                if ($year && Invoice::numberTaken($year, (int) $value, $kind)) {
+                    $fail("Il numero {$value} è già stato usato nel {$year}: il primo libero è ".Invoice::nextNumber($year, $kind).'.');
+                }
+            });
+    }
+
+    private static function issuedOn(string $kind): DatePicker
+    {
+        return self::date('issued_on', 'Data documento')
+            ->default(today())
+            ->required()
+            ->live()
+            // A new year starts a new sequence.
+            ->afterStateUpdated(function (?string $old, ?string $state, Set $set) use ($kind) {
+                if (self::year($old) !== self::year($state) && self::year($state)) {
+                    $set('number', Invoice::nextNumber(self::year($state), $kind));
+                }
+            });
     }
 
     private static function lines()
@@ -344,7 +389,7 @@ class InvoiceForm
             ]);
     }
 
-    private static function other()
+    private static function other(string $kind = Invoice::KIND_INVOICE)
     {
         return PatientForm::darkSection('Altro', 'Informazioni aggiuntive alla fatturazione', Heroicon::UserCircle)
             ->collapsed()
@@ -360,7 +405,9 @@ class InvoiceForm
 
                 Textarea::make('central_text')
                     ->label(FormHelpers::optional('Dicitura Centrale'))
-                    ->default(collect(config('gestionale.invoice.central_texts'))->firstWhere('default', true)['text'] ?? null)
+                    ->default($kind === Invoice::KIND_PROFORMA
+                        ? config('gestionale.invoice.proforma_central_text')
+                        : (collect(config('gestionale.invoice.central_texts'))->firstWhere('default', true)['text'] ?? null))
                     ->rows(3)
                     ->maxLength(1000)
                     ->live(debounce: 500)

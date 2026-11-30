@@ -51,6 +51,9 @@ return [
             'bic' => env('GESTIONALE_BANK_BIC'),
         ],
 
+        // "Dicitura centrale" proposed for a new proforma.
+        'proforma_central_text' => "Il presente documento non costituisce fattura valida ai fini del DpR 633 26/10/1972 e successive modifiche. La fattura definitiva verrà emessa all'atto del pagamento del corrispettivo (articolo 6, comma 3, DpR 633/72)",
+
         // "Scegli Template" of the "Dicitura centrale"; the default one is pre-filled.
         'central_texts' => [
             [
@@ -112,8 +115,17 @@ return [
     'studio' => [
         'practitioner' => env('GESTIONALE_PRACTITIONER', 'Casiraghi Davide'),
         'name' => env('GESTIONALE_STUDIO_NAME', ''),
-        'address' => env('GESTIONALE_STUDIO_ADDRESS', 'via Giovenzana 6/a, Casatenovo (LC), 23880'),
+        'street' => env('GESTIONALE_STUDIO_STREET', 'via Giovenzana 6/a'),
+        'postal_code' => env('GESTIONALE_STUDIO_POSTAL_CODE', '23880'),
+        'city' => env('GESTIONALE_STUDIO_CITY', 'Casatenovo'),
+        'province' => env('GESTIONALE_STUDIO_PROVINCE', 'LC'),
         'register_number' => env('GESTIONALE_REGISTER_NUMBER', ''),
+
+        // Header of the proforma PDF ("Dott. Casiraghi Davide", P.IVA, Cell, Email).
+        'title' => env('GESTIONALE_PRACTITIONER_TITLE', 'Dott.'),
+        'vat_number' => env('GESTIONALE_VAT_NUMBER', ''),
+        'phone' => env('GESTIONALE_STUDIO_PHONE', ''),
+        'email' => env('GESTIONALE_STUDIO_EMAIL', ''), // empty: the email of the logged-in user
     ],
 ];
 

@@ -6,6 +6,7 @@ use App\Filament\Pages\Contabilita;
 use App\Filament\Pages\Modulistica;
 use App\Filament\Resources\Patients\Pages\ListPatients;
 use App\Http\Controllers\Gestionale\FormPdfController;
+use App\Http\Controllers\Gestionale\ProformaPdfController;
 use App\Http\Middleware\SetPanelLocale;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\Authenticate;
@@ -54,7 +55,7 @@ class GestionalePanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::SIDEBAR_FOOTER, fn () => view('filament.gestionale.site-button'))
             ->renderHook(TablesRenderHook::TOOLBAR_SEARCH_AFTER, fn () => view('filament.gestionale.patients-status-filter'), scopes: ListPatients::class)
             ->renderHook(TablesRenderHook::TOOLBAR_SEARCH_AFTER, fn () => view('filament.gestionale.expenses-add-button'), scopes: Contabilita::class)
-            ->renderHook(TablesRenderHook::CONTENT_AFTER, fn () => view('filament.gestionale.table-footer'), scopes: Modulistica::class)
+            ->renderHook(TablesRenderHook::CONTENT_AFTER, fn () => view('filament.gestionale.table-footer'), scopes: [Modulistica::class, Contabilita::class])
             ->colors([
                 'primary' => Color::Indigo,
             ])
@@ -81,6 +82,9 @@ class GestionalePanelProvider extends PanelProvider
                 Route::get('/modulistica/pdf/{form}', FormPdfController::class)
                     ->where('form', '(lib|tpl):[a-z0-9_]+')
                     ->name('forms.pdf');
+                Route::get('/contabilita/proforma/{invoice}/pdf', ProformaPdfController::class)
+                    ->whereNumber('invoice')
+                    ->name('proforma.pdf');
             });
     }
 }

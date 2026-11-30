@@ -19,17 +19,25 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Invoice issued to a patient. It shows which treatment the patient received,
- * so it is handled as health data (encrypted texts, access log, physiotherapists only).
+ * Invoice issued to a patient, or a proforma (kind = "proforma": same data, its
+ * own numbering, not a fiscal document). It shows which treatment the patient
+ * received, so it is handled as health data (encrypted texts, access log,
+ * physiotherapists only).
  */
 class Invoice extends Model implements ContainsHealthData
 {
+    public const KIND_INVOICE = 'invoice';
+
+    public const KIND_PROFORMA = 'proforma';
+
     use HasFactory;
     use LogsDataAccess;
 
     protected $guarded = ['id'];
 
     protected $hidden = ['customer', 'causals', 'notes'];
+
+    protected $attributes = ['kind' => self::KIND_INVOICE];
 
     protected function casts(): array
     {
@@ -45,6 +53,8 @@ class Invoice extends Model implements ContainsHealthData
             'paid_on' => 'date',
             'due_on' => 'date',
             'paid' => 'boolean',
+            'accepted' => 'boolean',
+            'sent_at' => 'datetime',
             'contribution_enabled' => 'boolean',
             'contribution_included' => 'boolean',
             'stamp_enabled' => 'boolean',
@@ -77,6 +87,22 @@ class Invoice extends Model implements ContainsHealthData
         return $this->hasMany(InvoiceItem::class)->orderBy('position');
     }
 
+    /** Real invoices (and credit notes), without the proforma. */
+    public function scopeInvoices(Builder $query): Builder
+    {
+        return $query->where('kind', self::KIND_INVOICE);
+    }
+
+    public function scopeProformas(Builder $query): Builder
+    {
+        return $query->where('kind', self::KIND_PROFORMA);
+    }
+
+    public function isProforma(): bool
+    {
+        return $this->kind === self::KIND_PROFORMA;
+    }
+
     public function scopeIssuedIn(Builder $query, int $year, ?int $month = null): Builder
     {
         $query->where('year', $year);
@@ -88,10 +114,15 @@ class Invoice extends Model implements ContainsHealthData
         return $query;
     }
 
-    /** First free number for the year: invoices and credit notes share one sequence. */
-    public static function nextNumber(int $year): int
+    /** First free number for the year: invoices and credit notes share one sequence, the proforma have their own. */
+    public static function nextNumber(int $year, string $kind = self::KIND_INVOICE): int
     {
-        return (int) static::query()->where('year', $year)->max('number') + 1;
+        return (int) static::query()->where('kind', $kind)->where('year', $year)->max('number') + 1;
+    }
+
+    public static function numberTaken(int $year, int $number, string $kind = self::KIND_INVOICE): bool
+    {
+        return static::query()->where('kind', $kind)->where('year', $year)->where('number', $number)->exists();
     }
 
     /** "1/2026" */

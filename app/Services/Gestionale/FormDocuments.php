@@ -62,7 +62,7 @@ class FormDocuments
         $values = [
             'fisioterapista.nome_completo' => (string) ($studio['practitioner'] ?: auth()->user()?->getFilamentName()),
             'studio.nome' => (string) $studio['name'],
-            'studio.indirizzo' => (string) $studio['address'],
+            'studio.indirizzo' => self::studioAddress(),
             'studio.albo' => (string) $studio['register_number'],
             'data_odierna' => now(config('gestionale.timezone'))->format('d/m/Y'),
         ];
@@ -178,6 +178,15 @@ class FormDocuments
         }
 
         return $representative->full_name.', '.mb_strtolower($representative->role?->getLabel() ?? 'rappresentante legale').' di '.$patient->full_name;
+    }
+
+    /** "via Giovenzana 6/a, Casatenovo (LC), 23880" */
+    public static function studioAddress(): string
+    {
+        $studio = config('gestionale.studio');
+        $city = trim($studio['city'].($studio['province'] ? " ({$studio['province']})" : ''));
+
+        return implode(', ', array_filter([$studio['street'], $city, $studio['postal_code']]));
     }
 
     public static function fullAddress(Patient $patient): string

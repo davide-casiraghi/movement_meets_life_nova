@@ -263,7 +263,7 @@
     .gest-generate-modal .fi-modal-footer { border-top: 1px solid #e5e7eb; }
     .gest-generate-modal .fi-modal-footer-actions { justify-content: flex-start; flex-direction: row-reverse; }
     .gest-generate-modal .fi-modal-footer-actions .fi-btn:not(.fi-color-primary) { border: 0; box-shadow: none; background: transparent; }
-    .gest-forms .fi-ta-ctn .fi-pagination { display: none; }
+    .gest-forms .fi-ta-ctn .fi-pagination, .gest-accounting .fi-ta-ctn .fi-pagination { display: none; }
     .gest-table-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: 0.6rem 0.5rem; border-top: 1px solid #e5e7eb; font-size: 0.875rem; color: #374151; }
     .gest-per-page { display: inline-flex; align-items: center; gap: 0.6rem; }
     .gest-per-page select { border: 0; background-color: transparent; font-size: 0.95rem; padding: 0.15rem 1.6rem 0.15rem 0.3rem; box-shadow: none; cursor: pointer; }
@@ -359,6 +359,28 @@
     .gest-field-label { font-size: 0.875rem; font-weight: 500; color: #111827; }
     .gest-required { color: #dc2626; margin-left: 0.1rem; }
     .gest-paid-group { gap: 0.5rem; }
+    /* Proforma: "Documento salvato!" and "Invio documento per email" */
+    .gest-saved-choices { display: flex; flex-direction: column; gap: 0.75rem; }
+    .gest-saved-choice { display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.75rem; border: 1px solid #1f2937; border-radius: 0.6rem; background: #fff; text-align: left; }
+    .gest-saved-choice:hover { background: #f9fafb; }
+    .gest-saved-choice-icon { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: 0.4rem; background: #1f2937; color: #fff; flex-shrink: 0; }
+    .gest-saved-choice-icon .gest-icon { width: 1.2rem; height: 1.2rem; }
+    .gest-saved-choice-text { display: flex; flex-direction: column; flex: 1; font-size: 0.9rem; color: #111827; }
+    .gest-saved-choice-text small { font-size: 0.75rem; color: #6b7280; }
+    .gest-saved-choice-arrow { width: 1rem; height: 1rem; color: #9ca3af; }
+    .gest-saved-back { align-self: center; margin-top: 0.25rem; font-size: 0.8rem; color: #374151; text-decoration: underline; }
+    .fi-modal-window.gest-saved-modal .fi-modal-heading { color: #111827; }
+    .fi-modal-window.gest-saved-modal .fi-modal-description { color: #6b7280; }
+    .fi-modal-window.gest-send-modal > .fi-modal-header { background: #fff; }
+    .fi-modal-window.gest-send-modal > .fi-modal-header .fi-modal-heading { color: #111827; font-size: 1.15rem; }
+    .fi-modal-window.gest-send-modal > .fi-modal-header .fi-modal-close-btn,
+    .fi-modal-window.gest-send-modal > .fi-modal-header .fi-modal-close-btn .fi-icon { color: #111827; }
+    .fi-modal-window.gest-send-modal > .fi-modal-header + .fi-modal-content { padding-top: 0; }
+    .gest-send-summary { padding: 0.6rem 0.75rem; border: 1px solid #e5e7eb; border-radius: 0.5rem; background: #f9fafb; font-size: 0.85rem; color: #111827; }
+    .gest-send-btn-ctn { height: 100%; }
+    .gest-send-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; width: 100%; height: 2.5rem; border-radius: 0.5rem; background: #1f2937; color: #fff; font-weight: 600; font-size: 0.875rem; }
+    .gest-send-btn:hover { background: #111827; }
+    .gest-send-btn .gest-icon { width: 1rem; height: 1rem; }
     .gest-paid-box { border-radius: 0.5rem; padding: 0.55rem 0.75rem; }
     .gest-paid-box-off { background: #fde2e2; }
     .gest-paid-box-off .fi-fo-field-label-content { color: #991b1b; }

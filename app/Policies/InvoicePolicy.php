@@ -28,9 +28,9 @@ class InvoicePolicy
         return $user->isPhysiotherapist();
     }
 
-    /** Issued invoices are never deleted: a credit note cancels them. */
+    /** Issued invoices are never deleted (a credit note cancels them); a proforma can be. */
     public function delete(User $user, Invoice $invoice): bool
     {
-        return false;
+        return $user->isPhysiotherapist() && $invoice->isProforma();
     }
 }
