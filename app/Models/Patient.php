@@ -101,6 +101,11 @@ class Patient extends Model implements ContainsHealthData
         return $this->hasMany(TreatmentSession::class);
     }
 
+    public function consents(): HasMany
+    {
+        return $this->hasMany(PatientConsent::class);
+    }
+
     public function representatives(): HasMany
     {
         return $this->hasMany(PatientRepresentative::class);

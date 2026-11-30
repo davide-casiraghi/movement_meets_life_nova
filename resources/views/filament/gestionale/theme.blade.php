@@ -190,6 +190,9 @@
     .gest-tab:hover { background: #d1d5db; }
     .gest-tab-active, .gest-tab-active:hover { background: var(--gest-accent); color: #fff; }
     .gest-wip-box { background: #fff; border-radius: var(--radius-xl); box-shadow: 0 1px 3px #0000001a; padding: 3rem 1rem; text-align: center; }
+    .gest-wip-icon { width: 3rem; height: 3rem; margin: 0 auto 0.75rem; color: var(--gest-accent); }
+    .gest-wip-title { font-size: 1.25rem; font-weight: 700; color: #111827; }
+    .gest-wip-text { margin-top: 0.25rem; font-size: 0.875rem; color: #6b7280; }
     .gest-wip-icon { width: 2.5rem; height: 2.5rem; margin: 0 auto 0.75rem; color: #9ca3af; }
     .gest-wip-title { font-weight: 700; font-size: 1.1rem; color: #111827; }
     .gest-wip-text { color: #6b7280; }
@@ -206,6 +209,43 @@
 
     /* ---------- Modulistica ---------- */
     .gest-forms { display: flex; flex-direction: column; gap: 1rem; }
+
+    /* Patient page tabs */
+    .gest-patient-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .gest-patient-tab { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.5rem 1rem; border-radius: 0.4rem; background: #e5e7eb; color: #374151; font-size: 0.875rem; font-weight: 500; }
+    .gest-patient-tab:hover { background: #d1d5db; }
+    .gest-patient-tab .gest-icon { width: 1rem; height: 1rem; }
+    .gest-patient-tab-active, .gest-patient-tab-active:hover { background: var(--gest-accent); color: #fff; font-weight: 600; }
+
+    /* Patient page > Consensi */
+    .gest-pc { max-width: 58rem; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 1rem; }
+    .gest-pc-alert { display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.85rem 1rem; border: 1px solid #fde68a; background: #fefce8; border-radius: 0.5rem; color: #92400e; font-size: 0.8rem; }
+    .gest-pc-alert-icon { width: 1.25rem; height: 1.25rem; color: #d97706; flex: none; margin-top: 0.1rem; }
+    .gest-pc-alert-title { font-weight: 600; font-size: 0.875rem; }
+    .gest-pc-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: -0.5rem; }
+    .gest-pc-head h2 { font-size: 1.05rem; font-weight: 700; color: #111827; }
+    .gest-pc-menu { display: inline-flex; padding: 0.2rem; border-radius: 0.3rem; background: #fff; color: var(--gest-accent); box-shadow: 0 1px 2px #0000001a; }
+    .gest-pc-none { background: #fff; border-radius: 0.5rem; padding: 1.5rem; text-align: center; color: #6b7280; font-size: 0.875rem; }
+    .gest-pc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.75rem; }
+    .gest-pc-card { background: #fff; border-radius: 0.4rem; box-shadow: 0 1px 3px #0000001a; border-top: 4px solid #9ca3af; padding: 0.85rem 0.9rem; display: flex; flex-direction: column; gap: 0.55rem; }
+    .gest-pc-card-missing { border-top-color: #ef4444; }
+    .gest-pc-card-granted { border-top-color: #22c55e; }
+    .gest-pc-card-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+    .gest-pc-name { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600; font-size: 0.875rem; color: #111827; text-align: left; }
+    .gest-pc-info { width: 1rem; height: 1rem; color: #111827; flex: none; }
+    .gest-pc-check { width: 1rem; height: 1rem; border-radius: 0.2rem; border-color: #6b7280; cursor: pointer; color: #22c55e; }
+    .gest-pc-badges { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .gest-pc-badge { font-size: 0.68rem; font-weight: 500; padding: 0.1rem 0.5rem; border-radius: 999px; border: 1px solid #d1d5db; color: #6b7280; }
+    .gest-pc-badge-required { border-color: #fca5a5; background: #fef2f2; color: #dc2626; font-weight: 600; }
+    .gest-pc-badge-granted { border-color: #86efac; background: #f0fdf4; color: #16a34a; font-weight: 600; }
+    .gest-pc-badge-revoked { border-color: #a5b4fc; background: #eef2ff; color: #4f46e5; }
+    .gest-pc-dates { font-size: 0.7rem; color: #9ca3af; }
+    .gest-pc-sign { background: #fff; border-radius: 0.5rem; box-shadow: 0 1px 3px #0000001a; padding: 2rem 1rem; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; }
+    .gest-pc-sign h3 { font-size: 1.35rem; font-weight: 700; color: #111827; }
+    .gest-pc-sign-lead { font-size: 1.05rem; color: #1f2937; }
+    .gest-pc-sign-sub { font-size: 0.85rem; color: #374151; }
+    .gest-pc-sign-art { width: 13rem; margin: 1.25rem 0 1.5rem; }
+    .gest-consent-details { font-size: 0.875rem; color: #374151; line-height: 1.55; }
 
     /* Modulistica > Impostazioni consensi */
     .gest-consents { max-width: 68rem; margin-inline: auto; width: 100%; }

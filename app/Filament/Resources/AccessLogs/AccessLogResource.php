@@ -47,8 +47,8 @@ class AccessLogResource extends Resource
                     ->formatStateUsing(fn (string $state) => AccessLog::EVENT_LABELS[$state] ?? $state)
                     ->color(fn (string $state) => match ($state) {
                         'login_failed', 'force_deleted' => 'danger',
-                        'deleted', 'updated', 'two_factor_reset' => 'warning',
-                        'viewed', 'form_generated', 'proforma_sent' => 'info',
+                        'deleted', 'updated', 'two_factor_reset', 'consent_revoked' => 'warning',
+                        'viewed', 'form_generated', 'proforma_sent', 'consent_granted' => 'info',
                         default => 'gray',
                     }),
                 TextColumn::make('subject_type')

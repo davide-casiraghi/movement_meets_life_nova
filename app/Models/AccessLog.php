@@ -31,6 +31,8 @@ class AccessLog extends Model
         'two_factor_reset' => 'Due fattori azzerati',
         'form_generated' => 'Modulo generato',
         'proforma_sent' => 'Proforma inviato',
+        'consent_granted' => 'Consenso concesso',
+        'consent_revoked' => 'Consenso revocato',
     ];
 
     /** How long the audit trail is kept. */

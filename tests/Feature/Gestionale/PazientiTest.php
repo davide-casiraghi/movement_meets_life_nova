@@ -10,6 +10,7 @@ use App\Filament\Resources\Patients\Pages\EditPatient;
 use App\Filament\Resources\Patients\Pages\ListPatients;
 use App\Filament\Resources\Patients\Pages\ViewPatient;
 use App\Models\AccessLog;
+use App\Models\ConsentType;
 use App\Models\Patient;
 use App\Models\PatientRepresentative;
 use App\Models\User;
@@ -247,5 +248,56 @@ class PazientiTest extends TestCase
             ->assertSee(['Rossi Mario', 'Italia', '80380000000000000001', 'Anna Bianchi', 'Genitore']);
 
         $this->assertTrue(AccessLog::where('subject_type', Patient::class)->where('event', 'viewed')->exists());
+    }
+
+    #[Test]
+    public function thePatientPageHasTabsAndTheUnfinishedOnesAreUnderConstruction(): void
+    {
+        $patient = Patient::factory()->create(['last_name' => 'Rossi', 'first_name' => 'Mario', 'allergies' => 'Lattice']);
+
+        Livewire::test(ViewPatient::class, ['record' => $patient->getRouteKey()])
+            ->assertSet('tab', 'generali')
+            ->assertSee(['Generali', 'Valutazioni', 'Diario Trattamenti', 'Allegati', 'Appuntamenti', 'Fatture', 'Consensi', 'Lattice'])
+            ->assertDontSee('Under construction')
+            ->set('tab', 'valutazioni')
+            ->assertSee('Under construction')
+            ->assertDontSee('Lattice')
+            ->set('tab', 'qualcosa')
+            ->assertSet('tab', 'generali')
+            ->assertSee('Lattice');
+
+        Livewire::withQueryParams(['tab' => 'fatture'])
+            ->test(ViewPatient::class, ['record' => $patient->getRouteKey()])
+            ->assertSee('Under construction');
+    }
+
+    #[Test]
+    public function consentsAreGrantedAndRevokedFromThePatientPage(): void
+    {
+        $patient = Patient::factory()->create();
+        $privacy = ConsentType::where('key', 'privacy_notice')->firstOrFail();
+        $informed = ConsentType::where('key', 'informed_consent')->firstOrFail();
+        ConsentType::where('key', 'marketing')->update(['is_active' => false]);
+
+        $page = Livewire::test(ViewPatient::class, ['record' => $patient->getRouteKey(), 'tab' => 'consensi'])
+            ->set('tab', 'consensi')
+            ->assertSee(['Consensi obbligatori mancanti', 'Informativa privacy, Consenso informato', 'Obbligatorio', 'Firma elettronica', 'Firma il primo documento'])
+            ->assertDontSee('Consenso Marketing')
+            ->callAction('grantConsent', arguments: ['type' => $privacy->id])
+            ->assertNotified('Informativa privacy: consenso concesso');
+
+        $this->assertTrue($patient->consents()->firstOrFail()->isGranted());
+        $this->assertDatabaseHas('access_logs', ['event' => 'consent_granted', 'subject_id' => $patient->id]);
+
+        $page->callAction('grantConsent', arguments: ['type' => $informed->id])
+            ->assertDontSee('Consensi obbligatori mancanti')
+            ->callAction('revokeConsent', arguments: ['type' => $informed->id])
+            ->assertNotified('Consenso informato: consenso revocato')
+            ->assertSee(['Consensi obbligatori mancanti', 'Revocato']);
+
+        $revoked = $patient->consents()->where('consent_type_id', $informed->id)->firstOrFail();
+        $this->assertTrue($revoked->isRevoked());
+        $this->assertFalse($revoked->isGranted());
+        $this->assertDatabaseHas('access_logs', ['event' => 'consent_revoked', 'subject_id' => $patient->id]);
     }
 }
