@@ -39,7 +39,8 @@ use Livewire\Attributes\Url;
  * "Libreria Standard" (ready-made forms from config('gestionale.form_library')).
  * "Anteprima" shows a form as a PDF; "Genera" fills it for a patient and
  * downloads it (see App\Services\Gestionale\FormDocuments).
- * Still placeholders: Firma, Duplica and the "⋮" menu of the page.
+ * The "⋮" menu of the page leads to the "Impostazioni consensi".
+ * Still placeholders: Firma and Duplica.
  */
 class Modulistica extends Page implements HasTable
 {
@@ -91,7 +92,11 @@ class Modulistica extends Page implements HasTable
                 ->label('Nuovo modulo')
                 ->icon(Heroicon::Plus)
                 ->url(FormTemplateResource::getUrl('create')),
-            ActionGroup::make([self::comingSoon('moreSoon', 'Altre funzioni')])
+            ActionGroup::make([
+                Action::make('consentSettings')
+                    ->label('Impostazioni consensi')
+                    ->url(ImpostazioniConsensi::getUrl()),
+            ])
                 ->icon(Heroicon::EllipsisVertical)
                 ->color('gray')
                 ->button()

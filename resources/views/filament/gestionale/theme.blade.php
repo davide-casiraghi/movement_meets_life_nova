@@ -207,6 +207,24 @@
     /* ---------- Modulistica ---------- */
     .gest-forms { display: flex; flex-direction: column; gap: 1rem; }
 
+    /* Modulistica > Impostazioni consensi */
+    .gest-consents { max-width: 68rem; margin-inline: auto; width: 100%; }
+    .gest-consents .fi-ta-header { padding-inline: 0; background: transparent; }
+    .gest-consents .fi-ta-ctn { background: transparent; box-shadow: none; --tw-ring-shadow: 0 0 #0000; }
+    .gest-consents .fi-ta-content { background: #fff; border-radius: var(--radius-xl); box-shadow: 0 1px 3px #0000001a; overflow: hidden; }
+    .gest-consent-modal .gest-consent-box > .fi-section { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 0.75rem; }
+    .gest-consent-modal .gest-consent-box > .fi-section > .fi-section-header { padding: 0.9rem 1rem 0.4rem; }
+    .gest-consent-modal .gest-consent-box > .fi-section > .fi-section-header .fi-section-header-heading { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #111827; }
+    .gest-consent-modal .gest-consent-box > .fi-section.fi-collapsed > .fi-section-header { padding-bottom: 0.9rem; }
+    .gest-consent-modal .gest-consent-box > .fi-section > .fi-section-content-ctn > .fi-section-content { padding: 0.4rem 1rem 1rem; }
+    .gest-consent-modal .gest-consent-toggles .fi-section-content .fi-sc { gap: 0.75rem; }
+    .gest-consent-modal .gest-consent-toggles .fi-section-content > .fi-sc > * + * { border-top: 1px solid #e5e7eb; padding-top: 0.75rem; }
+    .gest-consent-modal .gest-consent-toggles .fi-fo-field .fi-sc-text { font-size: 0.75rem; color: #9ca3af; }
+    .gest-consent-modal .gest-consent-toggles .fi-fo-field-content-col { row-gap: 0.1rem; }
+    .gest-consent-modal .gest-consent-toggles .fi-fo-field-label { flex-direction: row-reverse; justify-content: space-between; width: 100%; }
+    .gest-consent-modal .fi-modal-footer-actions { display: grid; grid-template-columns: 1fr 1fr; }
+    .gest-consent-modal .fi-modal-footer-actions > :first-child { order: 2; }
+
     /* Modulistica: "Anteprima" and "Genera modulistica" modals, white header */
     .fi-modal-window.gest-preview-modal > .fi-modal-header,
     .fi-modal-window.gest-generate-modal > .fi-modal-header { background: #fff; border-bottom: 1px solid #e5e7eb; }

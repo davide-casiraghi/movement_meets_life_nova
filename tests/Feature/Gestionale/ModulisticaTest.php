@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Gestionale;
 
+use App\Filament\Pages\ImpostazioniConsensi;
 use App\Filament\Pages\Modulistica;
+use App\Models\ConsentType;
 use App\Filament\Resources\FormTemplates\FormTemplateResource;
 use App\Filament\Resources\FormTemplates\Pages\FormTemplateEditor;
 use App\Models\AccessLog;
@@ -183,5 +185,35 @@ class ModulisticaTest extends TestCase
 
         auth()->logout();
         $this->get($url)->assertRedirect('/gestionale/login');
+    }
+
+    #[Test]
+    public function theConsentCatalogCanBeEdited(): void
+    {
+        $privacy = ConsentType::where('key', 'privacy_notice')->firstOrFail();
+        $this->assertStringContainsString("presa visione necessaria", $privacy->details);
+
+        Livewire::test(ImpostazioniConsensi::class)
+            ->assertSee(['Impostazioni consensi', 'Indietro', 'Catalogo Consensi', 'Gestisci le tipologie di consenso disponibili per lo studio.', 'Aggiungi', 'Informativa privacy', 'Consenso informato', 'Consenso Marketing', 'Sistema', 'Attivo'])
+            ->mountTableAction('edit', $privacy)
+            ->assertTableActionDataSet(['name' => 'Informativa privacy', 'is_active' => true, 'is_required' => true, 'sort_order' => 0])
+            ->setTableActionData(['is_required' => false, 'sort_order' => '3'])
+            ->callMountedTableAction()
+            ->assertHasNoTableActionErrors();
+
+        $privacy->refresh();
+        $this->assertFalse($privacy->is_required);
+        $this->assertSame(3, $privacy->sort_order);
+
+        Livewire::test(ImpostazioniConsensi::class)
+            ->callTableAction('create', data: ['name' => 'Consenso foto', 'description' => 'Foto per la valutazione posturale', 'sort_order' => null])
+            ->assertHasNoTableActionErrors();
+
+        $photo = ConsentType::where('name', 'Consenso foto')->firstOrFail();
+        $this->assertFalse($photo->isSystem());
+        $this->assertTrue($photo->is_active);
+        $this->assertSame(0, $photo->sort_order);
+
+        $this->assertStringContainsString(ImpostazioniConsensi::getUrl(), Livewire::test(Modulistica::class)->html());
     }
 }
