@@ -3,7 +3,9 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\Contabilita;
+use App\Filament\Pages\Modulistica;
 use App\Filament\Resources\Patients\Pages\ListPatients;
+use App\Http\Controllers\Gestionale\FormPdfController;
 use App\Http\Middleware\SetPanelLocale;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\Authenticate;
@@ -19,6 +21,7 @@ use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
@@ -51,6 +54,7 @@ class GestionalePanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::SIDEBAR_FOOTER, fn () => view('filament.gestionale.site-button'))
             ->renderHook(TablesRenderHook::TOOLBAR_SEARCH_AFTER, fn () => view('filament.gestionale.patients-status-filter'), scopes: ListPatients::class)
             ->renderHook(TablesRenderHook::TOOLBAR_SEARCH_AFTER, fn () => view('filament.gestionale.expenses-add-button'), scopes: Contabilita::class)
+            ->renderHook(TablesRenderHook::CONTENT_AFTER, fn () => view('filament.gestionale.table-footer'), scopes: Modulistica::class)
             ->colors([
                 'primary' => Color::Indigo,
             ])
@@ -72,6 +76,11 @@ class GestionalePanelProvider extends PanelProvider
             ->middleware([SetPanelLocale::class], isPersistent: true)
             ->authMiddleware([
                 Authenticate::class,
-            ]);
+            ])
+            ->authenticatedRoutes(function (): void {
+                Route::get('/modulistica/pdf/{form}', FormPdfController::class)
+                    ->where('form', '(lib|tpl):[a-z0-9_]+')
+                    ->name('forms.pdf');
+            });
     }
 }

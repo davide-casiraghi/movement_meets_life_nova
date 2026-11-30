@@ -29,6 +29,7 @@ class AccessLog extends Model
         'restored' => 'Ripristinato',
         'force_deleted' => 'Eliminato definitivamente',
         'two_factor_reset' => 'Due fattori azzerati',
+        'form_generated' => 'Modulo generato',
     ];
 
     /** How long the audit trail is kept. */

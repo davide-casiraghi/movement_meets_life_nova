@@ -270,7 +270,6 @@ class GestionaleTest extends TestCase
         ], $labels);
 
         foreach ([
-            \App\Filament\Pages\Modulistica::class,
             \App\Filament\Pages\SchedeDiValutazione::class,
             \App\Filament\Pages\PrenotazioniOnline::class, \App\Filament\Pages\Impostazioni::class,
         ] as $page) {

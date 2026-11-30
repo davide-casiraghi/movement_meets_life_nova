@@ -1,0 +1,7 @@
+{{-- Top bar of the template editor: back link and "Salva" (saved by the editor component). --}}
+<div class="gest-editor-topbar">
+    <a href="{{ $backUrl }}" class="gest-editor-back">
+        <x-filament::icon icon="heroicon-o-arrow-left" class="gest-icon" /> Torna alla modulistica
+    </a>
+    <x-filament::button x-data x-on:click="$dispatch('gest-editor-save')" wire:loading.attr="disabled" wire:target="save">Salva</x-filament::button>
+</div>

@@ -204,6 +204,123 @@
     .gest-empty-illustration { width: 15rem; max-width: 100%; }
     .gest-day-button { padding: 0.1rem 0.5rem !important; font-weight: 500 !important; }
 
+    /* ---------- Modulistica ---------- */
+    .gest-forms { display: flex; flex-direction: column; gap: 1rem; }
+
+    /* Modulistica: "Anteprima" and "Genera modulistica" modals, white header */
+    .fi-modal-window.gest-preview-modal > .fi-modal-header,
+    .fi-modal-window.gest-generate-modal > .fi-modal-header { background: #fff; border-bottom: 1px solid #e5e7eb; }
+    .fi-modal-window.gest-preview-modal > .fi-modal-header .fi-modal-heading,
+    .fi-modal-window.gest-generate-modal > .fi-modal-header .fi-modal-heading { color: #111827; font-size: 1.3rem; }
+    .fi-modal-window.gest-preview-modal > .fi-modal-header .fi-modal-description,
+    .fi-modal-window.gest-generate-modal > .fi-modal-header .fi-modal-description { color: #6b7280; }
+    .fi-modal-window.gest-preview-modal > .fi-modal-header .fi-modal-close-btn,
+    .fi-modal-window.gest-preview-modal > .fi-modal-header .fi-modal-close-btn .fi-icon,
+    .fi-modal-window.gest-generate-modal > .fi-modal-header .fi-modal-close-btn,
+    .fi-modal-window.gest-generate-modal > .fi-modal-header .fi-modal-close-btn .fi-icon { color: #4b5563; }
+    .gest-modal-eyebrow { display: block; margin-bottom: 0.2rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gest-accent); }
+    .gest-preview-eyebrow { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #6b7280; }
+    .gest-preview-source { padding: 0.2rem 0.6rem; border-radius: 999px; background: #ede9fe; color: var(--gest-accent); font-weight: 600; letter-spacing: normal; text-transform: none; }
+    .gest-preview-modal > .fi-modal-header { position: relative; }
+    .gest-preview-duplicate { position: absolute; top: 1.25rem; right: 4rem; padding: 0.4rem 0.9rem; border: 1px solid var(--gest-accent); border-radius: 0.5rem; background: #fff; color: var(--gest-accent); font-size: 0.875rem; font-weight: 600; }
+    .gest-preview-duplicate:hover { background: #eef2ff; }
+    .gest-preview-modal > .fi-modal-header + .fi-modal-content { padding: 0; background: #f3f4f6; }
+    .gest-preview-frame iframe { display: block; width: 100%; height: 68vh; border: 0; }
+    .gest-preview-modal .fi-modal-footer { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #e5e7eb; }
+    .gest-preview-modal .fi-modal-footer::before { content: "Il paziente e il firmatario si scelgono al passo successivo."; font-size: 0.875rem; color: #6b7280; }
+    .gest-preview-modal .fi-modal-footer-actions { flex-direction: row; }
+    .gest-preview-modal .fi-modal-footer-actions > :last-child { order: 2; }
+    .gest-generate-modal .gest-signers > .fi-section { padding: 0; }
+    .gest-generate-modal .gest-signers > .fi-section > .fi-section-header { padding: 0 0 0.5rem; }
+    .gest-generate-modal .gest-signers > .fi-section > .fi-section-header .fi-section-header-heading { font-size: 0.875rem; font-weight: 500; color: #111827; text-transform: none; letter-spacing: normal; }
+    .gest-generate-modal .gest-signers > .fi-section > .fi-section-content-ctn { background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 0.6rem; }
+    .gest-generate-modal .gest-signers > .fi-section > .fi-section-content-ctn > .fi-section-content { padding: 1rem; }
+    .gest-generate-docs-head { padding-top: 1rem; border-top: 1px solid #e5e7eb; align-items: center; }
+    .gest-generate-blank { justify-self: end; }
+    .gest-generate-docs { display: flex; flex-direction: column; gap: 0.5rem; }
+    .gest-generate-docs li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.8rem 1rem; border: 1px solid #e5e7eb; border-radius: 0.6rem; font-weight: 600; font-size: 0.925rem; color: #111827; }
+    .gest-generate-docs a { color: #9ca3af; }
+    .gest-generate-docs a:hover { color: var(--gest-accent); }
+    .gest-generate-docs-eye { width: 1.25rem; height: 1.25rem; }
+    .gest-generate-modal .fi-modal-footer { border-top: 1px solid #e5e7eb; }
+    .gest-generate-modal .fi-modal-footer-actions { justify-content: flex-start; flex-direction: row-reverse; }
+    .gest-generate-modal .fi-modal-footer-actions .fi-btn:not(.fi-color-primary) { border: 0; box-shadow: none; background: transparent; }
+    .gest-forms .fi-ta-ctn .fi-pagination { display: none; }
+    .gest-table-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: 0.6rem 0.5rem; border-top: 1px solid #e5e7eb; font-size: 0.875rem; color: #374151; }
+    .gest-per-page { display: inline-flex; align-items: center; gap: 0.6rem; }
+    .gest-per-page select { border: 0; background-color: transparent; font-size: 0.95rem; padding: 0.15rem 1.6rem 0.15rem 0.3rem; box-shadow: none; cursor: pointer; }
+    .gest-pager { display: inline-flex; align-items: center; gap: 0.1rem; }
+    .gest-pager button { min-width: 1.6rem; padding: 0.2rem 0.45rem; border-radius: 0.2rem; color: #4b5563; }
+    .gest-pager button:hover:not(:disabled) { background: #f3f4f6; }
+    .gest-pager button:disabled { color: #9ca3af; cursor: default; }
+    .gest-pager .gest-pager-active, .gest-pager .gest-pager-active:hover:not(:disabled) { background: #5b8def; color: #fff; }
+    .gest-underline-tabs { display: flex; gap: 1.75rem; border-bottom: 1px solid #e5e7eb; }
+    .gest-underline-tab { padding: 0.6rem 0.25rem; margin-bottom: -1px; border-bottom: 2px solid transparent; color: #6b7280; font-weight: 600; font-size: 0.95rem; }
+    .gest-underline-tab:hover { color: #374151; }
+    .gest-underline-tab-active, .gest-underline-tab-active:hover { color: var(--gest-accent); border-bottom-color: var(--gest-accent); }
+    .gest-tab-count { margin-left: 0.35rem; font-weight: 500; color: #9ca3af; }
+    .gest-underline-tab-active .gest-tab-count { color: #818cf8; }
+    .gest-info-banner { display: flex; justify-content: space-between; align-items: center; gap: 1rem; background: #e0e7ff; color: #374151; border-radius: 0.5rem; padding: 0.6rem 1rem; font-size: 0.9rem; }
+    .gest-info-banner-close { color: var(--gest-accent); font-weight: 700; white-space: nowrap; }
+    .gest-empty-forms { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; padding: 3.5rem 1rem; text-align: center; }
+    .gest-empty-forms-icon { display: flex; align-items: center; justify-content: center; width: 3.5rem; height: 3.5rem; border-radius: 0.75rem; background: #ede9fe; color: var(--gest-accent); margin-bottom: 0.5rem; }
+    .gest-empty-forms-icon .gest-icon { width: 1.5rem; height: 1.5rem; }
+    .gest-empty-forms h3 { font-size: 1.1rem; font-weight: 700; color: #111827; }
+    .gest-empty-forms p { max-width: 28rem; color: #6b7280; font-size: 0.9rem; }
+    .gest-empty-forms-actions { display: flex; gap: 0.6rem; margin-top: 0.5rem; }
+
+    /* Template editor */
+    .gest-editor-topbar { display: flex; justify-content: space-between; align-items: center; }
+    .gest-editor-back { display: inline-flex; align-items: center; gap: 0.5rem; color: #4b5563; font-size: 1rem; }
+    .gest-editor-back:hover { color: #111827; }
+    .gest-editor { display: flex; flex-direction: column; margin-inline: calc(var(--spacing) * -8); margin-top: calc(var(--spacing) * -6); }
+    .gest-editor-name { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 1rem 6rem; background: #fff; border-top: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; }
+    .gest-editor-name input { font-size: 1.5rem; font-weight: 700; color: #111827; border: 0; outline: none; background: transparent; padding: 0.25rem 0; min-width: 12rem; field-sizing: content; }
+    .gest-editor-name input::placeholder { color: #d1d5db; }
+    .gest-editor-pencil { color: #6b7280; }
+    .gest-editor-pencil .gest-icon { width: 1.1rem; height: 1.1rem; }
+    .gest-editor-error { width: 100%; color: #dc2626; font-size: 0.85rem; }
+    .gest-editor-toolbar { position: sticky; top: 0; z-index: 15; display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; background: #fff; border-bottom: 1px solid #d1d5db; }
+    .gest-tb-group { display: flex; align-items: center; gap: 0; padding: 0.3rem 0.3rem; border-right: 1px solid #e5e7eb; }
+    .gest-tb-group:last-child { border-right: 0; }
+    .gest-tb-btn { display: inline-flex; align-items: center; gap: 0.1rem; min-width: 1.9rem; height: 2rem; justify-content: center; padding: 0 0.3rem; border-radius: 0.35rem; color: #111827; font-size: 0.875rem; cursor: pointer; }
+    .gest-tb-btn:hover, .gest-tb-on { background: #f3f4f6; }
+    .gest-tb-btn .gest-icon { width: 1.25rem; height: 1.25rem; }
+    .gest-icon-xs { width: 0.9rem; height: 0.9rem; color: #6b7280; }
+    .gest-tb-strong { font-weight: 800; font-size: 1.05rem; }
+    .gest-tb-em { font-style: italic; font-family: Georgia, serif; font-size: 1.05rem; }
+    .gest-tb-text { padding: 0 0.45rem; white-space: nowrap; }
+    .gest-tb-color { position: relative; }
+    .gest-tb-color-a { font-weight: 700; border-bottom: 3px solid; line-height: 1.1; }
+    .gest-tb-color input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .gest-tb-select { border: 0; background-color: transparent; font-size: 0.875rem; padding: 0.25rem 1.75rem 0.25rem 0.4rem; min-width: 7rem; }
+    .gest-tb-select-sm { min-width: 5.25rem; }
+    .gest-tb-menu-wrap { position: relative; }
+    .gest-tb-menu { position: absolute; top: calc(100% + 0.35rem); left: 0; z-index: 30; min-width: 11rem; background: #fff; border: 1px solid #e5e7eb; border-radius: 0.5rem; box-shadow: 0 10px 25px #0000001f; padding: 0.3rem; display: flex; flex-direction: column; }
+    .gest-tb-menu > button { text-align: left; padding: 0.4rem 0.6rem; border-radius: 0.35rem; font-size: 0.875rem; color: #111827; }
+    .gest-tb-menu > button:hover { background: #eef2ff; }
+    .gest-tb-menu code { color: #6b7280; font-size: 0.75rem; margin-left: 0.25rem; }
+    .gest-tb-menu-group { padding: 0.45rem 0.6rem 0.2rem; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: #9ca3af; }
+    .gest-tb-placeholders { min-width: 20rem; max-height: 22rem; overflow-y: auto; right: 0; left: auto; }
+    .gest-tb-link { flex-direction: row; gap: 0.4rem; min-width: 20rem; padding: 0.5rem; }
+    .gest-tb-link input { flex: 1; border: 1px solid #d1d5db; border-radius: 0.35rem; padding: 0.3rem 0.5rem; font-size: 0.875rem; }
+    .gest-tb-apply { background: var(--gest-accent); color: #fff; border-radius: 0.35rem; padding: 0.3rem 0.7rem; font-size: 0.85rem; }
+    .gest-editor-canvas { background: #f3f4f6; padding: 2.5rem 1rem 4rem; }
+    .gest-editor-page { max-width: 210mm; min-height: 297mm; margin: 0 auto; background: #fff; box-shadow: 0 1px 4px #00000014; }
+    .gest-editor-doc { min-height: 297mm; padding: 20mm 18mm; outline: none; color: #111827; font-size: 16px; line-height: 1.5; }
+    .gest-editor-doc h1 { font-size: 2em; font-weight: 700; margin: 0.4em 0; }
+    .gest-editor-doc h2 { font-size: 1.5em; font-weight: 700; margin: 0.4em 0; }
+    .gest-editor-doc h3 { font-size: 1.25em; font-weight: 700; margin: 0.4em 0; }
+    .gest-editor-doc h4 { font-size: 1.1em; font-weight: 700; margin: 0.4em 0; }
+    .gest-editor-doc p { margin: 0 0 0.5em; }
+    .gest-editor-doc ul { list-style: disc; padding-left: 1.5em; margin: 0 0 0.5em; }
+    .gest-editor-doc ol { list-style: decimal; padding-left: 1.5em; margin: 0 0 0.5em; }
+    .gest-editor-doc a { color: var(--gest-accent); text-decoration: underline; }
+    .gest-editor-doc blockquote { margin: 0 0 0.5em 2.5em; }
+    .gest-editor-doc table { width: 100%; border-collapse: collapse; margin: 0.5em 0; }
+    .gest-editor-doc td, .gest-editor-doc th { border: 1px solid #9ca3af; padding: 0.35em 0.5em; vertical-align: top; }
+    .gest-editor-source { display: block; width: 100%; min-height: 297mm; padding: 1.5rem; border: 0; outline: none; font-family: ui-monospace, monospace; font-size: 0.8rem; color: #111827; resize: vertical; }
+
     /* ---------- Sistema TS ---------- */
     .gest-ts-modal .gest-ts-section > .fi-section { border: 0; box-shadow: none; background: transparent; --tw-ring-shadow: 0 0 #0000; }
     .gest-ts-modal .gest-ts-section > .fi-section > .fi-section-header { padding: 0 0 0.35rem; border-bottom: 2px solid #111827; }

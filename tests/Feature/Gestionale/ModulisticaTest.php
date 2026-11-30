@@ -1,0 +1,179 @@
+<?php
+
+namespace Tests\Feature\Gestionale;
+
+use App\Filament\Pages\Modulistica;
+use App\Filament\Resources\FormTemplates\FormTemplateResource;
+use App\Filament\Resources\FormTemplates\Pages\FormTemplateEditor;
+use App\Models\AccessLog;
+use App\Models\FormTemplate;
+use App\Models\Patient;
+use App\Services\Gestionale\FormDocuments;
+use App\Models\User;
+use Filament\Actions\Testing\TestAction;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\TestCase;
+
+class ModulisticaTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed();
+        Filament::setCurrentPanel(Filament::getPanel('gestionale'));
+
+        $user = User::factory()->create();
+        $user->assignRole(User::PHYSIOTHERAPIST_ROLE);
+        $this->actingAs($user);
+    }
+
+    #[Test]
+    public function myFormsAndTheLibraryAreListed(): void
+    {
+        Livewire::test(Modulistica::class)
+            ->assertSee(['Modulistica', 'I tuoi moduli e la libreria Standard', 'Nuovo modulo', 'I miei moduli', 'Ancora nessun modulo tuo', 'Vai alla libreria'])
+            ->set('tab', 'library')
+            ->assertSee(['I moduli della libreria si usano subito', 'Ho capito', 'Consenso informato al trattamento fisioterapico e al preventivo', 'GDPR - Consenso al trattamento dei dati personali e sensibili', 'Firma', 'Genera'])
+            ->searchTable('gdpr')
+            ->assertSee('GDPR - Consenso')
+            ->assertDontSee('Consenso informato al trattamento')
+            ->callTableAction('sign', 'gdpr')
+            ->assertNotified('«Firma»: in arrivo');
+
+        $template = FormTemplate::create(['name' => 'Scheda anamnestica', 'content' => '<p>Ciao</p>']);
+
+        Livewire::test(Modulistica::class)
+            ->assertCanSeeTableRecords([$template])
+            ->assertSee('Scheda anamnestica');
+    }
+
+    #[Test]
+    public function aNewFormIsSavedWithSanitizedHtml(): void
+    {
+        Livewire::test(FormTemplateEditor::class)
+            ->assertSee(['Torna alla modulistica', 'Salva', 'Nome del modulo', 'Inserisci placeholder', 'Incolla', 'Nome e cognome'])
+            ->call('save', '<p>Testo</p>')
+            ->assertHasErrors('name')
+            ->set('name', 'Consenso massaggio')
+            ->call('save', '<h2 style="text-align: center">Consenso</h2><p onclick="x()">Io, <b>{{paziente.nome_completo}}</b><script>alert(1)</script></p><img src=x onerror=alert(1)>')
+            ->assertHasNoErrors()
+            ->assertRedirect(FormTemplateResource::getUrl('edit', ['record' => 1]));
+
+        $template = FormTemplate::firstOrFail();
+        $this->assertSame('Consenso massaggio', $template->name);
+        $this->assertSame('<h2 style="text-align: center">Consenso</h2><p>Io, <b>{{paziente.nome_completo}}</b></p>', $template->content);
+
+        // Editing keeps the record.
+        Livewire::test(FormTemplateEditor::class, ['record' => $template->id])
+            ->assertSet('name', 'Consenso massaggio')
+            ->set('name', 'Consenso al massaggio')
+            ->call('save', '<p>Nuovo</p>')
+            ->assertNoRedirect();
+
+        $this->assertSame('Consenso al massaggio', $template->fresh()->name);
+        $this->assertSame(1, FormTemplate::count());
+    }
+
+    #[Test]
+    public function onlyPhysiotherapistsUseTheModulistica(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->get(Modulistica::getUrl())->assertForbidden();
+        $this->get(FormTemplateResource::getUrl('create'))->assertForbidden();
+    }
+
+    #[Test]
+    public function theConsentIsFilledWithThePatientData(): void
+    {
+        $patient = Patient::factory()->create([
+            'first_name' => 'Fiorenzo', 'last_name' => 'Casiraghi', 'birth_date' => '1949-08-07',
+            'address' => 'Via Roma 1', 'postal_code' => '23880', 'city' => 'Casatenovo', 'province' => 'LC',
+            'mobile' => '+39 333 1234567', 'email' => 'fiorenzo@example.test',
+        ]);
+        $representative = $patient->representatives()->create(['role' => 'parent', 'first_name' => 'Anna', 'last_name' => 'Bianchi', 'fiscal_code' => 'X1']);
+
+        $form = FormDocuments::find('lib:informed_consent');
+        $this->assertStringContainsString('dichiara di prestare il proprio consenso al trattamento', $form['html']);
+
+        $html = FormDocuments::fill($form['html'], FormDocuments::values($patient));
+        $this->assertStringContainsString('Signor/a <strong>Casiraghi Fiorenzo</strong>', $html);
+        $this->assertStringContainsString('Via Roma 1, 23880 Casatenovo (LC)', $html);
+        $this->assertStringContainsString('Casiraghi Davide', $html);
+        $this->assertStringNotContainsString('{{', $html);
+
+        // Preview: the placeholders stay; blank: lines to fill in by hand.
+        $this->assertStringContainsString('{{paziente.nome_completo}}', FormDocuments::fill($form['html'], FormDocuments::values()));
+        $this->assertStringContainsString('Signor/a <strong>____', FormDocuments::fill($form['html'], FormDocuments::values(blank: true)));
+        $this->assertSame('<p>&lt;b&gt;</p>', FormDocuments::fill('<p>{{paziente.nome}}</p>', ['paziente.nome' => '<b>']));
+
+        $this->assertSame(
+            ['patient' => 'Casiraghi Fiorenzo - 07/08/1949 — Paziente', "rep:{$representative->id}" => 'Anna Bianchi — Genitore'],
+            FormDocuments::signerOptions($patient),
+        );
+
+        $pdf = FormDocuments::generate(['lib:informed_consent'], $patient, "rep:{$representative->id}");
+        $this->assertStringStartsWith('%PDF', $pdf);
+        $this->assertDatabaseHas('access_logs', ['event' => 'form_generated', 'subject_id' => $patient->id]);
+    }
+
+    #[Test]
+    public function generateDownloadsThePdf(): void
+    {
+        $patient = Patient::factory()->create(['first_name' => 'Fiorenzo', 'last_name' => 'Casiraghi', 'birth_date' => '1949-08-07']);
+
+        Livewire::test(Modulistica::class)
+            ->set('tab', 'library')
+            ->callTableAction('generateForm', 'informed_consent')
+            ->assertActionMounted('generate')
+            ->setActionData(['patient_id' => $patient->id])
+            ->assertActionDataSet(['signer' => 'patient'])
+            ->callMountedAction()
+            ->assertHasNoActionErrors()
+            ->assertFileDownloaded('consenso-informato-al-trattamento-fisioterapico-e-al-preventivo-casiraghi-fiorenzo.pdf');
+
+        $this->assertSame(1, AccessLog::where(['event' => 'form_generated', 'subject_id' => $patient->id])->count());
+
+        // A patient is needed, unless the documents are generated blank.
+        Livewire::test(Modulistica::class)
+            ->mountAction('generate', ['forms' => ['lib:informed_consent']])
+            ->callMountedAction()
+            ->assertHasActionErrors(['patient_id' => 'required']);
+
+        Livewire::test(Modulistica::class)
+            ->mountAction('generate', ['forms' => ['lib:informed_consent']])
+            ->setActionData(['blank' => true])
+            ->callMountedAction()
+            ->assertHasNoActionErrors()
+            ->assertFileDownloaded('consenso-informato-al-trattamento-fisioterapico-e-al-preventivo.pdf');
+
+        // The GDPR form is not written yet.
+        Livewire::test(Modulistica::class)
+            ->set('tab', 'library')
+            ->callTableAction('generateForm', 'gdpr')
+            ->assertNotified('«GDPR - Consenso al trattamento dei dati personali e sensibili»: in arrivo');
+    }
+
+    #[Test]
+    public function thePreviewIsAPdfBehindTheLogin(): void
+    {
+        $url = route('filament.gestionale.forms.pdf', ['form' => 'lib:informed_consent']);
+
+        $this->get($url)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->get(route('filament.gestionale.forms.pdf', ['form' => 'lib:gdpr']))->assertNotFound();
+
+        Livewire::test(Modulistica::class)
+            ->set('tab', 'library')
+            ->mountTableAction('preview', 'informed_consent')
+            ->assertMountedActionModalSee(['Libreria Standard', 'Duplica', 'Ultima modifica 30 nov 2026', 'Genera PDF']);
+
+        auth()->logout();
+        $this->get($url)->assertRedirect('/gestionale/login');
+    }
+}

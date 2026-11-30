@@ -60,4 +60,59 @@ return [
             ],
         ],
     ],
+
+    /*
+     * Modulistica.
+     *
+     * "Libreria Standard": ready-made forms. "file" is their HTML in
+     * resources/forms (with {{placeholders}}); without it the form is still a
+     * placeholder ("in arrivo").
+     */
+    'form_library' => [
+        'informed_consent' => [
+            'name' => 'Consenso informato al trattamento fisioterapico e al preventivo',
+            'updated_on' => '2026-11-30',
+            'file' => 'informed_consent.html',
+        ],
+        'gdpr' => [
+            'name' => 'GDPR - Consenso al trattamento dei dati personali e sensibili',
+            'updated_on' => '2026-11-30',
+        ],
+    ],
+
+    // "Inserisci placeholder" of the editor: replaced with the real data when a form is generated.
+    'form_placeholders' => [
+        'Paziente' => [
+            'paziente.nome_completo' => 'Nome e cognome',
+            'paziente.nome' => 'Nome',
+            'paziente.cognome' => 'Cognome',
+            'paziente.codice_fiscale' => 'Codice fiscale',
+            'paziente.data_nascita' => 'Data di nascita',
+            'paziente.luogo_nascita' => 'Luogo di nascita',
+            'paziente.indirizzo' => 'Indirizzo',
+            'paziente.indirizzo_completo' => 'Indirizzo completo (via, CAP, città)',
+            'paziente.email' => 'Email',
+            'paziente.cellulare' => 'Cellulare',
+        ],
+        'Rappresentante legale' => [
+            'rappresentante.nome_completo' => 'Nome e cognome',
+            'rappresentante.codice_fiscale' => 'Codice fiscale',
+        ],
+        'Studio' => [
+            'fisioterapista.nome_completo' => 'Nome del fisioterapista',
+            'studio.nome' => 'Nome dello studio',
+            'studio.indirizzo' => 'Sede dello studio',
+            'studio.albo' => 'N. iscrizione all\'albo',
+            'data_odierna' => 'Data di oggi',
+        ],
+    ],
+
+    // Data of the practice printed in the forms (placeholders "Studio").
+    'studio' => [
+        'practitioner' => env('GESTIONALE_PRACTITIONER', 'Casiraghi Davide'),
+        'name' => env('GESTIONALE_STUDIO_NAME', ''),
+        'address' => env('GESTIONALE_STUDIO_ADDRESS', 'via Giovenzana 6/a, Casatenovo (LC), 23880'),
+        'register_number' => env('GESTIONALE_REGISTER_NUMBER', ''),
+    ],
 ];
+
