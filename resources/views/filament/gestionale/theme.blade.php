@@ -108,6 +108,7 @@
         border-top-right-radius: var(--radius-xl);
     }
     .fi-modal-window:not(.fi-align-center) > .fi-modal-header .fi-modal-heading { color: #fff; font-size: 1.25rem; }
+    .fi-modal-window:not(.fi-align-center) > .fi-modal-header .fi-modal-description { color: #e0e7ff; }
     .fi-modal-window:not(.fi-align-center) > .fi-modal-header .fi-modal-close-btn,
     .fi-modal-window:not(.fi-align-center) > .fi-modal-header .fi-modal-close-btn .fi-icon { color: #fff; }
     .fi-modal-window:not(.fi-align-center) > .fi-modal-header + .fi-modal-content { padding-top: calc(var(--spacing) * 6); }
@@ -192,6 +193,32 @@
     .gest-wip-icon { width: 2.5rem; height: 2.5rem; margin: 0 auto 0.75rem; color: #9ca3af; }
     .gest-wip-title { font-weight: 700; font-size: 1.1rem; color: #111827; }
     .gest-wip-text { color: #6b7280; }
+
+    /* ---------- Contabilità > Spese ---------- */
+    .gest-add-square { display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; flex-shrink: 0; border-radius: 0.5rem; background: #1f2937; color: #fff; }
+    .gest-add-square:hover { background: #111827; }
+    .gest-add-square .gest-icon { width: 1.25rem; height: 1.25rem; }
+    .gest-empty-expenses { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 2rem 1rem 2.5rem; text-align: center; }
+    .gest-empty-expenses h3 { font-size: 1.4rem; font-weight: 700; color: #111827; }
+    .gest-empty-expenses p { font-size: 1.1rem; color: #374151; }
+    .gest-empty-illustration { width: 15rem; max-width: 100%; }
+    .gest-day-button { padding: 0.1rem 0.5rem !important; font-weight: 500 !important; }
+
+    /* ---------- Sistema TS ---------- */
+    .gest-ts-modal .gest-ts-section > .fi-section { border: 0; box-shadow: none; background: transparent; --tw-ring-shadow: 0 0 #0000; }
+    .gest-ts-modal .gest-ts-section > .fi-section > .fi-section-header { padding: 0 0 0.35rem; border-bottom: 2px solid #111827; }
+    .gest-ts-modal .gest-ts-section > .fi-section > .fi-section-header .fi-section-header-heading { font-size: 1.2rem; font-weight: 700; color: #111827; text-transform: none; letter-spacing: normal; }
+    .gest-ts-modal .gest-ts-section > .fi-section > .fi-section-header .fi-section-header-description { font-size: 0.8rem; }
+    .gest-ts-modal .gest-ts-section > .fi-section > .fi-section-content-ctn > .fi-section-content { padding: 0.75rem 0 0.25rem; }
+    .gest-ts-note { font-size: 0.8rem; color: #374151; }
+    .gest-link { color: var(--gest-accent); }
+    .gest-link:hover { text-decoration: underline; }
+    .gest-optional { font-weight: 400; font-size: 0.8rem; color: #6b7280; }
+    .gest-ts-status { background: #fff; border-radius: var(--radius-xl); box-shadow: 0 1px 3px #0000001a; padding: 1.25rem 1.5rem; }
+    .gest-ts-status-row { display: flex; gap: 0.75rem; align-items: flex-start; }
+    .gest-ts-ok { width: 1.75rem; height: 1.75rem; color: #16a34a; flex-shrink: 0; }
+    .gest-ts-status-title { font-weight: 700; color: #111827; }
+    .gest-ts-status-text { color: #6b7280; font-size: 0.9rem; }
 
     /* ---------- "Nuovo documento contabile" ---------- */
     .gest-field-label { font-size: 0.875rem; font-weight: 500; color: #111827; }

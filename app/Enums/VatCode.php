@@ -57,6 +57,21 @@ enum VatCode: string implements HasLabel
         };
     }
 
+    /** "N2.2 - Non soggette - altri casi": natures only, for the Sistema TS settings. */
+    public function natureLabel(): string
+    {
+        return $this->value.' - '.preg_replace('/ \(es\..*\)$/', '', $this->natureDescription());
+    }
+
+    /** @return array<string, string> code => label of the "Natura" codes (no taxable rates) */
+    public static function natureOptions(): array
+    {
+        return collect(self::cases())
+            ->filter(fn (self $code) => $code->nature() !== null)
+            ->mapWithKeys(fn (self $code) => [$code->value => $code->natureLabel()])
+            ->all();
+    }
+
     private function natureDescription(): string
     {
         return match ($this) {

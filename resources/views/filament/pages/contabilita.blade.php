@@ -42,9 +42,9 @@
                     </div>
                     <div>
                         <div class="gest-figure-title">Costi</div>
-                        <div class="gest-figure-sub">0 voci</div>
-                        <div class="gest-figure gest-figure-red" x-text="hidden ? '•••• €' : '0,00 €'">0,00 €</div>
-                        <div class="gest-figure-sub">Fatture passive: 0 - Extra: 0</div>
+                        <div class="gest-figure-sub">{{ $s['costItems'] }} {{ $s['costItems'] === 1 ? 'voce' : 'voci' }}</div>
+                        <div class="gest-figure gest-figure-red" x-text="hidden ? '•••• €' : @js($this->money($s['costs']))">{{ $this->money($s['costs']) }}</div>
+                        <div class="gest-figure-sub">Fatture passive: 0 - Extra: {{ $s['expenses'] }}</div>
                     </div>
                 </div>
             </div>
@@ -56,8 +56,10 @@
             @endforeach
         </div>
 
-        @if ($tab === 'active')
-            {{ $this->table }}
+        @if ($this->hasTable())
+            <div wire:key="accounting-table-{{ $tab }}" @class(['gest-expenses' => $tab === 'expenses'])>
+                {{ $this->table }}
+            </div>
         @else
             <div class="gest-wip-box">
                 <x-filament::icon icon="heroicon-o-wrench-screwdriver" class="gest-wip-icon" />

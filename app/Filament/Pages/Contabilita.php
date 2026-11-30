@@ -2,11 +2,18 @@
 
 namespace App\Filament\Pages;
 
+use App\Enums\ExpenseCategory;
 use App\Enums\InvoiceType;
+use App\Filament\Pages\Schemas\ExpenseForm;
 use App\Filament\Resources\Invoices\InvoiceResource;
+use App\Models\Expense;
 use App\Models\Invoice;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Notifications\Notification;
+use Filament\Support\Enums\Width;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -20,8 +27,8 @@ use Livewire\Attributes\Url;
 
 /**
  * Accounting: month and year summary, tabs and the list of issued invoices.
- * Working for now: "Nuova fattura", the summary and the "Fatture Attive" list.
- * The other tabs, costs and statistics are still to be built.
+ * Working for now: "Nuova fattura", the summary, the "Fatture Attive" list and
+ * the "Spese" tab. The other tabs and the statistics are still to be built.
  */
 class Contabilita extends Page implements HasTable
 {
@@ -67,6 +74,39 @@ class Contabilita extends Page implements HasTable
         }
     }
 
+    /** A new tab starts from the first page, without the search of the previous one. */
+    public function updatedTab(): void
+    {
+        $this->tableSearch = '';
+        $this->tableSort = null;
+        $this->resetTable();
+    }
+
+    /** Tabs with a working list. */
+    public function hasTable(): bool
+    {
+        return in_array($this->tab, ['active', 'expenses'], true);
+    }
+
+    /** "+" next to the search and "Crea nuova spesa" in the empty list. */
+    public function createExpenseAction(): Action
+    {
+        return Action::make('createExpense')
+            ->label('Crea nuova spesa')
+            ->authorize(fn () => auth()->user()?->can('create', Expense::class))
+            ->modalHeading('Nuova Spesa')
+            ->modalDescription('Aggiungi una nuova spesa allo studio')
+            ->modalWidth(Width::ExtraLarge)
+            ->modalSubmitActionLabel('Crea Spesa')
+            ->modalCancelActionLabel('Annulla')
+            ->modalFooterActionsAlignment('end')
+            ->schema(ExpenseForm::schema())
+            ->action(function (array $data) {
+                Expense::create(ExpenseForm::attributes($data));
+                Notification::make()->title('Spesa creata')->success()->send();
+            });
+    }
+
     protected function getHeaderActions(): array
     {
         return [
@@ -77,6 +117,66 @@ class Contabilita extends Page implements HasTable
     }
 
     public function table(Table $table): Table
+    {
+        return $this->tab === 'expenses' ? $this->expensesTable($table) : $this->invoicesTable($table);
+    }
+
+    private function expensesTable(Table $table): Table
+    {
+        return $table
+            ->query(Expense::query())
+            ->columns([
+                TextColumn::make('spent_on')
+                    ->label('Data')
+                    ->date('d-m-Y')
+                    ->sortable(),
+                TextColumn::make('category')
+                    ->label('Categoria')
+                    ->badge()
+                    ->color('gray'),
+                TextColumn::make('description')
+                    ->label('Descrizione')
+                    ->searchable()
+                    ->description(fn (Expense $record) => $record->notes ? str($record->notes)->limit(60) : null)
+                    ->wrap(),
+                TextColumn::make('vat_rate')
+                    ->label('IVA')
+                    ->formatStateUsing(fn ($state) => $state->value.'%'),
+                TextColumn::make('amount')
+                    ->label('Importo')
+                    ->money('EUR', locale: 'it')
+                    ->weight('bold')
+                    ->sortable(),
+            ])
+            ->recordActions([
+                EditAction::make()
+                    ->iconButton()
+                    ->modalHeading('Modifica spesa')
+                    ->modalWidth(Width::ExtraLarge)
+                    ->modalSubmitActionLabel('Salva')
+                    ->modalCancelActionLabel('Annulla')
+                    ->schema(ExpenseForm::schema())
+                    ->fillForm(fn (Expense $record) => ExpenseForm::fill($record))
+                    ->using(fn (Expense $record, array $data) => $record->update(ExpenseForm::attributes($data))),
+                DeleteAction::make()
+                    ->iconButton()
+                    ->modalHeading('Eliminare la spesa?'),
+            ])
+            ->searchable(['description'])
+            ->searchUsing(fn (Builder $query, string $search) => $query->where(function (Builder $query) use ($search) {
+                $query->where('description', 'like', "%{$search}%")
+                    ->orWhereIn('category', collect(ExpenseCategory::cases())
+                        ->filter(fn (ExpenseCategory $c) => str_contains(mb_strtolower($c->name()), mb_strtolower($search)))
+                        ->map->value->all());
+            }))
+            ->defaultSort('spent_on', 'desc')
+            ->searchPlaceholder('Cerca spesa...')
+            ->paginated([10, 25, 50, 100])
+            ->defaultPaginationPageOption(25)
+            ->emptyState(view('filament.gestionale.expenses-empty'));
+    }
+
+    private function invoicesTable(Table $table): Table
     {
         return $table
             ->query(Invoice::query()->with('patient'))
@@ -133,6 +233,8 @@ class Contabilita extends Page implements HasTable
         $collected = $paid->sum($signed);
 
         $now = now(config('gestionale.timezone'));
+        $expenses = Expense::query()->whereYear('spent_on', $year)->get(['amount']);
+
         $month = Invoice::query()->issuedIn((int) $now->year, (int) $now->month)->get(['type', 'total'])->sum($signed);
 
         return [
@@ -144,6 +246,9 @@ class Contabilita extends Page implements HasTable
             'payments' => $paid->count(),
             'collected' => $collected,
             'collectedShare' => $turnover > 0 ? $collected / $turnover * 100 : 0,
+            'costs' => (float) $expenses->sum('amount'),
+            'costItems' => $expenses->count(),
+            'expenses' => $expenses->count(),
         ];
     }
 

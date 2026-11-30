@@ -11,6 +11,7 @@ use App\Filament\Pages\Contabilita;
 use App\Filament\Resources\Invoices\Pages\CreateInvoice;
 use App\Models\AccessLog;
 use App\Models\Appointment;
+use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\Patient;
 use App\Models\Service;
@@ -55,7 +56,7 @@ class ContabilitaTest extends TestCase
         Livewire::test(Contabilita::class)
             ->assertSee(['Contabilità', 'Nuova fattura', 'Novembre 2026', '(Mese corrente)', 'Informazioni generali', '2 documenti emessi', '202,00 €', '152,00 €', 'Da incassare: 1', '75,2% del fatturato'])
             ->assertSee(['Fatture Attive', 'Fatture Passive', 'Proforma', 'Sedute da saldare', 'Spese', 'Cerca cliente...', '1/2026', 'Rossi Mario'])
-            ->set('tab', 'expenses')
+            ->set('tab', 'proforma')
             ->assertSee('Work in progress');
     }
 
@@ -148,6 +149,46 @@ class ContabilitaTest extends TestCase
             ->fillForm(['withholding_enabled' => true, 'withholding_base' => ''])
             ->call('create')
             ->assertHasFormErrors(['withholding_base']);
+    }
+
+    #[Test]
+    public function expensesCanBeCreatedEditedAndDeleted(): void
+    {
+        $page = Livewire::test(Contabilita::class)
+            ->set('tab', 'expenses')
+            ->assertSee(['Cerca spesa...', 'Non abbiamo trovato nessuna spesa', 'Crea la tua prima spesa', 'Crea nuova spesa'])
+            ->mountAction('createExpense')
+            ->assertActionMounted('createExpense')
+            ->assertSchemaStateSet(['vat_rate' => \App\Enums\ExpenseVatRate::Ordinary, 'spent_on' => '2026-11-26'], 'mountedActionSchema0')
+            ->callAction(TestAction::make('weekAgo')->schemaComponent('spent_on', schema: 'mountedActionSchema0'))
+            ->assertSchemaStateSet(['spent_on' => '2026-11-19'], 'mountedActionSchema0')
+            ->setActionData(['category' => 'rent', 'description' => 'Affitto novembre', 'amount' => '650,50', 'vat_rate' => 22, 'notes' => 'Bonifico'])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+
+        $expense = Expense::firstOrFail();
+        $this->assertSame('650.50', $expense->amount);
+        $this->assertSame('2026-11-19', $expense->spent_on->format('Y-m-d'));
+
+        $page->assertCanSeeTableRecords([$expense])
+            ->assertSee(['1 voce', '650,50 €', 'Extra: 1'])
+            ->searchTable('affitto')
+            ->assertCanSeeTableRecords([$expense])
+            ->searchTable('software')
+            ->assertCanNotSeeTableRecords([$expense])
+            ->searchTable('')
+            ->callTableAction('edit', $expense, ['amount' => '700'])
+            ->assertHasNoTableActionErrors();
+        $this->assertSame('700.00', $expense->fresh()->amount);
+
+        $page->callTableAction('delete', $expense);
+        $this->assertSame(0, Expense::count());
+
+        // Required fields.
+        Livewire::test(Contabilita::class)
+            ->set('tab', 'expenses')
+            ->callAction('createExpense', ['category' => null, 'description' => '', 'amount' => 'abc'])
+            ->assertHasActionErrors(['category', 'description', 'amount']);
     }
 
     #[Test]

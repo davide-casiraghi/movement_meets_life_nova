@@ -5,12 +5,14 @@ namespace App\Providers;
 use App\Contracts\ContainsHealthData;
 use App\Models\AccessLog;
 use App\Models\Appointment;
+use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\Patient;
 use App\Models\TreatmentSession;
 use App\Models\User;
 use App\Policies\AccessLogPolicy;
 use App\Policies\AppointmentPolicy;
+use App\Policies\ExpensePolicy;
 use App\Policies\InvoicePolicy;
 use App\Policies\PatientPolicy;
 use App\Policies\TreatmentSessionPolicy;
@@ -28,6 +30,7 @@ class AuthServiceProvider extends ServiceProvider
         Patient::class => PatientPolicy::class,
         Appointment::class => AppointmentPolicy::class,
         Invoice::class => InvoicePolicy::class,
+        Expense::class => ExpensePolicy::class,
         TreatmentSession::class => TreatmentSessionPolicy::class,
         AccessLog::class => AccessLogPolicy::class,
     ];

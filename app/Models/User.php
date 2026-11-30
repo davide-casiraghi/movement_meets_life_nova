@@ -120,6 +120,12 @@ class User extends Authenticatable implements FilamentUser, HasName, HasAppAuthe
         return $profileName ?: ($this->name ?: $this->email);
     }
 
+    /** Sistema TS credentials of the physiotherapist (Gestionale > Sistema TS). */
+    public function tsSetting(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(TsSetting::class);
+    }
+
     public function isPhysiotherapist(): bool
     {
         return $this->hasRole(self::PHYSIOTHERAPIST_ROLE);

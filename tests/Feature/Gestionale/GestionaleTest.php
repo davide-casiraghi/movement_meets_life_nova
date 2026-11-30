@@ -188,6 +188,22 @@ class GestionaleTest extends TestCase
     }
 
     #[Test]
+    public function resetTwoFactorCommandClearsTheSecretAndIsLogged(): void
+    {
+        $user = User::factory()->create();
+        $user->forceFill(['app_authentication_secret' => 'SEGRETO', 'app_authentication_recovery_codes' => ['a', 'b']])->save();
+
+        $this->assertSame(0, Artisan::call('gestionale:reset-2fa', ['email' => $user->email, '--force' => true]));
+
+        $user->refresh();
+        $this->assertNull($user->app_authentication_secret);
+        $this->assertNull($user->app_authentication_recovery_codes);
+        $this->assertDatabaseHas('access_logs', ['event' => 'two_factor_reset', 'subject_id' => $user->id]);
+
+        $this->assertSame(1, Artisan::call('gestionale:reset-2fa', ['email' => 'nessuno@example.com', '--force' => true]));
+    }
+
+    #[Test]
     public function listsAndFormsWork(): void
     {
         $this->actingAs($this->physiotherapist());
@@ -254,7 +270,7 @@ class GestionaleTest extends TestCase
         ], $labels);
 
         foreach ([
-            \App\Filament\Pages\SistemaTs::class, \App\Filament\Pages\Modulistica::class,
+            \App\Filament\Pages\Modulistica::class,
             \App\Filament\Pages\SchedeDiValutazione::class,
             \App\Filament\Pages\PrenotazioniOnline::class, \App\Filament\Pages\Impostazioni::class,
         ] as $page) {
