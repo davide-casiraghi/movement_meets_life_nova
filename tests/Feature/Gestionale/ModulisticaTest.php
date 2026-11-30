@@ -153,11 +153,19 @@ class ModulisticaTest extends TestCase
             ->assertHasNoActionErrors()
             ->assertFileDownloaded('consenso-informato-al-trattamento-fisioterapico-e-al-preventivo.pdf');
 
-        // The GDPR form is not written yet.
+        // The GDPR form.
         Livewire::test(Modulistica::class)
             ->set('tab', 'library')
             ->callTableAction('generateForm', 'gdpr')
-            ->assertNotified('«GDPR - Consenso al trattamento dei dati personali e sensibili»: in arrivo');
+            ->assertActionMounted('generate')
+            ->setActionData(['patient_id' => $patient->id])
+            ->callMountedAction()
+            ->assertFileDownloaded('gdpr-consenso-al-trattamento-dei-dati-personali-e-sensibili-casiraghi-fiorenzo.pdf');
+
+        $gdpr = FormDocuments::fill(FormDocuments::find('lib:gdpr')['html'], FormDocuments::values($patient));
+        $this->assertStringContainsString('ART. 7 GDPR', $gdpr);
+        $this->assertStringContainsString('Signor/a <strong>Casiraghi Fiorenzo</strong>', $gdpr);
+        $this->assertStringContainsString('Fisioterapista Dott. Casiraghi Davide', $gdpr);
     }
 
     #[Test]
@@ -166,7 +174,7 @@ class ModulisticaTest extends TestCase
         $url = route('filament.gestionale.forms.pdf', ['form' => 'lib:informed_consent']);
 
         $this->get($url)->assertOk()->assertHeader('Content-Type', 'application/pdf');
-        $this->get(route('filament.gestionale.forms.pdf', ['form' => 'lib:gdpr']))->assertNotFound();
+        $this->get(route('filament.gestionale.forms.pdf', ['form' => 'lib:sconosciuto']))->assertNotFound();
 
         Livewire::test(Modulistica::class)
             ->set('tab', 'library')

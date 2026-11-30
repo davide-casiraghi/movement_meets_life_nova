@@ -77,6 +77,7 @@ return [
         'gdpr' => [
             'name' => 'GDPR - Consenso al trattamento dei dati personali e sensibili',
             'updated_on' => '2026-11-30',
+            'file' => 'gdpr.html',
         ],
     ],
 

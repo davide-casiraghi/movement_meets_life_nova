@@ -39,7 +39,7 @@ use Livewire\Attributes\Url;
  * "Libreria Standard" (ready-made forms from config('gestionale.form_library')).
  * "Anteprima" shows a form as a PDF; "Genera" fills it for a patient and
  * downloads it (see App\Services\Gestionale\FormDocuments).
- * Still placeholders: the GDPR form, Firma, Duplica and the "⋮" menu of the page.
+ * Still placeholders: Firma, Duplica and the "⋮" menu of the page.
  */
 class Modulistica extends Page implements HasTable
 {
