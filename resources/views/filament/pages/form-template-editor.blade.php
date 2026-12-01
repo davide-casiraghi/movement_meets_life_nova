@@ -86,15 +86,14 @@
                     const element = node.nodeType === 1 ? node : node.parentElement;
                     if (! element || ! this.$refs.doc.contains(element)) { return; }
                     const style = getComputedStyle(element);
-                    const base = getComputedStyle(this.$refs.doc);
                     const decoration = style.textDecorationLine;
                     this.painter = {
                         bold: Number(style.fontWeight) >= 600 || style.fontWeight === 'bold',
                         italic: style.fontStyle === 'italic',
                         underline: decoration.includes('underline'),
                         strikeThrough: decoration.includes('line-through'),
-                        color: style.color !== base.color ? style.color : null,
-                        size: style.fontSize !== base.fontSize ? Math.round(parseFloat(style.fontSize)) + 'px' : null,
+                        color: style.color,
+                        size: Math.round(parseFloat(style.fontSize)) + 'px',
                     };
                 },
 
@@ -108,8 +107,21 @@
                     for (const command of ['bold', 'italic', 'underline', 'strikeThrough']) {
                         if (document.queryCommandState(command) !== painter[command]) { this.exec(command); }
                     }
-                    if (painter.color) { this.exec('foreColor', painter.color); }
-                    if (painter.size) { this.size = painter.size; this.remember(); this.setSize(); }
+                    // Colour and size are set whenever the text does not have them yet (also back to the normal ones).
+                    const current = () => {
+                        const node = window.getSelection().getRangeAt(0).startContainer;
+                        const element = node.nodeType === 1 ? node : node.parentElement;
+                        return getComputedStyle(element.closest('span, font, b, strong, i, em, u, s, p, h1, h2, h3, h4, li, td, th, div') ?? element);
+                    };
+                    if (current().color !== painter.color) { this.exec('foreColor', painter.color); }
+                    // The size is checked on every piece of the selection: one larger word inside is enough to apply it.
+                    const range = window.getSelection().getRangeAt(0);
+                    const sizes = new Set();
+                    const walker = document.createTreeWalker(range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement, NodeFilter.SHOW_TEXT);
+                    for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+                        if (range.intersectsNode(text) && text.data.trim() !== '') { sizes.add(Math.round(parseFloat(getComputedStyle(text.parentElement).fontSize)) + 'px'); }
+                    }
+                    if (sizes.size !== 1 || ! sizes.has(painter.size)) { this.size = painter.size; this.remember(); this.setSize(); }
                 },
 
                 insertTable(rows, cols) {
