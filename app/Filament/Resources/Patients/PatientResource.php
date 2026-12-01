@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Patients;
 use App\Filament\Resources\Patients\Pages\CreatePatient;
 use App\Filament\Resources\Patients\Pages\EditPatient;
 use App\Filament\Resources\Patients\Pages\ListPatients;
+use App\Filament\Resources\Patients\Pages\PatientEvaluationEditor;
 use App\Filament\Resources\Patients\Pages\ViewPatient;
 use App\Models\Patient;
 use BackedEnum;
@@ -142,6 +143,8 @@ class PatientResource extends Resource
             'create' => CreatePatient::route('/create'),
             'view' => ViewPatient::route('/{record}'),
             'edit' => EditPatient::route('/{record}/edit'),
+            'new-evaluation' => PatientEvaluationEditor::route('/{record}/valutazioni/nuova'),
+            'evaluation' => PatientEvaluationEditor::route('/{record}/valutazioni/{evaluation}'),
         ];
     }
 

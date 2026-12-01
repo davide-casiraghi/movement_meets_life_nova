@@ -96,6 +96,11 @@ class Patient extends Model implements ContainsHealthData
         'ts_transmission' => true,
     ];
 
+    public function evaluations(): HasMany
+    {
+        return $this->hasMany(PatientEvaluation::class);
+    }
+
     public function treatmentNotes(): HasMany
     {
         return $this->hasMany(TreatmentNote::class);

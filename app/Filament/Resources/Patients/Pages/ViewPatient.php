@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Patients\Pages;
 
 use App\Filament\Concerns\LogsRecordView;
 use App\Filament\Resources\Patients\Pages\Concerns\ManagesAppointmentsTab;
+use App\Filament\Resources\Patients\Pages\Concerns\ManagesEvaluationsTab;
 use App\Filament\Resources\Patients\Pages\Concerns\ManagesTreatmentDiary;
 use App\Filament\Pages\Modulistica;
 use App\Filament\Resources\Invoices\InvoiceResource;
@@ -37,6 +38,7 @@ class ViewPatient extends ViewRecord
 {
     use LogsRecordView;
     use ManagesAppointmentsTab;
+    use ManagesEvaluationsTab;
     use ManagesTreatmentDiary;
 
     protected static string $resource = PatientResource::class;
@@ -69,6 +71,7 @@ class ViewPatient extends ViewRecord
             View::make('filament.gestionale.patient-tabs'),
             ...match ($this->tab) {
                 'generali' => [$this->getInfolistContentComponent()],
+                'valutazioni' => [View::make('filament.gestionale.patient-evaluations')],
                 'diario' => [View::make('filament.gestionale.patient-diary')],
                 'appuntamenti' => [View::make('filament.gestionale.patient-appointments')],
                 'fatture' => [View::make('filament.gestionale.patient-invoices')],
@@ -208,11 +211,17 @@ class ViewPatient extends ViewRecord
 
     public function getSubheading(): ?Htmlable
     {
-        $birth = $this->getRecord()->birth_date;
+        $patient = $this->getRecord();
+        $parts = array_filter([
+            $patient->birth_date ? ['heroicon-s-cake', $patient->birth_date->format('d-m-Y')] : null,
+            filled($patient->mobile) ? ['heroicon-s-phone', $patient->mobile] : null,
+            filled($patient->email) ? ['heroicon-s-envelope', $patient->email] : null,
+        ]);
 
-        return $birth ? new HtmlString(
-            '<span class="gest-patient-birth">'.svg('heroicon-s-cake', 'gest-icon')->toHtml().e($birth->format('d-m-Y')).'</span>'
-        ) : null;
+        return $parts ? new HtmlString(implode('', array_map(
+            fn (array $part) => '<span class="gest-patient-birth">'.svg($part[0], 'gest-icon')->toHtml().e($part[1]).'</span>',
+            $parts,
+        ))) : null;
     }
 
     public function getBreadcrumbs(): array

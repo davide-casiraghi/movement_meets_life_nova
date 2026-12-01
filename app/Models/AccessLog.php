@@ -36,6 +36,7 @@ class AccessLog extends Model
         'unpaid_sessions_viewed' => 'Sedute da saldare aperte',
         'whatsapp_reminder' => 'Reminder WhatsApp',
         'appointments_printed' => 'Appuntamenti stampati',
+        'evaluation_printed' => 'Valutazione stampata',
     ];
 
     /** How long the audit trail is kept. */

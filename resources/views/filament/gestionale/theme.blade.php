@@ -265,6 +265,7 @@
     .gest-patient-warning .gest-icon { width: 1.2rem; height: 1.2rem; }
     .gest-patient-birth { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; color: #4b5563; }
     .gest-patient-birth .gest-icon { width: 0.9rem; height: 0.9rem; }
+    .gest-patient-birth + .gest-patient-birth { margin-left: 1.1rem; }
     .fi-resource-pazienti.fi-resource-view-record-page .fi-header-heading { font-size: 1.5rem; font-weight: 700; }
     .fi-resource-pazienti.fi-resource-view-record-page .fi-header-actions-ctn .fi-ac { flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem; max-width: 22rem; }
     .fi-resource-pazienti.fi-resource-view-record-page .fi-header-actions-ctn .gest-patient-back { order: 10; flex-basis: 100%; justify-content: flex-end; }
@@ -389,6 +390,68 @@
     .gest-pkd-actions { display: flex; align-items: center; gap: 0.9rem; }
     .gest-pkd-missing { color: #6b7280; }
     .gest-pkd-cancel { font-weight: 600; color: #374151; }
+    /* "Valutazioni" tab of the patient page */
+    .gest-ev { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: 1rem; align-items: start; max-width: 74rem; margin: 0 auto; width: 100%; }
+    .gest-ev-main { min-height: 34rem; padding: 1rem 1.1rem; border-radius: 0.75rem; background: #fff; box-shadow: 0 1px 3px #0000001a; }
+    .gest-ev-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding-bottom: 0.6rem; border-bottom: 1px solid #e5e7eb; }
+    .gest-ev-head h2 { font-size: 1.5rem; font-weight: 700; color: #111827; }
+    .gest-ev-meta { display: flex; flex-wrap: nowrap; white-space: nowrap; align-items: center; gap: 0.35rem; margin-top: 0.2rem; font-size: 0.75rem; color: #9ca3af; }
+    .gest-ev-meta strong { font-weight: 500; color: #111827; }
+    .gest-ev-sep { width: 1px; height: 0.9rem; margin: 0 0.5rem; background: #d1d5db; }
+    .gest-ev-actions { display: flex; gap: 0.35rem; }
+    .gest-ev-btn { display: inline-flex; align-items: center; gap: 0.35rem; height: 2.2rem; padding: 0 0.6rem; border: 1px solid var(--gest-accent); border-radius: 0.45rem; background: #fff; color: var(--gest-accent); font-size: 0.9rem; font-weight: 500; }
+    .gest-ev-btn:hover { background: #eef2ff; }
+    .gest-ev-btn-icon { justify-content: center; width: 2.2rem; padding: 0; }
+    .gest-ev-btn .gest-icon { width: 18px; height: 18px; }
+    .gest-ev-body.gest-sheet-preview { max-width: none; margin: 0; padding: 0.75rem 0 0; box-shadow: none; font-size: 0.95rem; }
+    .gest-ev-body h1 { font-size: 1.6rem; font-weight: 700; margin: 0.6rem 0 0.4rem; }
+    .gest-ev-body h2 { font-size: 1.45rem; }
+    .gest-ev-body ul { list-style: disc; padding-left: 1.5rem; }
+    .gest-ev-body ol { list-style: decimal; padding-left: 1.5rem; }
+    .gest-ev-side { display: flex; flex-direction: column; gap: 1rem; }
+    .gest-ev-card { padding: 0.9rem 0.8rem; border-radius: 0.75rem; background: #fff; box-shadow: 0 1px 3px #0000001a; }
+    .gest-ev-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.7rem; }
+    .gest-ev-card-head h3 { font-size: 1rem; font-weight: 700; color: #111827; }
+    .gest-ev-card-tools { display: flex; gap: 0.4rem; }
+    .gest-ev-search { width: 100%; margin-bottom: 0.6rem; padding: 0.45rem 0.7rem; border: 1px solid #d1d5db; border-radius: 0.4rem; font-size: 0.85rem; }
+    .gest-ev-list { display: flex; flex-direction: column; gap: 0.4rem; }
+    .gest-ev-item { display: flex; flex-direction: column; gap: 0.25rem; width: 100%; padding: 0.5rem 0.7rem; border: 1px solid #e5e7eb; border-radius: 0.5rem; text-align: left; }
+    .gest-ev-item:hover { background: #f9fafb; }
+    .gest-ev-item strong { padding-left: 0.45rem; border-left: 3px solid #d1d5db; font-size: 0.9rem; color: #111827; }
+    .gest-ev-item-on, .gest-ev-item-on:hover { border-color: #c7d2fe; background: #eef2ff; }
+    .gest-ev-item-on strong { border-left-color: #16a34a; }
+    .gest-ev-item-meta { display: flex; align-items: center; gap: 0.3rem; font-size: 0.75rem; color: #6b7280; }
+    .gest-ev-item-meta .gest-icon-xs { margin-left: 0.5rem; }
+    .gest-ev-none { padding: 0.6rem 0.2rem; font-size: 0.8rem; color: #6b7280; }
+    .gest-ev-bodychart { display: block; width: 100%; height: auto; }
+    .gest-ev-bodychart-missing { padding: 2.5rem 1rem; border: 1px dashed #d1d5db; border-radius: 0.5rem; text-align: center; font-size: 0.8rem; color: #6b7280; }
+    .gest-ev-chooser { display: flex; flex-direction: column; width: 100%; max-width: 32rem; max-height: 92vh; border-radius: 0.6rem; background: #fff; box-shadow: 0 20px 40px #0000004d; }
+    .gest-ev-chooser-head { display: flex; justify-content: space-between; align-items: flex-start; padding: 1.2rem 1.5rem 0.5rem; }
+    .gest-ev-chooser-head h2 { font-size: 1.2rem; font-weight: 600; color: #111827; }
+    .gest-ev-chooser-head p { font-size: 0.85rem; color: #6b7280; }
+    .gest-ev-chooser-head button { color: #4b5563; }
+    .gest-ev-chooser-head .gest-icon { width: 22px; height: 22px; }
+    .gest-ev-chooser-tools { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.5rem 1.5rem; }
+    .gest-ev-chooser-search { display: flex; align-items: center; gap: 0.5rem; flex: 1; padding: 0 0.8rem; border: 1px solid #d1d5db; border-radius: 0.5rem; color: #6b7280; }
+    .gest-ev-chooser-search input { flex: 1; height: 2.6rem; border: 0; padding: 0; font-size: 0.9rem; background: transparent; }
+    .gest-ev-chooser-search input:focus { outline: none; box-shadow: none; }
+    .gest-ev-sort { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: #4b5563; }
+    .gest-ev-sort select { padding: 0.4rem 2rem 0.4rem 0.6rem; border: 1px solid #d1d5db; border-radius: 0.45rem; font-size: 0.85rem; color: #111827; }
+    .gest-ev-sheets { display: flex; flex-direction: column; gap: 0.2rem; min-height: 21rem; padding: 0.25rem 1.5rem 0.6rem; overflow-y: auto; }
+    .gest-ev-sheet { display: flex; align-items: center; gap: 0.8rem; padding: 0.55rem 0.6rem; border: 1px solid transparent; border-radius: 0.5rem; color: #6b7280; }
+    .gest-ev-sheet:hover { background: #f9fafb; }
+    .gest-ev-sheet-default, .gest-ev-sheet-default:hover { border-color: #c7d2fe; background: #eef2ff; }
+    .gest-ev-sheet-icon { display: inline-flex; padding: 0.35rem; border-radius: 0.4rem; background: #f3f4f6; color: #4b5563; }
+    .gest-ev-sheet-default .gest-ev-sheet-icon { background: #e0e7ff; color: var(--gest-accent); }
+    .gest-ev-sheet-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+    .gest-ev-sheet-text strong { display: flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; font-weight: 600; color: #111827; }
+    .gest-ev-sheet-text small { font-size: 0.75rem; color: #6b7280; }
+    .gest-ev-badge { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.05rem 0.45rem; border-radius: 999px; background: #e0e7ff; color: var(--gest-accent); font-size: 0.7rem; font-weight: 500; }
+    .gest-ev-chooser-foot { display: flex; justify-content: space-between; align-items: center; padding: 0.7rem 1.5rem; border-top: 1px solid #e5e7eb; font-size: 0.85rem; color: #4b5563; }
+    .gest-ev-pager { display: flex; gap: 0.4rem; }
+    .gest-ev-pager button { display: inline-flex; padding: 0.4rem; border: 1px solid #e5e7eb; border-radius: 0.4rem; color: #111827; }
+    .gest-ev-pager button:disabled { color: #d1d5db; cursor: default; }
+    @media (max-width: 64rem) { .gest-ev { grid-template-columns: 1fr; } }
     /* "Diario trattamenti" tab of the patient page */
     .gest-dy { max-width: 46rem; margin: 0 auto; width: 100%; }
     .gest-dy-card { padding: 1rem 1.1rem 1.1rem; border-radius: 0.75rem; background: #fff; box-shadow: 0 1px 3px #0000001a; }

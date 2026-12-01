@@ -259,7 +259,7 @@ class PazientiTest extends TestCase
             ->assertSet('tab', 'generali')
             ->assertSee(['Generali', 'Valutazioni', 'Diario Trattamenti', 'Allegati', 'Appuntamenti', 'Fatture', 'Consensi', 'Lattice'])
             ->assertDontSee('Under construction')
-            ->set('tab', 'valutazioni')
+            ->set('tab', 'allegati')
             ->assertSee('Under construction')
             ->assertDontSee('Lattice')
             ->set('tab', 'qualcosa')
@@ -538,5 +538,104 @@ class PazientiTest extends TestCase
         }
         $this->assertModelExists($other);
         $this->assertStringNotContainsString('altro', $patient->fresh()->toJson());
+    }
+
+    #[Test]
+    public function theEvaluationsTabStartsFromTheDefaultSheetAndKeepsTheSavedOnes(): void
+    {
+        \Illuminate\Support\Carbon::setTestNow('2026-12-01 14:05:00');
+        $patient = Patient::factory()->create(['first_name' => 'Mario', 'last_name' => 'Rossi']);
+        \App\Models\EvaluationTemplate::query()->update(['is_default' => false]);
+        $default = \App\Models\EvaluationTemplate::create(['name' => 'Scheda base', 'content' => '<h2>Osservazione</h2><p>Motivo della visita?</p>', 'is_default' => true]);
+
+        // Nothing saved yet: the default sheet, ready to become the first evaluation.
+        $page = Livewire::withQueryParams(['tab' => 'valutazioni'])
+            ->test(ViewPatient::class, ['record' => $patient->getRouteKey()])
+            ->assertSee(['Prima Valutazione', 'Osservazione', 'Motivo della visita?', 'Modifica', 'Body chart'])
+            ->assertDontSee('Cerca valutazioni...')
+            ->assertSee(['Schede di valutazione', 'Scegli la scheda per la nuova valutazione.', 'Scheda vuota', 'Tutte', 'I miei', 'Libreria', 'Più recenti']);
+        $sheets = collect($page->instance()->evaluationSheets());
+        $this->assertTrue($sheets->firstWhere('key', 'tpl:'.$default->id)['default']);
+        $this->assertNotNull($sheets->firstWhere('key', 'lib:barthel'));
+
+        // "Modifica" opens the editor on a copy of the default sheet.
+        $editor = Livewire::test(\App\Filament\Resources\Patients\Pages\PatientEvaluationEditor::class, ['record' => $patient->id])
+            ->assertSet('name', 'Prima valutazione')
+            ->assertSet('content', $default->content)
+            ->assertSee('Torna a Rossi Mario')
+            ->call('save', '<h2>Osservazione</h2><p>Mal di schiena <script>x</script></p>');
+        $evaluation = \App\Models\PatientEvaluation::sole();
+        $editor->assertRedirect(\App\Filament\Resources\Patients\PatientResource::getUrl('evaluation', ['record' => $patient->id, 'evaluation' => $evaluation->id]));
+        $this->assertSame('<h2>Osservazione</h2><p>Mal di schiena </p>', $evaluation->content);
+        $this->assertSame('tpl:'.$default->id, $evaluation->source);
+        $this->assertStringNotContainsString('Mal di schiena', \Illuminate\Support\Facades\DB::table('patient_evaluations')->value('content'));
+        $this->assertSame($default->fresh()->content, '<h2>Osservazione</h2><p>Motivo della visita?</p>');
+
+        // Saved: shown with its dates, in the list, with print and send.
+        Livewire::withQueryParams(['tab' => 'valutazioni'])
+            ->test(ViewPatient::class, ['record' => $patient->getRouteKey()])
+            ->assertSee(['Prima valutazione', 'Creato il', '01/12/2026', 'Modificato il', '01/12/2026, 15:05', 'Mal di schiena', 'Valutazioni', 'Cerca valutazioni...', 'Creata da te', '01/12, 15:05'])
+            ->call('sendEvaluation')
+            ->assertNotified('Invio della valutazione disponibile a breve');
+        $this->assertTrue(AccessLog::where('event', 'viewed')->where('subject_type', $evaluation->getMorphClass())->exists());
+
+        // A second one from the library or blank.
+        Livewire::withQueryParams(['scheda' => 'lib:barthel'])
+            ->test(\App\Filament\Resources\Patients\Pages\PatientEvaluationEditor::class, ['record' => $patient->id])
+            ->assertSet('name', 'Indice di Barthel')
+            ->assertSet('source', 'lib:barthel')
+            ->call('save', '<p>Barthel 80</p>');
+        Livewire::withQueryParams(['scheda' => 'vuota'])
+            ->test(\App\Filament\Resources\Patients\Pages\PatientEvaluationEditor::class, ['record' => $patient->id])
+            ->assertSet('content', '')
+            ->assertSet('name', 'Nuova valutazione');
+        $barthel = \App\Models\PatientEvaluation::where('title', 'Indice di Barthel')->sole();
+
+        Livewire::withQueryParams(['tab' => 'valutazioni', 'valutazione' => $evaluation->id])
+            ->test(ViewPatient::class, ['record' => $patient->getRouteKey()])
+            ->assertSee('Mal di schiena')
+            ->call('showEvaluation', $barthel->id)
+            ->assertSee('Barthel 80')
+            ->assertDontSee('Mal di schiena');
+
+        // Changing it and printing it.
+        Livewire::test(\App\Filament\Resources\Patients\Pages\PatientEvaluationEditor::class, ['record' => $patient->id, 'evaluationParam' => $evaluation->id])
+            ->assertSet('name', 'Prima valutazione')
+            ->assertSee('Salvata alle 15:05')
+            ->set('name', 'Prima valutazione lombare')
+            ->call('save', '<p>aggiornata</p>')
+            ->assertNoRedirect();
+        $this->assertSame('Prima valutazione lombare', $evaluation->fresh()->title);
+
+        $request = \Illuminate\Http\Request::create('/');
+        $request->setUserResolver(fn () => auth()->user());
+        $html = (new \App\Http\Controllers\Gestionale\PatientEvaluationPrintController)($request, $patient->id, $evaluation->id)->getContent();
+        $this->assertStringContainsString('Prima valutazione lombare', $html);
+        $this->assertStringContainsString('aggiornata', $html);
+        $this->assertTrue(AccessLog::where('event', 'evaluation_printed')->where('subject_id', $evaluation->id)->exists());
+
+        // An evaluation of another patient is not reachable from this patient.
+        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+        Livewire::test(\App\Filament\Resources\Patients\Pages\PatientEvaluationEditor::class, ['record' => Patient::factory()->create()->id, 'evaluationParam' => $evaluation->id]);
+    }
+
+    #[Test]
+    public function theEvaluationEditorOpensFromItsAddresses(): void
+    {
+        $user = \App\Models\User::factory()->create();
+        $user->assignRole(\App\Models\User::PHYSIOTHERAPIST_ROLE);
+        $user->saveAppAuthenticationSecret('JBSWY3DPEHPK3PXP');
+        $patient = Patient::factory()->create();
+        $evaluation = \App\Models\PatientEvaluation::create(['patient_id' => $patient->id, 'title' => 'Prova', 'content' => '<p>contenuto prova</p>']);
+
+        $this->actingAs($user)
+            ->get(\App\Filament\Resources\Patients\PatientResource::getUrl('new-evaluation', ['record' => $patient->id, 'scheda' => 'vuota']))
+            ->assertOk()
+            ->assertSee('Nuova valutazione');
+        $this->get(\App\Filament\Resources\Patients\PatientResource::getUrl('evaluation', ['record' => $patient->id, 'evaluation' => $evaluation->id]))
+            ->assertOk()
+            ->assertSee('contenuto prova');
+        $this->get(\App\Filament\Resources\Patients\PatientResource::getUrl('evaluation', ['record' => Patient::factory()->create()->id, 'evaluation' => $evaluation->id]))
+            ->assertNotFound();
     }
 }

@@ -8,6 +8,7 @@ use App\Filament\Pages\SchedeDiValutazione;
 use App\Filament\Resources\Patients\Pages\ListPatients;
 use App\Http\Controllers\Gestionale\FormPdfController;
 use App\Http\Controllers\Gestionale\PatientAppointmentsPrintController;
+use App\Http\Controllers\Gestionale\PatientEvaluationPrintController;
 use App\Http\Controllers\Gestionale\ProformaPdfController;
 use App\Http\Controllers\Gestionale\TemplateImageController;
 use App\Http\Middleware\SetPanelLocale;
@@ -95,6 +96,9 @@ class GestionalePanelProvider extends PanelProvider
                 Route::get('/pazienti/{patient}/appuntamenti/stampa', PatientAppointmentsPrintController::class)
                     ->whereNumber('patient')
                     ->name('patient-appointments.print');
+                Route::get('/pazienti/{patient}/valutazioni/{evaluation}/stampa', PatientEvaluationPrintController::class)
+                    ->whereNumber(['patient', 'evaluation'])
+                    ->name('patient-evaluations.print');
             });
     }
 }

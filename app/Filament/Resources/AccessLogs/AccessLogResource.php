@@ -48,7 +48,7 @@ class AccessLogResource extends Resource
                     ->color(fn (string $state) => match ($state) {
                         'login_failed', 'force_deleted' => 'danger',
                         'deleted', 'updated', 'two_factor_reset', 'consent_revoked' => 'warning',
-                        'viewed', 'form_generated', 'proforma_sent', 'consent_granted', 'unpaid_sessions_viewed', 'whatsapp_reminder', 'appointments_printed' => 'info',
+                        'viewed', 'form_generated', 'proforma_sent', 'consent_granted', 'unpaid_sessions_viewed', 'whatsapp_reminder', 'appointments_printed', 'evaluation_printed' => 'info',
                         default => 'gray',
                     }),
                 TextColumn::make('subject_type')
@@ -59,6 +59,7 @@ class AccessLogResource extends Resource
                         'App\\Models\\TreatmentSession' => 'Seduta #'.$record->subject_id,
                         (new Appointment)->getMorphClass() => 'Appuntamento #'.$record->subject_id,
                         (new \App\Models\TreatmentNote)->getMorphClass() => 'Trattamento #'.$record->subject_id,
+                        (new \App\Models\PatientEvaluation)->getMorphClass() => 'Valutazione #'.$record->subject_id,
                         default => $state,
                     })
                     ->placeholder('—'),
@@ -86,6 +87,7 @@ class AccessLogResource extends Resource
                     (new Patient)->getMorphClass() => 'Paziente',
                     (new Appointment)->getMorphClass() => 'Appuntamento',
                     (new \App\Models\TreatmentNote)->getMorphClass() => 'Diario trattamenti',
+                    (new \App\Models\PatientEvaluation)->getMorphClass() => 'Valutazioni',
                 ]),
                 Filter::make('created_at')
                     ->schema([
