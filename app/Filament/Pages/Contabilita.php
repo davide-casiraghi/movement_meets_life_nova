@@ -7,8 +7,11 @@ use App\Enums\InvoiceType;
 use App\Filament\Pages\Schemas\ExpenseForm;
 use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Filament\Support\ProformaActions;
+use App\Models\AccessLog;
+use App\Models\Appointment;
 use App\Models\Expense;
 use App\Models\Invoice;
+use App\Models\Patient;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -26,13 +29,14 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
 
 /**
  * Accounting: month and year summary, tabs and the list of issued invoices.
  * Working for now: "Nuova fattura", the summary, the "Fatture Attive" list and
- * the "Proforma" and "Spese" tabs. The other tabs and the statistics are still to be built.
+ * the "Proforma", "Sedute da saldare" and "Spese" tabs. The other tabs and the statistics are still to be built.
  */
 class Contabilita extends Page implements HasTable
 {
@@ -64,6 +68,21 @@ class Contabilita extends Page implements HasTable
     #[Url]
     public ?int $year = null;
 
+    /** "Sedute da saldare": order of the patients ("count" of sessions or "total" amount). */
+    public string $unpaidSort = 'count';
+
+    public int $unpaidPerPage = 10;
+
+    public int $unpaidPage = 1;
+
+    /** Patients whose sessions are shown ("Mostra"). */
+    public array $openPatients = [];
+
+    /** Patients showing all their sessions, the paid ones too ("Appuntamenti non pagati" unticked). */
+    public array $allSessionsOf = [];
+
+    public const UNPAID_PER_PAGE = [10, 25, 50];
+
     public static function canAccess(): bool
     {
         return auth()->user()?->can('viewAny', Invoice::class) ?? false;
@@ -90,6 +109,104 @@ class Contabilita extends Page implements HasTable
     public function hasTable(): bool
     {
         return in_array($this->tab, ['active', 'proforma', 'expenses'], true);
+    }
+
+    public function updatedUnpaidSort(): void
+    {
+        $this->unpaidSort = in_array($this->unpaidSort, ['count', 'total'], true) ? $this->unpaidSort : 'count';
+        $this->unpaidPage = 1;
+    }
+
+    public function updatedUnpaidPerPage(): void
+    {
+        $this->unpaidPerPage = in_array((int) $this->unpaidPerPage, self::UNPAID_PER_PAGE, true) ? (int) $this->unpaidPerPage : 10;
+        $this->unpaidPage = 1;
+    }
+
+    /**
+     * Patients with sessions still to be paid, with how many and how much, in the order
+     * chosen; one page of them and the number of pages.
+     *
+     * @return array{rows: Collection, pages: int}
+     */
+    public function unpaidPatients(): array
+    {
+        abort_unless(auth()->user()->can('viewAny', Appointment::class), 403);
+
+        $groups = Appointment::query()->toSettle()->where('paid', false)
+            ->selectRaw('patient_id, count(*) as sessions, sum(price) as amount')
+            ->groupBy('patient_id')
+            ->get();
+
+        $patients = Patient::withTrashed()->whereIn('id', $groups->pluck('patient_id'))->get()->keyBy('id');
+
+        $sorted = $groups
+            ->map(fn ($group) => [
+                'patient' => $patients->get($group->patient_id),
+                'sessions' => (int) $group->sessions,
+                'amount' => (float) $group->amount,
+            ])
+            ->filter(fn (array $row) => $row['patient'] !== null)
+            ->sort(fn (array $a, array $b) => $this->unpaidSort === 'total'
+                ? [$b['amount'], $b['sessions'], $a['patient']->full_name] <=> [$a['amount'], $a['sessions'], $b['patient']->full_name]
+                : [$b['sessions'], $b['amount'], $a['patient']->full_name] <=> [$a['sessions'], $a['amount'], $b['patient']->full_name])
+            ->values();
+
+        $pages = max(1, (int) ceil($sorted->count() / $this->unpaidPerPage));
+        $this->unpaidPage = min(max(1, $this->unpaidPage), $pages);
+
+        return [
+            'rows' => $sorted->forPage($this->unpaidPage, $this->unpaidPerPage)->values(),
+            'pages' => $pages,
+        ];
+    }
+
+    /** The sessions of an open patient: the unpaid ones, or all of them. */
+    public function patientSessions(int $patientId): Collection
+    {
+        return Appointment::query()->toSettle()
+            ->where('patient_id', $patientId)
+            ->when(! in_array($patientId, $this->allSessionsOf, true), fn (Builder $query) => $query->where('paid', false))
+            ->orderByDesc('starts_at')
+            ->get();
+    }
+
+    /** "Mostra" / "Nascondi": opening the list of a patient's sessions is logged. */
+    public function togglePatient(int $patientId): void
+    {
+        if (in_array($patientId, $this->openPatients, true)) {
+            $this->openPatients = array_values(array_diff($this->openPatients, [$patientId]));
+
+            return;
+        }
+
+        $patient = Patient::withTrashed()->findOrFail($patientId);
+        abort_unless(auth()->user()->can('viewAny', Appointment::class), 403);
+
+        AccessLog::record('unpaid_sessions_viewed', $patient);
+        $this->openPatients[] = $patientId;
+    }
+
+    /** "Appuntamenti non pagati": unticked, the paid sessions are listed too. */
+    public function toggleAllSessions(int $patientId): void
+    {
+        $this->allSessionsOf = in_array($patientId, $this->allSessionsOf, true)
+            ? array_values(array_diff($this->allSessionsOf, [$patientId]))
+            : [...$this->allSessionsOf, $patientId];
+    }
+
+    /** "Pagato" Sì / No of a session. */
+    public function setPaid(int $appointmentId, bool $paid): void
+    {
+        $appointment = Appointment::query()->toSettle()->findOrFail($appointmentId);
+        abort_unless(auth()->user()->can('update', $appointment), 403);
+
+        $appointment->update(['paid' => $paid]);
+
+        Notification::make()
+            ->title($paid ? 'Seduta segnata come pagata' : 'Seduta segnata come non pagata')
+            ->success()
+            ->send();
     }
 
     /** "+" next to the search and "Crea nuova spesa" in the empty list. */

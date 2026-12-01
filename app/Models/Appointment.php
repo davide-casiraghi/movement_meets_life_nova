@@ -31,6 +31,7 @@ class Appointment extends Model implements ContainsHealthData
         'user_id',
         'title',
         'price',
+        'paid',
         'color',
         'starts_at',
         'ends_at',
@@ -47,6 +48,7 @@ class Appointment extends Model implements ContainsHealthData
             'type' => AppointmentType::class,
             'status' => AppointmentStatus::class,
             'price' => 'decimal:2',
+            'paid' => 'boolean',
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'notes' => 'encrypted',
@@ -72,6 +74,20 @@ class Appointment extends Model implements ContainsHealthData
     public function scopeOverlapping(Builder $query, CarbonInterface $from, CarbonInterface $to): Builder
     {
         return $query->where('starts_at', '<', $to)->where('ends_at', '>', $from);
+    }
+
+    /**
+     * Sessions to be paid for ("Sedute da saldare"): work appointments with a patient
+     * and a price, already started and not cancelled. Paid or not: see `paid`.
+     */
+    public function scopeToSettle(Builder $query): Builder
+    {
+        return $query
+            ->where('type', AppointmentType::Work->value)
+            ->whereNotNull('patient_id')
+            ->where('price', '>', 0)
+            ->where('status', '!=', AppointmentStatus::Cancelled->value)
+            ->where('starts_at', '<=', now());
     }
 
     /** Events that occupy the professional's time (everything except cancelled ones). */

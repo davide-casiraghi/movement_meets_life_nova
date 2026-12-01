@@ -61,7 +61,60 @@ class ContabilitaTest extends TestCase
             ->assertSee(['Contabilità', 'Nuova fattura', 'Novembre 2026', '(Mese corrente)', 'Informazioni generali', '2 documenti emessi', '202,00 €', '152,00 €', 'Da incassare: 1', '75,2% del fatturato'])
             ->assertSee(['Fatture Attive', 'Fatture Passive', 'Proforma', 'Sedute da saldare', 'Spese', 'Cerca cliente...', '1/2026', 'Rossi Mario'])
             ->set('tab', 'unpaid_sessions')
-            ->assertSee('Work in progress');
+            ->assertSee('Nessuna seduta da saldare')
+            ->assertDontSee('Work in progress');
+    }
+
+    #[Test]
+    public function unpaidSessionsAreListedByPatientAndCanBeMarkedPaid(): void
+    {
+        $bianchi = Patient::factory()->create(['first_name' => 'Anna', 'last_name' => 'Bianchi']);
+        $session = fn (Patient $patient, string $start, array $data = []) => Appointment::factory()->create([
+            'patient_id' => $patient->id, 'title' => 'Terapia Manuale', 'price' => 50,
+            'starts_at' => $start, 'ends_at' => Carbon::parse($start)->addMinutes(30), ...$data,
+        ]);
+
+        // Rossi: 2 unpaid (100 €); Bianchi: 1 unpaid but dearer (120 €).
+        $first = $session($this->patient, '2026-11-20 09:15:00');
+        $session($this->patient, '2026-11-24 09:15:00');
+        $session($bianchi, '2024-02-07 09:15:00', ['price' => 120]);
+        // Not to settle: paid, future, cancelled, without a price, holidays.
+        $paid = $session($this->patient, '2026-11-10 09:15:00', ['paid' => true]);
+        $session($this->patient, '2026-12-10 09:15:00');
+        $session($this->patient, '2026-11-11 09:15:00', ['status' => \App\Enums\AppointmentStatus::Cancelled]);
+        $session($this->patient, '2026-11-12 09:15:00', ['price' => null]);
+        $session($this->patient, '2026-11-13 09:15:00', ['type' => \App\Enums\AppointmentType::Holiday]);
+
+        $page = Livewire::test(Contabilita::class)
+            ->set('tab', 'unpaid_sessions')
+            ->assertSee(['100,00 €', '120,00 €'])
+            ->assertSeeInOrder(['Rossi Mario', '100,00', '(2 sedute)', 'Mostra', 'Bianchi Anna', '120,00', '(1 seduta)'])
+            ->set('unpaidSort', 'total')
+            ->assertSeeInOrder(['Bianchi Anna', 'Rossi Mario'])
+            ->set('unpaidSort', 'count')
+            ->call('togglePatient', $this->patient->id)
+            ->assertSee(['Nascondi', 'Appuntamenti non pagati', 'Terapia Manuale', '24 Nov 2026, 10:15 - 10:45', '20 Nov 2026, 10:15 - 10:45', 'Prezzo'])
+            ->assertDontSee('10 Nov 2026');
+
+        $this->assertTrue(AccessLog::where('event', 'unpaid_sessions_viewed')->where('subject_id', $this->patient->id)->exists());
+
+        // Unticked: the paid sessions too.
+        $page->call('toggleAllSessions', $this->patient->id)->assertSee('10 Nov 2026')
+            ->call('toggleAllSessions', $this->patient->id)->assertDontSee('10 Nov 2026');
+
+        $page->call('setPaid', $first->id, true)
+            ->assertNotified('Seduta segnata come pagata')
+            ->assertSee('(1 seduta)')
+            ->assertDontSee('20 Nov 2026');
+        $this->assertTrue($first->fresh()->paid);
+        $this->assertTrue(AccessLog::where('event', 'updated')->where('subject_type', $first->getMorphClass())->where('subject_id', $first->id)->exists());
+
+        $page->call('setPaid', $paid->id, false)->assertSee('(2 sedute)');
+
+        // Only sessions to settle can be changed here.
+        $future = Appointment::where('starts_at', '2026-12-10 09:15:00')->sole();
+        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+        Livewire::test(Contabilita::class)->call('setPaid', $future->id, true);
     }
 
     #[Test]

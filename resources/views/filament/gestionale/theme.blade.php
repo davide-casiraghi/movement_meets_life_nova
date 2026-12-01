@@ -189,6 +189,43 @@
     .gest-tab { background: #e5e7eb; color: #374151; border-radius: 0.5rem; padding: 0.45rem 0.9rem; font-weight: 600; font-size: 0.95rem; }
     .gest-tab:hover { background: #d1d5db; }
     .gest-tab-active, .gest-tab-active:hover { background: var(--gest-accent); color: #fff; }
+    /* Contabilità, "Sedute da saldare" */
+    .gest-unpaid { background: #fff; border-radius: 0.25rem; box-shadow: 0 1px 3px #0000001a; overflow: visible; }
+    .gest-unpaid-head, .gest-unpaid-row { display: grid; grid-template-columns: 2fr 2fr 1.4fr; align-items: center; padding: 0 1rem; }
+    .gest-unpaid-head { min-height: 2.6rem; background: #1f2937; color: #fff; font-weight: 600; font-size: 0.9rem; border-radius: 0.25rem 0.25rem 0 0; }
+    .gest-unpaid-sort { position: relative; justify-self: end; }
+    .gest-unpaid-filter { display: inline-flex; padding: 0.3rem; border-radius: 0.3rem; color: #fff; }
+    .gest-unpaid-filter:hover { background: #374151; }
+    .gest-unpaid-sort-menu { position: absolute; top: calc(100% + 0.35rem); right: 0; z-index: 20; width: 18rem; padding: 0.6rem; border: 1px solid #e5e7eb; border-radius: 0.4rem; background: #fff; box-shadow: 0 10px 25px #0000001f; color: #111827; font-weight: 400; }
+    .gest-unpaid-sort-menu label { display: block; margin-bottom: 0.35rem; font-size: 0.8rem; font-weight: 600; }
+    .gest-unpaid-sort-menu select, .gest-unpaid-paid select, .gest-unpaid-footer select { border: 1px solid #d1d5db; border-radius: 0.3rem; background-color: #fff; padding: 0.15rem 1.8rem 0.15rem 0.4rem; font-size: 0.8rem; }
+    .gest-unpaid-sort-menu select { width: 100%; }
+    .gest-unpaid-patient { border-bottom: 1px solid #e5e7eb; }
+    .gest-unpaid-row { min-height: 3.6rem; font-size: 0.9rem; color: #111827; }
+    .gest-unpaid-name { display: flex; align-items: center; gap: 0.6rem; }
+    .gest-unpaid-amount { font-weight: 500; }
+    .gest-unpaid-amount small { font-size: 0.7rem; font-weight: 400; }
+    .gest-unpaid-toggle-cell { justify-self: start; }
+    .gest-unpaid-toggle { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.15rem 0.45rem; border-radius: 0.2rem; background: #1f2937; color: #fff; font-size: 0.8rem; }
+    .gest-unpaid-toggle-open { background: none; color: #111827; }
+    .gest-unpaid-sessions { padding: 0 1rem 0.6rem; }
+    .gest-unpaid-only { display: inline-flex; align-items: center; gap: 0.4rem; margin: 0 0 0.6rem; font-size: 0.75rem; color: #374151; }
+    .gest-unpaid-only input { accent-color: var(--gest-accent); }
+    .gest-unpaid-session { display: grid; grid-template-columns: 2fr 1fr 1.6fr; align-items: center; padding: 0.55rem 0.7rem; border-bottom: 1px solid #d1d5db; background: #f6f7f9; font-size: 0.8rem; }
+    .gest-unpaid-session-title { color: var(--gest-accent); font-weight: 600; }
+    .gest-unpaid-session-date { margin-top: 0.1rem; padding-left: 0.4rem; border-left: 2px double #6b7280; font-weight: 600; color: #111827; }
+    .gest-unpaid-paid { display: inline-flex; align-items: center; gap: 0.4rem; justify-self: end; margin-right: 1.5rem; }
+    .gest-unpaid-price { justify-self: start; }
+    .gest-unpaid-none { display: block; color: #6b7280; }
+    .gest-unpaid-empty { padding: 2.5rem 1rem; text-align: center; color: #6b7280; font-size: 0.9rem; }
+    .gest-unpaid-empty-icon { width: 2.5rem; height: 2.5rem; margin: 0 auto 0.5rem; color: #16a34a; }
+    .gest-unpaid-empty-title { font-weight: 600; color: #111827; }
+    .gest-unpaid-footer { display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 0.5rem; font-size: 0.8rem; color: #111827; }
+    .gest-unpaid-footer label { display: inline-flex; align-items: center; gap: 0.5rem; }
+    .gest-unpaid-pages { display: flex; align-items: center; gap: 0.25rem; }
+    .gest-unpaid-pages button { padding: 0.15rem 0.45rem; border-radius: 0.2rem; color: #6b7280; }
+    .gest-unpaid-pages button:disabled { color: #d1d5db; cursor: default; }
+    .gest-unpaid-pages .gest-unpaid-page-current { background: #5b8fd9; color: #fff; }
     .gest-wip-box { background: #fff; border-radius: var(--radius-xl); box-shadow: 0 1px 3px #0000001a; padding: 3rem 1rem; text-align: center; }
     .gest-wip-icon { width: 3rem; height: 3rem; margin: 0 auto 0.75rem; color: var(--gest-accent); }
     .gest-wip-title { font-size: 1.25rem; font-weight: 700; color: #111827; }

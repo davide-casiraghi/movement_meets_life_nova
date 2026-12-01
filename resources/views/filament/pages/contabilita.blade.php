@@ -56,7 +56,9 @@
             @endforeach
         </div>
 
-        @if ($this->hasTable())
+        @if ($tab === 'unpaid_sessions')
+            @include('filament.gestionale.unpaid-sessions')
+        @elseif ($this->hasTable())
             <div wire:key="accounting-table-{{ $tab }}" @class(['gest-expenses' => $tab === 'expenses'])>
                 {{ $this->table }}
             </div>
