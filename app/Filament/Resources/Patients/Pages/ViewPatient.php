@@ -4,7 +4,6 @@ namespace App\Filament\Resources\Patients\Pages;
 
 use App\Filament\Concerns\LogsRecordView;
 use App\Filament\Resources\Patients\PatientResource;
-use App\Filament\Resources\TreatmentSessions\TreatmentSessionResource;
 use App\Models\AccessLog;
 use App\Models\ConsentType;
 use App\Models\PatientConsent;
@@ -169,11 +168,6 @@ class ViewPatient extends ViewRecord
                 ->link()
                 ->color('gray')
                 ->url($this->getResource()::getUrl('index')),
-            Action::make('newSession')
-                ->label('Nuova seduta')
-                ->icon(Heroicon::OutlinedPlus)
-                ->color('gray')
-                ->url(fn () => TreatmentSessionResource::getUrl('create', ['patient' => $this->getRecord()->getKey()])),
             EditAction::make()->label('Modifica'),
         ];
     }

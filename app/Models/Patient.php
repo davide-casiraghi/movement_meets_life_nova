@@ -96,11 +96,6 @@ class Patient extends Model implements ContainsHealthData
         'ts_transmission' => true,
     ];
 
-    public function treatmentSessions(): HasMany
-    {
-        return $this->hasMany(TreatmentSession::class);
-    }
-
     public function consents(): HasMany
     {
         return $this->hasMany(PatientConsent::class);

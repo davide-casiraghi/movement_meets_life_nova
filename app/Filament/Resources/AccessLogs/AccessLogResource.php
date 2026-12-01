@@ -4,8 +4,8 @@ namespace App\Filament\Resources\AccessLogs;
 
 use App\Filament\Resources\AccessLogs\Pages\ListAccessLogs;
 use App\Models\AccessLog;
+use App\Models\Appointment;
 use App\Models\Patient;
-use App\Models\TreatmentSession;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -55,7 +55,9 @@ class AccessLogResource extends Resource
                     ->label('Dato')
                     ->formatStateUsing(fn (?string $state, AccessLog $record) => match ($state) {
                         (new Patient)->getMorphClass() => 'Paziente #'.$record->subject_id,
-                        (new TreatmentSession)->getMorphClass() => 'Seduta #'.$record->subject_id,
+                        // Entries left by the "Sedute" section, now removed.
+                        'App\\Models\\TreatmentSession' => 'Seduta #'.$record->subject_id,
+                        (new Appointment)->getMorphClass() => 'Appuntamento #'.$record->subject_id,
                         default => $state,
                     })
                     ->placeholder('—'),
@@ -81,7 +83,7 @@ class AccessLogResource extends Resource
                 SelectFilter::make('user')->label('Utente')->relationship('user', 'email'),
                 SelectFilter::make('subject_type')->label('Tipo di dato')->options([
                     (new Patient)->getMorphClass() => 'Paziente',
-                    (new TreatmentSession)->getMorphClass() => 'Seduta',
+                    (new Appointment)->getMorphClass() => 'Appuntamento',
                 ]),
                 Filter::make('created_at')
                     ->schema([

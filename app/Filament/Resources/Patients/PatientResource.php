@@ -6,7 +6,6 @@ use App\Filament\Resources\Patients\Pages\CreatePatient;
 use App\Filament\Resources\Patients\Pages\EditPatient;
 use App\Filament\Resources\Patients\Pages\ListPatients;
 use App\Filament\Resources\Patients\Pages\ViewPatient;
-use App\Filament\Resources\Patients\RelationManagers\TreatmentSessionsRelationManager;
 use App\Models\Patient;
 use BackedEnum;
 use App\Filament\Resources\Patients\Schemas\PatientForm;
@@ -133,9 +132,7 @@ class PatientResource extends Resource
 
     public static function getRelations(): array
     {
-        return [
-            TreatmentSessionsRelationManager::class,
-        ];
+        return [];
     }
 
     public static function getPages(): array
