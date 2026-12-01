@@ -218,8 +218,10 @@ class SchedeDiValutazioneTest extends TestCase
 
         $needs = EvaluationTemplate::where('name', 'Esame dei bisogni del paziente')->value('content');
         $this->assertStringContainsString('SCHEDA DI VALUTAZIONE FISIOTERAPICA', $needs);
-        $this->assertStringContainsString('<strong>Red flags:</strong>', $needs);
-        $this->assertSame(3, substr_count($needs, '<hr'));
+        $this->assertStringContainsString('<strong>Red flags:', $needs);
+        $this->assertStringContainsString('FLAGS', $needs);
+        $this->assertSame(13, substr_count($needs, 'data-field="yesno"'));
+        $this->assertSame(4, substr_count($needs, '<hr'));
         $this->assertSame($needs, \App\Support\TemplateHtml::sanitize($needs, true));
 
         // Still to be written.
