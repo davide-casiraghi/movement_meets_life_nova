@@ -219,4 +219,82 @@ class CalendarioTest extends TestCase
             ->call('pickAvailabilitySlot', '2026-12-01 09:30:00', '2026-12-01 11:00:00', $this->pro->id)
             ->assertMountedActionModalSeeHtml('gest-slot gest-slot-selected">09:30<');
     }
+
+    #[Test]
+    public function clickingAnEventShowsItsDetailsAndLetsMarkItPaid(): void
+    {
+        $patient = Patient::factory()->create(['first_name' => 'Luca', 'last_name' => 'Bianchi']);
+        $event = Appointment::factory()->create([
+            'user_id' => $this->pro->id,
+            'patient_id' => $patient->id,
+            'title' => 'Terapia manuale',
+            'price' => '50.00',
+            'paid' => false,
+            'color' => '#22C3CF',
+            'status' => AppointmentStatus::Scheduled->value,
+            'starts_at' => CarbonImmutable::parse('2026-12-01 10:15', 'Europe/Rome')->utc(),
+            'ends_at' => CarbonImmutable::parse('2026-12-01 10:45', 'Europe/Rome')->utc(),
+        ]);
+
+        $page = Livewire::test(Calendario::class)->assertSee(['Duplica', 'Programma Eventi', 'Cartella', 'In carico a']);
+        $details = $page->instance()->eventDetails($event->id);
+
+        $this->assertSame('Terapia manuale', $details['title']);
+        $this->assertSame('1 dic 2026', $details['day']);
+        $this->assertSame('10:15 - 10:45', $details['time']);
+        $this->assertSame('50,00 €', $details['price']);
+        $this->assertFalse($details['paid']);
+        $this->assertSame('Bianchi Luca', $details['patient']['name']);
+        $this->assertStringEndsWith('/gestionale/pazienti/'.$patient->id, $details['patient']['url']);
+        $this->assertSame('fisio@example.test', $details['professional']);
+        $this->assertSame('Programmato', $details['status']);
+        $this->assertDatabaseHas('access_logs', ['event' => 'viewed', 'subject_id' => $event->id, 'subject_type' => $event->getMorphClass()]);
+
+        $page->call('setEventPaid', $event->id, true);
+        $this->assertTrue($event->fresh()->paid);
+
+        $page->mountAction('removeEvent', ['id' => $event->id])->callMountedAction();
+        $this->assertSoftDeleted($event);
+    }
+
+    #[Test]
+    public function duplicatingAnEventCopiesItOnTheChosenDays(): void
+    {
+        $event = Appointment::factory()->create([
+            'user_id' => $this->pro->id,
+            'patient_id' => Patient::factory()->create()->id,
+            'title' => 'Terapia manuale',
+            'price' => '50.00',
+            'paid' => true,
+            'notes' => 'Nota riservata',
+            'status' => AppointmentStatus::Completed->value,
+            'starts_at' => CarbonImmutable::parse('2026-12-01 10:15', 'Europe/Rome')->utc(),
+            'ends_at' => CarbonImmutable::parse('2026-12-01 10:45', 'Europe/Rome')->utc(),
+        ]);
+
+        $created = Livewire::test(Calendario::class)->instance()->duplicateEvent($event->id, false, [
+            ['date' => '2026-12-22', 'start' => '10:15', 'end' => '10:45'],
+            ['date' => '2026-12-24', 'start' => '16:00', 'end' => '16:30'],
+            ['date' => '2026-12-25', 'start' => '11:00', 'end' => '10:00'], // end before start: skipped
+            ['date' => '2026-02-30', 'start' => '10:00', 'end' => '11:00'], // no such day: skipped
+            'rubbish',
+        ]);
+
+        $this->assertSame(2, $created);
+        $copies = Appointment::whereKeyNot($event->id)->orderBy('starts_at')->get();
+        $this->assertCount(2, $copies);
+        $this->assertSame('2026-12-22 09:15:00', $copies[0]->starts_at->format('Y-m-d H:i:s')); // UTC
+        $this->assertSame('2026-12-24 15:30:00', $copies[1]->ends_at->format('Y-m-d H:i:s'));
+        foreach ($copies as $copy) {
+            $this->assertSame('Terapia manuale', $copy->title);
+            $this->assertSame($event->patient_id, $copy->patient_id);
+            $this->assertSame('50.00', $copy->price);
+            $this->assertFalse($copy->paid);
+            $this->assertSame(AppointmentStatus::Scheduled, $copy->status);
+            $this->assertNull($copy->notes);
+        }
+
+        Livewire::test(Calendario::class)->instance()->duplicateEvent($event->id, true, [['date' => '2026-12-29', 'start' => '09:00', 'end' => '09:30']]);
+        $this->assertSame('Nota riservata', Appointment::latest('id')->first()->notes);
+    }
 }

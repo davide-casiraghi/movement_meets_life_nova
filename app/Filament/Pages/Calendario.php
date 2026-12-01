@@ -144,6 +144,115 @@ class Calendario extends Page
         return true;
     }
 
+    /**
+     * Popover shown when an event is clicked: what it is, when, the patient and the
+     * buttons. Opening it shows health data, so it is written to the access log.
+     *
+     * @return array<string, mixed>
+     */
+    public function eventDetails(int $id): array
+    {
+        $appointment = Appointment::with(['patient', 'professional'])->findOrFail($id);
+        $this->authorize('view', $appointment);
+        $appointment->logView();
+
+        $tz = config('gestionale.timezone');
+        $start = $appointment->starts_at->copy()->setTimezone($tz)->locale('it');
+        $end = $appointment->ends_at->copy()->setTimezone($tz)->locale('it');
+        $price = (float) $appointment->price > 0 ? FormHelpers::formatPrice($appointment->price).' €' : null;
+
+        return [
+            'id' => $appointment->id,
+            'title' => $appointment->title,
+            'color' => $appointment->color ?? ($appointment->type === AppointmentType::Holiday ? '#E0E0E0' : '#A8B8F8'),
+            'day' => $start->translatedFormat('j M Y'),
+            'time' => $start->isSameDay($end)
+                ? $start->format('H:i').' - '.$end->format('H:i')
+                : $start->format('H:i').' - '.$end->translatedFormat('j M Y').', '.$end->format('H:i'),
+            'price' => $price,
+            'paid' => (bool) $appointment->paid,
+            'patient' => $appointment->patient ? [
+                'name' => $appointment->patient->full_name,
+                'url' => \App\Filament\Resources\Patients\PatientResource::getUrl('view', ['record' => $appointment->patient]),
+            ] : null,
+            'calendar' => config('gestionale.calendar_name'),
+            'professional' => $appointment->professional?->email,
+            'status' => $appointment->status->getLabel(),
+            'has_notes' => filled($appointment->notes),
+            'start' => $start->format('H:i'),
+            'end' => $end->format('H:i'),
+        ];
+    }
+
+    /** "Non pagato" / "Pagato" in the popover. */
+    public function setEventPaid(int $id, bool $paid): void
+    {
+        $appointment = Appointment::findOrFail($id);
+        $this->authorize('update', $appointment);
+        $appointment->update(['paid' => $paid]);
+    }
+
+    /**
+     * "Duplica": copies the event on the chosen days, each with its own times
+     * ("HH:MM", practice time zone). Returns how many events were created.
+     *
+     * @param  list<array{date?: string, start?: string, end?: string}>  $dates
+     */
+    public function duplicateEvent(int $id, bool $copyNotes, array $dates): int
+    {
+        $appointment = Appointment::findOrFail($id);
+        $this->authorize('view', $appointment);
+        $this->authorize('create', Appointment::class);
+
+        $tz = config('gestionale.timezone');
+        $slots = [];
+
+        foreach (array_slice($dates, 0, self::MAX_OCCURRENCES) as $date) {
+            $day = is_array($date) ? (string) ($date['date'] ?? '') : '';
+            $from = is_array($date) ? (string) ($date['start'] ?? '') : '';
+            $to = is_array($date) ? (string) ($date['end'] ?? '') : '';
+
+            if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $day) || ! preg_match('/^\d{2}:\d{2}$/', $from) || ! preg_match('/^\d{2}:\d{2}$/', $to)) {
+                continue;
+            }
+
+            try {
+                $starts = CarbonImmutable::createFromFormat('!Y-m-d H:i', "{$day} {$from}", $tz);
+                $ends = CarbonImmutable::createFromFormat('!Y-m-d H:i', "{$day} {$to}", $tz);
+            } catch (\Throwable) {
+                continue;
+            }
+
+            if ($starts && $ends && $starts->format('Y-m-d H:i') === "{$day} {$from}" && $ends->gt($starts)) {
+                $slots[] = [$starts, $ends];
+            }
+        }
+
+        if ($slots === []) {
+            Notification::make()->warning()->title('Scegli almeno una data, con l\'orario di fine dopo quello di inizio')->send();
+
+            return 0;
+        }
+
+        $attributes = Arr::only($appointment->getAttributes(), ['type', 'patient_id', 'service_id', 'user_id', 'title', 'price', 'color', 'address']);
+
+        foreach ($slots as [$starts, $ends]) {
+            Appointment::create([
+                ...$attributes,
+                'status' => AppointmentStatus::Scheduled->value,
+                'paid' => false,
+                'notes' => $copyNotes ? $appointment->notes : null,
+                'starts_at' => $starts->utc(),
+                'ends_at' => $ends->utc(),
+            ]);
+        }
+
+        $count = count($slots);
+        Notification::make()->success()->title($count > 1 ? "Creati {$count} eventi" : 'Evento creato')->send();
+
+        return $count;
+    }
+
     // ------------------------------------------------------------------
     // Actions
     // ------------------------------------------------------------------
@@ -235,6 +344,25 @@ class Calendario extends Page
                     })
                     ->cancelParentActions(),
             ]);
+    }
+
+    /** "Elimina" in the popover of an event. */
+    public function removeEventAction(): Action
+    {
+        return Action::make('removeEvent')
+            ->record(fn (array $arguments) => Appointment::find($arguments['id'] ?? null))
+            ->authorize(fn (?Appointment $record) => $record && auth()->user()->can('delete', $record))
+            ->requiresConfirmation()
+            ->color('danger')
+            ->modalHeading('Eliminare questo evento?')
+            ->modalDescription('L\'evento viene tolto dal calendario.')
+            ->modalSubmitActionLabel('Elimina')
+            ->action(function (Appointment $record): void {
+                $record->delete();
+
+                Notification::make()->success()->title('Evento eliminato')->send();
+                $this->dispatch('gestionale-calendar-refresh');
+            });
     }
 
     private function configureEventModal(Action $action): Action

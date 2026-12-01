@@ -60,8 +60,14 @@
             </div>
         </div>
 
-        <div class="gest-calendar-body" wire:ignore>
-            <div x-ref="calendar"></div>
+        <div class="gest-calendar-main">
+            <div class="gest-calendar-body" wire:ignore>
+                <div x-ref="calendar"></div>
+            </div>
+
+            @include('filament.gestionale.calendar-duplicate')
         </div>
+
+        @include('filament.gestionale.calendar-event-popover')
     </div>
 </x-filament-panels::page>

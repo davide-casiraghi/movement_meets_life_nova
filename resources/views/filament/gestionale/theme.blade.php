@@ -972,6 +972,82 @@
     .gest-icon { width: 1.25rem; height: 1.25rem; }
     .gest-select { max-width: 13rem; border: 1px solid #d1d5db; border-radius: 0.5rem; padding: 0.4rem 2rem 0.4rem 0.75rem; font-size: 0.875rem; background-color: #fff; }
     .gest-check { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.875rem; color: #374151; }
+    .gest-calendar-main { flex: 1; display: flex; gap: 0.75rem; min-height: 32rem; }
+    .gest-calendar-main > .gest-calendar-body { min-width: 0; }
+    .gest-icon-sm { width: 16px; height: 16px; }
+
+    /* Popover of a clicked event */
+    .gest-evp-layer { position: fixed; inset: 0; z-index: 40; }
+    .gest-evp-backdrop { position: absolute; inset: 0; }
+    .gest-evp { position: fixed; width: min(28rem, calc(100vw - 1.5rem)); background: #fff; border-radius: 0.75rem; box-shadow: 0 12px 40px #00000040; color: #111827; }
+    .gest-evp-head { display: flex; gap: 0.75rem; padding: 1.1rem 1rem 0.9rem 1.1rem; }
+    .gest-evp-dot { flex: none; width: 0.85rem; height: 0.85rem; margin-top: 0.4rem; border-radius: 999px; }
+    .gest-evp-head-text { flex: 1; min-width: 0; }
+    .gest-evp-head h3 { margin: 0 0 0.3rem; font-size: 1.25rem; font-weight: 700; color: var(--gest-accent); overflow-wrap: anywhere; }
+    .gest-evp-when { margin: 0 0 0.35rem; font-size: 0.95rem; }
+    .gest-evp-price { display: flex; flex-wrap: nowrap; white-space: nowrap; align-items: center; gap: 0.35rem 0.6rem; margin: 0; font-size: 0.85rem; color: #4b5563; }
+    .gest-evp-paid-wrap { position: relative; }
+    .gest-evp-paid { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.15rem 0.55rem 0.15rem 0.7rem; border-radius: 999px; font-size: 0.82rem; }
+    .gest-evp-paid-no { background: #fde2e2; color: #7f1d1d; }
+    .gest-evp-paid-yes { background: #dcfce7; color: #14532d; }
+    .gest-evp-paid-menu { position: absolute; top: calc(100% + 0.25rem); left: 0; z-index: 5; display: flex; flex-direction: column; gap: 0.15rem; min-width: 8.5rem; padding: 0.3rem; border-radius: 0.5rem; background: #fff; box-shadow: 0 8px 24px #00000030; }
+    .gest-evp-paid-menu button { display: flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.6rem; border-radius: 0.35rem; text-align: left; font-size: 0.85rem; color: #374151; }
+    .gest-evp-paid-menu button:hover { background: #f3f4f6; }
+    .gest-evp-paid-menu .gest-evp-check { visibility: hidden; }
+    .gest-evp-paid-menu .gest-evp-opt-on { background: var(--gest-accent); color: #fff; }
+    .gest-evp-paid-menu .gest-evp-opt-on:hover { background: var(--gest-accent); }
+    .gest-evp-paid-menu .gest-evp-opt-on .gest-evp-check { visibility: visible; }
+    .gest-evp-tools { display: flex; align-items: flex-start; gap: 0.25rem; }
+    .gest-evp-icon-btn { display: inline-flex; padding: 0.3rem; border-radius: 0.4rem; color: #6b7280; }
+    .gest-evp-icon-btn:hover { background: #f3f4f6; color: #111827; }
+    .gest-evp-menu-wrap { position: relative; }
+    .gest-evp-menu { position: absolute; top: calc(100% + 0.2rem); right: 0; z-index: 5; min-width: 8rem; padding: 0.3rem; border-radius: 0.5rem; background: #fff; box-shadow: 0 8px 24px #00000030; }
+    .gest-evp-menu button { display: block; width: 100%; padding: 0.45rem 0.75rem; border-radius: 0.35rem; text-align: left; font-size: 0.95rem; }
+    .gest-evp-menu button:hover { background: #f3f4f6; }
+    .gest-evp-patient { display: flex; align-items: center; gap: 0.75rem; margin: 0 1rem; padding: 0.8rem 0.1rem; border-top: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; }
+    .gest-evp-patient-name { flex: 1; min-width: 0; font-size: 1.1rem; font-weight: 700; color: var(--gest-accent); }
+    .gest-evp-patient-name:hover { text-decoration: underline; }
+    .gest-evp-folder { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.7rem; border-radius: 0.5rem; background: #f3f4f6; color: var(--gest-accent); font-weight: 500; }
+    .gest-evp-folder:hover { background: #e5e7eb; }
+    .gest-evp-ico { flex: none; width: 20px; height: 20px; color: #6b7280; }
+    .gest-evp-info { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.9rem 1.1rem; }
+    .gest-evp-info p { display: flex; align-items: center; gap: 0.75rem; margin: 0; font-size: 0.95rem; overflow-wrap: anywhere; }
+    .gest-evp-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 1rem 0.9rem 1.1rem; border-top: 1px solid #e5e7eb; }
+    .gest-evp-status { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; color: #4b5563; }
+    .gest-evp-actions { display: inline-flex; align-items: center; gap: 1rem; }
+    .gest-evp-delete { font-weight: 600; color: #b91c1c; }
+    .gest-evp-delete:hover { text-decoration: underline; }
+
+    /* "Duplica" side panel */
+    .gest-dup { flex: none; width: 22rem; background: #fff; border-radius: var(--radius-xl); box-shadow: 0 1px 3px #0000001a; overflow-y: auto; }
+    .gest-dup-inner { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.9rem; }
+    .gest-dup-head { display: flex; align-items: center; justify-content: space-between; }
+    .gest-dup-head h3 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+    .gest-dup-card { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.7rem 0.75rem; border-radius: 0.4rem; background: #1f2937; color: #fff; }
+    .gest-dup-card strong { font-size: 0.9rem; }
+    .gest-dup-card small { font-size: 0.75rem; color: #d1d5db; }
+    .gest-dup-card > span { font-size: 0.95rem; font-weight: 600; }
+    .gest-dup-notes { padding: 0.6rem 0.75rem; border-radius: 0.4rem; background: #f3f4f6; }
+    .gest-dup-notes p { margin: 0 0 0.35rem; font-size: 0.85rem; font-weight: 600; }
+    .gest-dup-notes label { display: flex; align-items: center; gap: 0.45rem; font-size: 0.85rem; color: #374151; }
+    .gest-dup-notes input { accent-color: var(--gest-accent); }
+    .gest-dup-hint { margin: 0; font-size: 0.82rem; color: #4b5563; }
+    .gest-dup-cal { padding: 0.5rem; border: 1px solid #e5e7eb; border-radius: 0.4rem; box-shadow: 0 2px 6px #0000000f; }
+    .gest-dup-cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.35rem; }
+    .gest-dup-cal-head select { border: 0; background: none; padding: 0 1.4rem 0 0.2rem; font-size: 1rem; }
+    .gest-dup-cal-head button { display: inline-flex; padding: 0.2rem; color: #4b5563; }
+    .gest-dup-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.15rem; text-align: center; }
+    .gest-dup-dow { font-size: 0.75rem; font-weight: 600; color: #6b7280; padding: 0.2rem 0; }
+    .gest-dup-grid button { width: 2.2rem; height: 2.2rem; margin: 0 auto; border-radius: 999px; font-size: 0.85rem; color: #1f2937; }
+    .gest-dup-grid button:hover { background: #eef2ff; }
+    .gest-dup-grid .gest-dup-out { color: #c0c4cc; }
+    .gest-dup-grid .gest-dup-today { font-weight: 700; color: var(--gest-accent); }
+    .gest-dup-grid .gest-dup-on, .gest-dup-grid .gest-dup-on:hover { background: #6d71ee; color: #fff; }
+    .gest-dup-picked h4 { margin: 0 0 0.4rem; font-size: 0.95rem; font-weight: 700; }
+    .gest-dup-row { display: flex; align-items: center; gap: 0.35rem; margin-bottom: 0.3rem; font-size: 0.85rem; }
+    .gest-dup-row input { width: 4.6rem; padding: 0.1rem 0.25rem; border: 1px solid #d1d5db; border-radius: 0.3rem; font-size: 0.8rem; }
+    .gest-dup-row-day { white-space: nowrap; }
+    .gest-dup-create { display: flex; justify-content: flex-end; }
     .gest-calendar-body { flex: 1; min-height: 32rem; background: #fff; border-radius: var(--radius-xl); box-shadow: 0 1px 3px #0000001a; overflow: hidden; }
     .gest-calendar-body > div { height: 100%; }
 

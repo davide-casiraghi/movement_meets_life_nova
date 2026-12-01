@@ -18,7 +18,7 @@
     "isDynamicEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-Az_dh6QN.css",
+    "file": "assets/app-D87FsDUf.css",
     "name": "app",
     "names": [
       "app.css"
@@ -47,7 +47,7 @@
     ]
   },
   "resources/js/gestionale-calendar.js": {
-    "file": "assets/gestionale-calendar-4qHBQm5k.js",
+    "file": "assets/gestionale-calendar-DM-WFYw_.js",
     "name": "gestionale-calendar",
     "src": "resources/js/gestionale-calendar.js",
     "isEntry": true
