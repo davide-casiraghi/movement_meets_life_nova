@@ -55,6 +55,8 @@ class GestionalePanelProvider extends PanelProvider
             )
             // Light content with a dark full-height sidebar (no top bar): see resources/views/filament/gestionale/theme.blade.php
             ->topbar(false)
+            // No global search: patients are searched in their list.
+            ->globalSearch(false)
             ->darkMode(false)
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.gestionale.theme'))
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.gestionale.note-editor-script'))

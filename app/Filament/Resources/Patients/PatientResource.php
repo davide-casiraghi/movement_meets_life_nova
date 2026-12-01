@@ -148,16 +148,6 @@ class PatientResource extends Resource
         ];
     }
 
-    public static function getGloballySearchableAttributes(): array
-    {
-        return ['first_name', 'last_name'];
-    }
-
-    public static function getGlobalSearchResultTitle(Model $record): string
-    {
-        return $record->full_name;
-    }
-
     public static function getRecordTitle(?Model $record): string
     {
         return $record?->full_name ?? static::getModelLabel();

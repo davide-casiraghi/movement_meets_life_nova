@@ -57,9 +57,6 @@
     .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon { color: #fff; }
 
     /* Search field and user menu at the bottom of the sidebar */
-    .fi-sidebar .fi-global-search-field .fi-input-wrp { background-color: rgb(255 255 255 / .06); --tw-ring-color: rgb(255 255 255 / .12); }
-    .fi-sidebar .fi-global-search-field input { color: #fff; }
-    .fi-sidebar .fi-global-search-field .fi-icon { color: var(--gest-sidebar-muted); }
     .fi-sidebar-footer { border-color: rgb(255 255 255 / .1) !important; }
     .fi-sidebar .fi-user-menu-trigger,
     .fi-sidebar .fi-user-menu-trigger-text { color: var(--gest-sidebar-text); }
