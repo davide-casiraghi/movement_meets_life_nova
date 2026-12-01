@@ -131,7 +131,8 @@ class ContabilitaTest extends TestCase
             ->assertDontSee('Tipo documento')
             ->assertSchemaStateSet(['number' => 1, 'accepted' => false])
             ->fillForm(['patient_id' => $this->patient->id, 'payment_method' => 'cash', 'due_on' => '2026-12-17'])
-            ->fillForm(fn (array $state) => ['items' => array_map(fn () => ['description' => 'Terapia manuale', 'quantity' => '1', 'discount' => '0'], $state['items'])])
+            // Quantity, discount, stamp and contribution keep their defaults (text fields: they must start as strings).
+            ->fillForm(fn (array $state) => ['items' => array_map(fn () => ['description' => 'Terapia manuale'], $state['items'])])
             ->call('create')
             ->assertHasNoFormErrors()
             ->assertSet('savedProformaId', Invoice::proformas()->value('id'))

@@ -223,14 +223,14 @@ class InvoiceForm
                         TextInput::make('quantity')
                             ->label('Quantità')
                             ->required()
-                            ->default(1)
+                            ->default('1')
                             ->regex('/^\d{1,5}([.,]\d{1,2})?$/')
                             ->live(onBlur: true)
                             ->columnSpan(2),
                         TextInput::make('discount')
                             ->label('Sconto %')
                             ->required()
-                            ->default(0)
+                            ->default('0')
                             ->regex('/^(100|\d{1,2}([.,]\d{1,2})?)$/')
                             ->validationMessages(['regex' => 'Uno sconto da 0 a 100.'])
                             ->live(onBlur: true)
@@ -285,7 +285,7 @@ class InvoiceForm
                     Grid::make(12)->schema([
                         TextInput::make('stamp_amount')
                             ->label('Marca da bollo (€)')
-                            ->default(config('gestionale.invoice.stamp_amount'))
+                            ->default((string) config('gestionale.invoice.stamp_amount'))
                             ->regex(FormHelpers::PRICE_REGEX)
                             ->required(fn (Get $get) => (bool) $get('stamp_enabled'))
                             ->disabled(fn (Get $get) => ! $get('stamp_enabled'))
@@ -306,7 +306,7 @@ class InvoiceForm
                 Grid::make(12)->schema([
                     TextInput::make('contribution_rate')
                         ->label('Rivalsa/Contributo Integrativo (%)')
-                        ->default(config('gestionale.invoice.contribution_rate'))
+                        ->default((string) config('gestionale.invoice.contribution_rate'))
                         ->regex('/^\d{1,2}([.,]\d{1,2})?$/')
                         ->required(fn (Get $get) => (bool) $get('contribution_enabled'))
                         ->disabled(fn (Get $get) => ! $get('contribution_enabled'))
@@ -347,13 +347,13 @@ class InvoiceForm
                                 ->placeholder('Seleziona la causale'),
                             TextInput::make('withholding_rate')
                                 ->label('Aliquota (%)')
-                                ->default(config('gestionale.invoice.withholding_rate'))
+                                ->default((string) config('gestionale.invoice.withholding_rate'))
                                 ->regex('/^\d{1,2}([.,]\d{1,2})?$/')
                                 ->required(fn (Get $get) => (bool) $get('withholding_enabled'))
                                 ->live(onBlur: true),
                             TextInput::make('withholding_base')
                                 ->label('Base Imponibile (€)')
-                                ->default(0)
+                                ->default('0')
                                 ->regex(FormHelpers::PRICE_REGEX)
                                 ->validationMessages(['regex' => 'Inserisci un importo valido, es. 100,00'])
                                 ->required(fn (Get $get) => (bool) $get('withholding_enabled'))
@@ -471,7 +471,7 @@ class InvoiceForm
         $set('vat_code', $service->vat_code?->value ?? config('gestionale.invoice.vat_code'));
 
         if (blank($get('quantity'))) {
-            $set('quantity', 1);
+            $set('quantity', '1');
         }
     }
 
