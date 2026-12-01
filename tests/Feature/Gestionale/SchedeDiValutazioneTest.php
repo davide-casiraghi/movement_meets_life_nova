@@ -50,16 +50,16 @@ class SchedeDiValutazioneTest extends TestCase
             ->assertNotified('«Esame dei bisogni del paziente (copia)» aggiunta alle tue schede')
             ->set('tab', 'library')
             ->assertSee(['Roland and Morris Disability Questionnaire', 'Scheda AIFI', 'Trunk Impairment Scale (TIS)', 'Indice di Barthel', 'Motricity Index', 'Achilles tendon score', 'The Upper Extremity Functional Index'])
-            ->mountTableAction('preview', 'barthel')
-            ->assertMountedActionModalSee(['Scheda valutazione', 'Libreria Standard', 'Indice di Barthel', 'Usa come default', 'Duplica', 'Ultima modifica 12 nov 2026', 'Lorem ipsum dolor sit amet'])
+            ->mountTableAction('preview', 'tis')
+            ->assertMountedActionModalSee(['Scheda valutazione', 'Libreria Standard', 'Trunk Impairment Scale (TIS)', 'Usa come default', 'Duplica', 'Ultima modifica 12 nov 2026', 'Lorem ipsum dolor sit amet'])
             ->unmountTableAction()
-            ->callTableAction('duplicate', 'barthel')
+            ->callTableAction('duplicate', 'tis')
             ->assertSet('tab', 'mine');
         $this->assertSame(10, EvaluationTemplate::count());
-        $this->assertStringContainsString('Lorem ipsum', EvaluationTemplate::where('name', 'Indice di Barthel')->firstOrFail()->content);
+        $this->assertStringContainsString('Lorem ipsum', EvaluationTemplate::where('name', 'Trunk Impairment Scale (TIS)')->firstOrFail()->content);
 
         Livewire::test(SchedeDiValutazione::class)
-            ->callTableAction('delete', EvaluationTemplate::where('name', 'Indice di Barthel')->firstOrFail());
+            ->callTableAction('delete', EvaluationTemplate::where('name', 'Trunk Impairment Scale (TIS)')->firstOrFail());
         $this->assertSame(9, EvaluationTemplate::count());
     }
 
@@ -279,5 +279,22 @@ class SchedeDiValutazioneTest extends TestCase
         $this->assertSame(1, substr_count($html, 'data-field="choice"'));
         $this->assertStringContainsString('<span class="gest-mc-option" data-value="10">Gare allo stesso livello', $html);
         $this->assertMatchesRegularExpression('#<div class="gest-section" data-field="section"><div class="gest-section-body">\s*<div class="gest-nprs"#', $html);
+    }
+
+    #[Test]
+    public function theBarthelIndexAddsUpToOneHundred(): void
+    {
+        Livewire::test(SchedeDiValutazione::class)
+            ->set('tab', 'library')
+            ->mountTableAction('preview', 'barthel')
+            ->assertMountedActionModalSee(['Indice di Barthel', 'Ultima modifica 12 nov 2026', 'Indice di Barthel ADL', 'ALIMENTAZIONE', 'SCALE', 'In grado di salire e scendere le scale autonomamente', 'Totale:', 'Osservazioni:']);
+
+        $html = TemplateHtml::sanitize(SchedeDiValutazione::libraryContent('barthel'), images: true);
+        $this->assertSame(10, substr_count($html, 'data-field="choice"'));
+
+        // The best answer of every item: 100 in all.
+        preg_match_all('#<div class="gest-mc-options">(.*?)</div>#s', $html, $options);
+        $best = array_sum(array_map(fn (string $item) => max(array_map('intval', preg_match_all('/data-value="(\d+)"/', $item, $m) ? $m[1] : [0])), $options[1]));
+        $this->assertSame(100, $best);
     }
 }
