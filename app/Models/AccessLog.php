@@ -33,6 +33,9 @@ class AccessLog extends Model
         'proforma_sent' => 'Proforma inviato',
         'consent_granted' => 'Consenso concesso',
         'consent_revoked' => 'Consenso revocato',
+        'unpaid_sessions_viewed' => 'Sedute da saldare aperte',
+        'whatsapp_reminder' => 'Reminder WhatsApp',
+        'appointments_printed' => 'Appuntamenti stampati',
     ];
 
     /** How long the audit trail is kept. */

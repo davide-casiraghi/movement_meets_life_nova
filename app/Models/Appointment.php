@@ -28,6 +28,7 @@ class Appointment extends Model implements ContainsHealthData
         'status',
         'patient_id',
         'service_id',
+        'session_package_item_id',
         'user_id',
         'title',
         'price',
@@ -63,6 +64,11 @@ class Appointment extends Model implements ContainsHealthData
     public function service(): BelongsTo
     {
         return $this->belongsTo(Service::class);
+    }
+
+    public function packageItem(): BelongsTo
+    {
+        return $this->belongsTo(SessionPackageItem::class, 'session_package_item_id');
     }
 
     public function professional(): BelongsTo

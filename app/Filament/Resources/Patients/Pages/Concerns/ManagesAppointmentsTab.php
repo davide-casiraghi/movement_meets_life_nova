@@ -1,0 +1,382 @@
+<?php
+
+namespace App\Filament\Resources\Patients\Pages\Concerns;
+
+use App\Enums\AppointmentStatus;
+use App\Enums\AppointmentType;
+use App\Filament\Support\FormHelpers;
+use App\Models\AccessLog;
+use App\Models\Appointment;
+use App\Models\Service;
+use App\Models\SessionPackage;
+use App\Models\SessionPackageItem;
+use Filament\Actions\Action;
+use Filament\Notifications\Notification;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Livewire\Attributes\Url;
+
+/**
+ * "Appuntamenti" tab of the patient page: the patient's appointments (upcoming and
+ * past, with "Pagato"), the WhatsApp reminder, the print-out and the "Pacchetti".
+ */
+trait ManagesAppointmentsTab
+{
+    /** "appointments" or "packages". */
+    #[Url(as: 'sezione')]
+    public string $appointmentsTab = 'appointments';
+
+    /** The "Nuovo pacchetto" dialog: null (closed), "search" or "form". */
+    public ?string $packageStep = null;
+
+    public string $packageSearch = '';
+
+    /** @var array{name: string, items: list<array{service_id: ?string, sessions: ?string, price: ?string}>} */
+    public array $packageForm = ['name' => '', 'items' => []];
+
+    public function updatedAppointmentsTab(): void
+    {
+        if (! in_array($this->appointmentsTab, ['appointments', 'packages'], true)) {
+            $this->appointmentsTab = 'appointments';
+        }
+    }
+
+    private function patientAppointments(): Builder
+    {
+        abort_unless(auth()->user()->can('viewAny', Appointment::class), 403);
+
+        return Appointment::query()
+            ->where('patient_id', $this->getRecord()->getKey())
+            ->where('type', AppointmentType::Work->value)
+            ->where('status', '!=', AppointmentStatus::Cancelled->value)
+            ->with('packageItem.package');
+    }
+
+    public function upcomingAppointments(): Collection
+    {
+        return $this->patientAppointments()->where('starts_at', '>', now())->orderBy('starts_at')->get();
+    }
+
+    public function pastAppointments(): Collection
+    {
+        return $this->patientAppointments()->where('starts_at', '<=', now())->orderByDesc('starts_at')->get();
+    }
+
+    /** "N sedute da pagare": as in "Contabilità › Sedute da saldare". */
+    public function unpaidSessionsCount(): int
+    {
+        return Appointment::query()->toSettle()->where('patient_id', $this->getRecord()->getKey())->where('paid', false)->count();
+    }
+
+    public function setAppointmentPaid(int $appointmentId, bool $paid): void
+    {
+        $appointment = Appointment::query()->toSettle()->where('patient_id', $this->getRecord()->getKey())->findOrFail($appointmentId);
+        abort_unless(auth()->user()->can('update', $appointment), 403);
+
+        $appointment->update(['paid' => $paid]);
+
+        Notification::make()->title($paid ? 'Seduta segnata come pagata' : 'Seduta segnata come non pagata')->success()->send();
+    }
+
+    /** The patient's mobile number for wa.me (Italian numbers without prefix get +39). */
+    public function whatsappNumber(): ?string
+    {
+        $digits = preg_replace('/\D+/', '', (string) $this->getRecord()->mobile);
+
+        if (str_starts_with($digits, '00')) {
+            $digits = substr($digits, 2);
+        } elseif (strlen($digits) === 10 && str_starts_with($digits, '3')) {
+            $digits = '39'.$digits;
+        }
+
+        return strlen($digits) >= 8 ? $digits : null;
+    }
+
+    /**
+     * The WhatsApp link with the recap of the appointments ("next" or "all"); null when
+     * there is no mobile number or no appointment to send. The message is only prepared:
+     * it is sent from WhatsApp by the physiotherapist.
+     */
+    public function reminderUrl(string $which): ?string
+    {
+        $number = $this->whatsappNumber();
+        $appointments = $which === 'all'
+            ? $this->patientAppointments()->orderBy('starts_at')->get()
+            : $this->upcomingAppointments();
+
+        if (! $number || $appointments->isEmpty()) {
+            return null;
+        }
+
+        $timezone = config('gestionale.timezone');
+        $lines = $appointments->map(function (Appointment $appointment) use ($timezone) {
+            $start = $appointment->starts_at->setTimezone($timezone)->locale('it');
+
+            return '• '.$start->translatedFormat('l j F Y').' alle '.$start->format('H:i').' – '.$appointment->title;
+        });
+
+        $text = 'Gentile '.$this->getRecord()->first_name.', '
+            .($which === 'all' ? 'ecco i suoi appuntamenti:' : 'le ricordo i suoi prossimi appuntamenti:')
+            ."\n".$lines->implode("\n");
+
+        return 'https://wa.me/'.$number.'?text='.rawurlencode($text);
+    }
+
+    /** Opening a reminder in WhatsApp sends the patient's appointments outside the app: logged. */
+    public function logReminder(string $which): void
+    {
+        abort_unless(in_array($which, ['next', 'all'], true) && $this->reminderUrl($which), 404);
+
+        AccessLog::record('whatsapp_reminder', $this->getRecord(), ['appointments' => $which === 'all' ? 'tutti' : 'prossimi']);
+    }
+
+    public function printAppointmentsUrl(): string
+    {
+        return route('filament.gestionale.patient-appointments.print', ['patient' => $this->getRecord()->getKey()]);
+    }
+
+    // ---- Pacchetti -------------------------------------------------------------------
+
+    public function sessionPackages(): Collection
+    {
+        abort_unless(auth()->user()->can('viewAny', SessionPackage::class), 403);
+
+        return SessionPackage::query()
+            ->where('patient_id', $this->getRecord()->getKey())
+            ->with(['items.appointments'])
+            ->latest()->latest('id')
+            ->get();
+    }
+
+    /** Appointments of the patient that can count as a session of the package. */
+    public function packageCandidates(SessionPackage $package): Collection
+    {
+        $items = $package->items->filter(fn (SessionPackageItem $item) => $item->toSchedule() > 0);
+
+        if ($items->isEmpty()) {
+            return collect();
+        }
+
+        return $this->patientAppointments()
+            ->whereNull('session_package_item_id')
+            ->orderBy('starts_at')
+            ->get()
+            ->filter(fn (Appointment $appointment) => $items->contains(fn (SessionPackageItem $item) => $item->matches($appointment)))
+            ->values();
+    }
+
+    public function linkAppointment(int $packageId, int $appointmentId): void
+    {
+        $package = $this->ownPackage($packageId);
+        $appointment = $this->patientAppointments()->whereNull('session_package_item_id')->findOrFail($appointmentId);
+        abort_unless(auth()->user()->can('update', $appointment), 403);
+
+        $item = $package->items->first(fn (SessionPackageItem $item) => $item->toSchedule() > 0 && $item->matches($appointment));
+        abort_unless($item, 422);
+
+        $appointment->update(['session_package_item_id' => $item->id]);
+        Notification::make()->title('Seduta aggiunta al pacchetto')->success()->send();
+    }
+
+    public function unlinkAppointment(int $appointmentId): void
+    {
+        $appointment = $this->patientAppointments()->whereNotNull('session_package_item_id')->findOrFail($appointmentId);
+        abort_unless(auth()->user()->can('update', $appointment), 403);
+
+        $appointment->update(['session_package_item_id' => null]);
+        Notification::make()->title('Seduta tolta dal pacchetto')->success()->send();
+    }
+
+    private function ownPackage(int $packageId): SessionPackage
+    {
+        $package = SessionPackage::query()->where('patient_id', $this->getRecord()->getKey())->with('items.appointments')->findOrFail($packageId);
+        abort_unless(auth()->user()->can('update', $package), 403);
+
+        return $package;
+    }
+
+    public function deletePackageAction(): Action
+    {
+        return Action::make('deletePackage')
+            ->requiresConfirmation()
+            ->modalHeading(fn (array $arguments) => 'Eliminare «'.SessionPackage::find($arguments['package'] ?? null)?->name.'»?')
+            ->modalDescription('Gli appuntamenti restano in calendario: non contano più come sedute del pacchetto.')
+            ->modalSubmitActionLabel('Elimina')
+            ->color('danger')
+            ->action(function (array $arguments): void {
+                $package = $this->ownPackage((int) ($arguments['package'] ?? 0));
+                abort_unless(auth()->user()->can('delete', $package), 403);
+
+                $package->delete();
+                Notification::make()->title('Pacchetto eliminato')->success()->send();
+            });
+    }
+
+    // ---- "Nuovo pacchetto" ----------------------------------------------------------
+
+    public function openPackage(): void
+    {
+        abort_unless(auth()->user()->can('create', SessionPackage::class), 403);
+
+        $this->resetValidation();
+        $this->packageSearch = '';
+        $this->packageForm = ['name' => '', 'items' => []];
+        $this->packageStep = 'search';
+    }
+
+    public function closePackage(): void
+    {
+        $this->packageStep = null;
+    }
+
+    /** Services of the price list matching what is typed. */
+    public function packageServices(): Collection
+    {
+        return Service::query()->active()
+            ->when(filled($this->packageSearch), fn (Builder $query) => $query->where('name', 'like', '%'.trim($this->packageSearch).'%'))
+            ->orderBy('name')
+            ->limit(8)
+            ->get();
+    }
+
+    /** All the active services, for the "Trattamento" selects. */
+    public function packageServiceOptions(): Collection
+    {
+        return Service::query()->active()->orderBy('name')->get(['id', 'name', 'price']);
+    }
+
+    /** From the search: a service of the price list, a new name, or nothing ("Crea da zero"). */
+    public function startPackage(?int $serviceId = null, bool $useSearch = false): void
+    {
+        $service = $serviceId ? Service::query()->active()->findOrFail($serviceId) : null;
+
+        $this->packageForm = [
+            'name' => $service?->name ?? ($useSearch ? trim($this->packageSearch) : ''),
+            'items' => [$this->packageRow($service)],
+        ];
+        $this->packageStep = 'form';
+    }
+
+    public function packageBack(): void
+    {
+        $this->resetValidation();
+        $this->packageStep = 'search';
+    }
+
+    public function addPackageItem(): void
+    {
+        $this->packageForm['items'][] = $this->packageRow(null);
+    }
+
+    public function removePackageItem(int $index): void
+    {
+        unset($this->packageForm['items'][$index]);
+        $this->packageForm['items'] = array_values($this->packageForm['items']);
+
+        if ($this->packageForm['items'] === []) {
+            $this->addPackageItem();
+        }
+    }
+
+    /** Choosing a treatment brings its price list price. */
+    public function updatedPackageForm(mixed $value, string $key): void
+    {
+        if (preg_match('/^items\.(\d+)\.service_id$/', $key, $match)) {
+            $service = Service::find($value);
+            $this->packageForm['items'][(int) $match[1]]['price'] = $service ? FormHelpers::formatPrice($service->price) : null;
+        }
+    }
+
+    /** @return array{service_id: ?string, sessions: ?string, price: ?string} */
+    private function packageRow(?Service $service): array
+    {
+        return [
+            'service_id' => $service ? (string) $service->id : null,
+            'sessions' => null,
+            'price' => $service ? FormHelpers::formatPrice($service->price) : null,
+        ];
+    }
+
+    private static function number(mixed $value): ?float
+    {
+        $value = str_replace(',', '.', trim((string) $value));
+
+        return is_numeric($value) ? (float) $value : null;
+    }
+
+    /** Totals of the dialog and what is still missing ("Manca il nome"...). */
+    public function packageDraft(): array
+    {
+        $rows = collect($this->packageForm['items'])->map(function (array $row) {
+            $sessions = self::number($row['sessions'] ?? null);
+            $price = self::number($row['price'] ?? null);
+
+            return [
+                'sessions' => $sessions !== null && $sessions >= 1 && floor($sessions) == $sessions ? (int) $sessions : null,
+                'price' => $price !== null && $price >= 0 ? $price : null,
+                'service' => filled($row['service_id'] ?? null),
+            ];
+        });
+
+        $missing = match (true) {
+            mb_strlen(trim($this->packageForm['name'])) < 2 => 'Manca il nome',
+            $rows->contains(fn (array $row) => ! $row['service']) => 'Manca il trattamento',
+            $rows->contains(fn (array $row) => $row['sessions'] === null) => 'Mancano le sedute',
+            $rows->contains(fn (array $row) => $row['price'] === null) => 'Manca il prezzo',
+            default => null,
+        };
+
+        return [
+            'rows' => $rows->map(fn (array $row) => $row['sessions'] !== null && $row['price'] !== null ? $row['sessions'] * $row['price'] : null)->all(),
+            'sessions' => (int) $rows->sum(fn (array $row) => $row['sessions'] ?? 0),
+            'total' => (float) $rows->sum(fn (array $row) => ($row['sessions'] ?? 0) * ($row['price'] ?? 0)),
+            'missing' => $missing,
+        ];
+    }
+
+    public function createPackage(): void
+    {
+        abort_unless(auth()->user()->can('create', SessionPackage::class), 403);
+
+        $form = $this->packageForm;
+        $form['items'] = array_map(fn (array $row) => [
+            ...$row,
+            'sessions' => self::number($row['sessions'] ?? null),
+            'price' => self::number($row['price'] ?? null),
+        ], $form['items']);
+
+        Validator::make($form, [
+            'name' => ['required', 'string', 'min:2', 'max:150'],
+            'items' => ['required', 'array', 'min:1', 'max:20'],
+            'items.*.service_id' => ['required', 'integer', 'exists:services,id'],
+            'items.*.sessions' => ['required', 'integer', 'min:1', 'max:200'],
+            'items.*.price' => ['required', 'numeric', 'min:0', 'max:100000'],
+        ], [], [
+            'name' => 'nome',
+            'items.*.service_id' => 'trattamento',
+            'items.*.sessions' => 'sedute',
+            'items.*.price' => 'prezzo a seduta',
+        ])->validate();
+
+        $services = Service::query()->whereIn('id', array_column($form['items'], 'service_id'))->get()->keyBy('id');
+
+        DB::transaction(function () use ($form, $services) {
+            $package = SessionPackage::create(['patient_id' => $this->getRecord()->getKey(), 'name' => trim($form['name'])]);
+
+            foreach ($form['items'] as $position => $row) {
+                $package->items()->create([
+                    'service_id' => (int) $row['service_id'],
+                    'service_name' => $services->get((int) $row['service_id'])->name,
+                    'sessions' => (int) $row['sessions'],
+                    'unit_price' => round((float) $row['price'], 2),
+                    'position' => $position,
+                ]);
+            }
+        });
+
+        $this->packageStep = null;
+        Notification::make()->title('Pacchetto creato')->success()->send();
+    }
+}

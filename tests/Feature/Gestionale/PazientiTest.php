@@ -360,4 +360,126 @@ class PazientiTest extends TestCase
         $this->assertFalse($revoked->isGranted());
         $this->assertDatabaseHas('access_logs', ['event' => 'consent_revoked', 'subject_id' => $patient->id]);
     }
+
+    #[Test]
+    public function theAppointmentsTabListsTheAppointmentsAndPreparesTheReminder(): void
+    {
+        \Illuminate\Support\Carbon::setTestNow('2026-12-01 10:00:00');
+        $patient = Patient::factory()->create(['first_name' => 'Luca', 'last_name' => 'Bianchi', 'mobile' => '333 123 4567']);
+        $at = fn (string $start, array $data = []) => \App\Models\Appointment::factory()->create([
+            'patient_id' => $patient->id, 'title' => 'Terapia manuale', 'price' => 50,
+            'starts_at' => $start, 'ends_at' => \Illuminate\Support\Carbon::parse($start)->addMinutes(30), ...$data,
+        ]);
+        $at('2026-12-07 09:15:00');
+        $old = $at('2026-11-20 09:15:00');
+        $at('2026-11-21 09:15:00', ['status' => \App\Enums\AppointmentStatus::Cancelled]);
+
+        $page = Livewire::withQueryParams(['tab' => 'appuntamenti'])
+            ->test(ViewPatient::class, ['record' => $patient->getRouteKey()])
+            ->assertSee(['Appuntamenti', 'Pacchetti', 'Calendario', 'Reminder', 'Stampa', 'Prossimi appuntamenti', 'Appuntamenti passati', '1 seduta da pagare'])
+            ->assertSee(['Lun 7 dic 2026', '10:15 - 10:45', 'Ven 20 nov 2026'])
+            ->assertDontSee('Sab 21 nov 2026')
+            ->assertSee(['Invia prossimi appuntamenti', 'Invia tutti gli appuntamenti']);
+
+        $url = $page->instance()->reminderUrl('next');
+        $this->assertStringStartsWith('https://wa.me/393331234567?text=', $url);
+        $this->assertStringContainsString(rawurlencode('lunedì 7 dicembre 2026 alle 10:15 – Terapia manuale'), $url);
+        $this->assertStringNotContainsString(rawurlencode('20 novembre'), $url);
+        $this->assertStringContainsString(rawurlencode('20 novembre'), $page->instance()->reminderUrl('all'));
+
+        $page->call('logReminder', 'next');
+        $this->assertTrue(AccessLog::where('event', 'whatsapp_reminder')->where('subject_id', $patient->id)->exists());
+
+        $page->call('setAppointmentPaid', $old->id, true)->assertSee('0 sedute da pagare');
+        $this->assertTrue($old->fresh()->paid);
+
+        // Without a mobile number nothing is prepared.
+        $patient->update(['mobile' => null]);
+        $this->assertNull(Livewire::test(ViewPatient::class, ['record' => $patient->getRouteKey()])->instance()->reminderUrl('next'));
+
+        // "Stampa"
+        $request = \Illuminate\Http\Request::create('/');
+        $request->setUserResolver(fn () => auth()->user());
+        $response = (new \App\Http\Controllers\Gestionale\PatientAppointmentsPrintController)($request, $patient->id);
+        $this->assertStringContainsString('Appuntamenti di Bianchi Luca', $response->getContent());
+        $this->assertStringContainsString('Lun 7 dic 2026', $response->getContent());
+        $this->assertTrue(AccessLog::where('event', 'appointments_printed')->where('subject_id', $patient->id)->exists());
+    }
+
+    #[Test]
+    public function packagesAreCreatedAndCountTheirSessions(): void
+    {
+        \Illuminate\Support\Carbon::setTestNow('2026-12-01 10:00:00');
+        $patient = Patient::factory()->create(['first_name' => 'Luca', 'last_name' => 'Bianchi']);
+        $tens = \App\Models\Service::factory()->create(['name' => 'TENS', 'price' => 20]);
+        $manual = \App\Models\Service::factory()->create(['name' => 'Terapia manuale', 'price' => 50]);
+
+        $page = Livewire::withQueryParams(['tab' => 'appuntamenti', 'sezione' => 'packages'])
+            ->test(ViewPatient::class, ['record' => $patient->getRouteKey()])
+            ->assertSee(['Pacchetti di sedute', 'Nuovo pacchetto', 'Nessun pacchetto per questo paziente'])
+            ->call('openPackage')
+            ->assertSee(['Nuovo pacchetto · Bianchi Luca', 'Cerca nel listino, oppure scrivi un nome nuovo', '+ Crea da zero'])
+            ->set('packageSearch', 'ten')
+            ->assertSee(['TENS', '20,00 € a seduta', '+ Crea «ten»'])
+            ->call('startPackage', $tens->id)
+            ->assertSet('packageForm.name', 'TENS')
+            ->assertSet('packageForm.items.0.price', '20,00')
+            ->assertSee(['listino 20,00 €', 'Mancano le sedute'])
+            ->set('packageForm.name', '')
+            ->assertSee('Manca il nome')
+            ->set('packageForm.name', 'Promo natale')
+            ->set('packageForm.items.0.sessions', '3')
+            ->call('addPackageItem')
+            ->set('packageForm.items.1.service_id', (string) $manual->id)
+            ->assertSet('packageForm.items.1.price', '50,00')
+            ->set('packageForm.items.1.sessions', '5')
+            ->assertSee(['60,00 €', '250,00 €', '8 sedute · 310,00 €'])
+            ->assertDontSee('Manca il nome')
+            ->call('createPackage')
+            ->assertHasNoErrors()
+            ->assertNotified('Pacchetto creato')
+            ->assertSet('packageStep', null)
+            ->assertSee(['Promo natale', '8 da programmare · 0 usate di 8', 'Riepilogo', 'Sedute per trattamento', '3 da programmare', 'di 5', '310,00 €']);
+
+        $package = \App\Models\SessionPackage::sole();
+        $this->assertSame(['TENS', 'Terapia manuale'], $package->items->pluck('service_name')->all());
+
+        // Appointments of the patient with a treatment of the package can be added to it.
+        $done = \App\Models\Appointment::factory()->create(['patient_id' => $patient->id, 'service_id' => $tens->id, 'title' => 'TENS', 'starts_at' => '2026-11-30 09:00:00', 'ends_at' => '2026-11-30 09:30:00']);
+        $next = \App\Models\Appointment::factory()->create(['patient_id' => $patient->id, 'service_id' => $tens->id, 'title' => 'TENS', 'starts_at' => '2026-12-03 09:00:00', 'ends_at' => '2026-12-03 09:30:00']);
+        \App\Models\Appointment::factory()->create(['patient_id' => $patient->id, 'title' => 'Visita', 'starts_at' => '2026-12-04 09:00:00', 'ends_at' => '2026-12-04 09:30:00']);
+
+        $page->call('$refresh')
+            ->assertSee('Appuntamenti da aggiungere al pacchetto')
+            ->call('linkAppointment', $package->id, $done->id)
+            ->call('linkAppointment', $package->id, $next->id)
+            ->assertSee(['6 da programmare · 1 usate di 8', 'Usata', 'Programmata']);
+        $this->assertSame($package->items[0]->id, $next->fresh()->session_package_item_id);
+
+        // An appointment of another treatment cannot be added.
+        $visit = \App\Models\Appointment::where('title', 'Visita')->sole();
+        $page->call('linkAppointment', $package->id, $visit->id)->assertStatus(422);
+        $this->assertNull($visit->fresh()->session_package_item_id);
+    }
+
+    #[Test]
+    public function aPackageCanBeDeletedKeepingItsAppointments(): void
+    {
+        $patient = Patient::factory()->create();
+        $service = \App\Models\Service::factory()->create(['name' => 'TENS', 'price' => 20]);
+        $package = \App\Models\SessionPackage::create(['patient_id' => $patient->id, 'name' => 'Pacchetto 10 tens']);
+        $item = $package->items()->create(['service_id' => $service->id, 'service_name' => 'TENS', 'sessions' => 10, 'unit_price' => 20]);
+        $appointment = \App\Models\Appointment::factory()->create(['patient_id' => $patient->id, 'service_id' => $service->id, 'session_package_item_id' => $item->id]);
+
+        Livewire::withQueryParams(['tab' => 'appuntamenti', 'sezione' => 'packages'])
+            ->test(ViewPatient::class, ['record' => $patient->getRouteKey()])
+            ->assertSee(['Pacchetto 10 tens', '9 da programmare · 0 usate di 10', '200,00 €'])
+            ->callAction('deletePackage', arguments: ['package' => $package->id])
+            ->assertNotified('Pacchetto eliminato')
+            ->assertSee('Nessun pacchetto per questo paziente');
+
+        $this->assertModelMissing($package);
+        $this->assertNull($appointment->fresh()->session_package_item_id);
+        $this->assertTrue(AccessLog::where('event', 'created')->where('subject_type', $package->getMorphClass())->exists());
+    }
 }

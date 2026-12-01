@@ -275,6 +275,120 @@
     .fi-resource-pazienti.fi-resource-view-record-page .gest-patient-invoice-btn .fi-icon,
     .fi-resource-pazienti.fi-resource-view-record-page .gest-patient-more-btn .fi-icon { color: #fff !important; }
     .fi-resource-pazienti.fi-resource-view-record-page .gest-patient-more-btn { padding-inline: 0.5rem; }
+    /* "Appuntamenti" tab of the patient page */
+    .gest-pa { display: flex; flex-direction: column; gap: 0.9rem; max-width: 58rem; margin: 0 auto; width: 100%; }
+    .gest-pa-bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+    .gest-pa-switch { display: inline-flex; padding: 0.2rem; border-radius: 0.4rem; background: #e5e7eb; }
+    .gest-pa-switch button { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.65rem; border-radius: 0.3rem; font-size: 0.85rem; color: #4b5563; }
+    .gest-pa-switch .gest-pa-switch-on { background: #fff; color: #111827; font-weight: 600; box-shadow: 0 1px 2px #0000001a; }
+    .gest-pa-count { display: inline-block; min-width: 1.3rem; padding: 0 0.35rem; border-radius: 999px; background: #e5e7eb; font-size: 0.7rem; font-weight: 600; color: #374151; text-align: center; }
+    .gest-pa-tools { display: flex; gap: 0.3rem; }
+    .gest-pa-tool { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.25rem 0.45rem; border-radius: 0.3rem; background: #fff; color: var(--gest-accent); font-size: 0.85rem; font-weight: 500; }
+    .gest-pa-tool:hover { background: #eef2ff; }
+    .gest-pa-tool .gest-icon { width: 1.05rem; height: 1.05rem; }
+    .gest-pa-tool-off { opacity: 0.45; cursor: not-allowed; background: #f3f4f6; }
+    .gest-pa-card { overflow: hidden; border-radius: 0.5rem; background: #fff; box-shadow: 0 1px 3px #0000001a; }
+    .gest-pa-card-head { display: flex; justify-content: space-between; align-items: center; padding: 0.7rem 1rem; border-bottom: 1px solid #e5e7eb; background: #f9fafb; }
+    .gest-pa-card-head h3 { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; font-weight: 600; color: #111827; }
+    .gest-pa-unpaid { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; font-weight: 600; color: #111827; }
+    .gest-pa-unpaid .gest-icon-xs { color: #6b7280; }
+    .gest-pa-empty { padding: 1.6rem 1rem; text-align: center; color: #4b5563; font-size: 0.9rem; }
+    .gest-pa-row { display: grid; grid-template-columns: 13rem 1fr auto; align-items: center; gap: 1rem; padding: 0.65rem 1rem; border-bottom: 1px solid #f3f4f6; font-size: 0.85rem; }
+    .gest-pa-row:last-child { border-bottom: 0; }
+    .gest-pa-when { display: flex; flex-direction: column; color: #4b5563; }
+    .gest-pa-day { font-weight: 600; color: #111827; }
+    .gest-pa-what { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+    .gest-pa-title { font-weight: 600; color: var(--gest-accent); }
+    .gest-pa-badge { padding: 0 0.4rem; border-radius: 0.25rem; background: #ede9fe; color: var(--gest-accent); font-size: 0.7rem; }
+    .gest-pa-status { padding: 0 0.4rem; border-radius: 0.25rem; background: #f3f4f6; color: #4b5563; font-size: 0.7rem; }
+    .gest-pa-money { display: flex; align-items: center; gap: 1rem; white-space: nowrap; }
+    .gest-pa-paid { display: inline-flex; align-items: center; gap: 0.35rem; }
+    .gest-pa-paid select { border: 1px solid #d1d5db; border-radius: 0.3rem; padding: 0.1rem 1.7rem 0.1rem 0.4rem; font-size: 0.8rem; }
+    .gest-pa-dialog-backdrop { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 1rem; background: #11182780; }
+    .gest-pa-reminder { width: 100%; max-width: 29rem; padding: 0.9rem 0.8rem 0.6rem; border-radius: 0.5rem; background: #fff; box-shadow: 0 20px 40px #0000004d; }
+    .gest-pa-reminder-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.7rem; }
+    .gest-pa-reminder-head h2 { font-size: 1.05rem; font-weight: 700; color: #111827; }
+    .gest-pa-wa { width: 1.3rem; height: 1.3rem; color: #22c55e; }
+    .gest-pa-reminder-note { margin-bottom: 0.6rem; padding: 0.5rem 0.6rem; border-radius: 0.3rem; background: #fef3c7; color: #92400e; font-size: 0.8rem; }
+    .gest-pa-reminder-option { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.45rem; padding: 0.55rem 0.6rem; border-radius: 0.3rem; background: #f3f4f6; color: #111827; font-size: 0.85rem; }
+    .gest-pa-reminder-option:hover { background: #e5e7eb; }
+    .gest-pa-reminder-option-off, .gest-pa-reminder-option-off:hover { background: #f9fafb; color: #9ca3af; cursor: not-allowed; }
+    .gest-pa-reminder-foot { display: flex; justify-content: flex-end; padding-top: 0.2rem; }
+    .gest-pa-reminder-foot button { padding: 0.35rem 0.6rem; font-weight: 600; font-size: 0.85rem; color: #374151; }
+    .gest-pa-packages { background: #f3f4f6; padding: 0 0.6rem 0.6rem; }
+    .gest-pa-packages-head { margin: 0 -0.6rem 0.6rem; background: #f3f4f6; border-bottom: 0; }
+    .gest-pa-package-empty { padding: 1.6rem 1rem; border: 1px solid #e5e7eb; border-radius: 0.5rem; background: #fff; text-align: center; }
+    .gest-pa-package-empty strong { display: block; margin-bottom: 0.4rem; color: #111827; }
+    .gest-pa-package-empty p { max-width: 25rem; margin: 0 auto; font-size: 0.8rem; color: #6b7280; }
+    .gest-pk { margin-bottom: 0.6rem; padding: 0.8rem 1rem; border: 1px solid #e5e7eb; border-radius: 0.5rem; background: #fff; }
+    .gest-pk-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+    .gest-pk-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.6rem; }
+    .gest-pk-title strong { font-size: 0.95rem; color: #111827; }
+    .gest-pk-title span, .gest-pk-tools > span:first-child { font-size: 0.8rem; color: #6b7280; }
+    .gest-pk-tools { display: flex; align-items: center; gap: 0.4rem; }
+    .gest-pk-icon-btn { display: inline-flex; padding: 0.2rem; border-radius: 0.3rem; color: #4b5563; }
+    .gest-pk-icon-btn:hover { background: #f3f4f6; }
+    .gest-pk-flip { transform: rotate(180deg); }
+    .gest-pk-menu-wrap { position: relative; }
+    .gest-pk-menu { position: absolute; top: calc(100% + 0.25rem); right: 0; z-index: 20; min-width: 11rem; padding: 0.25rem; border: 1px solid #e5e7eb; border-radius: 0.4rem; background: #fff; box-shadow: 0 10px 25px #0000001f; }
+    .gest-pk-menu button { display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.4rem 0.5rem; border-radius: 0.3rem; color: #b91c1c; font-size: 0.85rem; }
+    .gest-pk-menu button:hover { background: #fef2f2; }
+    .gest-pk-tabs { display: flex; gap: 1.2rem; margin: 0.8rem 0 0; border-bottom: 1px solid #e5e7eb; }
+    .gest-pk-tabs button { padding: 0.3rem 0 0.45rem; border-bottom: 2px solid transparent; font-size: 0.85rem; color: #4b5563; }
+    .gest-pk-tabs .gest-pk-tab-on { border-color: var(--gest-accent); color: var(--gest-accent); font-weight: 600; }
+    .gest-pk-legend { display: flex; justify-content: space-between; padding: 0.45rem 0.5rem; background: #f9fafb; font-size: 0.8rem; color: #374151; }
+    .gest-pk-keys { display: flex; gap: 0.9rem; font-size: 0.7rem; }
+    .gest-pk-keys span { display: inline-flex; align-items: center; gap: 0.25rem; }
+    .gest-pk-box { display: inline-block; width: 0.8rem; height: 0.8rem; border: 1px solid #9ca3af; border-radius: 0.1rem; background: #fff; }
+    .gest-pk-box.gest-pk-used { border-color: var(--gest-accent); background: var(--gest-accent); }
+    .gest-pk-box.gest-pk-planned { border-color: var(--gest-accent); background: #ede9fe; }
+    .gest-pk-item { display: grid; grid-template-columns: 9rem 1fr auto 3rem; align-items: center; gap: 1rem; padding: 0.7rem 0.5rem; border-bottom: 1px solid #e5e7eb; font-size: 0.85rem; }
+    .gest-pk-item .gest-pk-box { width: 1rem; height: 1rem; }
+    .gest-pk-boxes { display: flex; flex-wrap: wrap; gap: 0.2rem; }
+    .gest-pk-of { color: #6b7280; }
+    .gest-pk-total { display: flex; justify-content: space-between; padding: 0.7rem 0.5rem 0.1rem; font-size: 0.85rem; color: #374151; }
+    .gest-pk-session { display: grid; grid-template-columns: 11rem 1fr auto auto auto; align-items: center; gap: 0.8rem; padding: 0.5rem; border-bottom: 1px solid #f3f4f6; font-size: 0.85rem; }
+    .gest-pk-state { padding: 0 0.4rem; border-radius: 0.25rem; background: #f3f4f6; color: #4b5563; font-size: 0.7rem; }
+    .gest-pk-state-used { background: #ede9fe; color: var(--gest-accent); }
+    .gest-pk-state-paid { background: #dcfce7; color: #15803d; }
+    .gest-pk-none { padding: 0.8rem 0.5rem; font-size: 0.8rem; color: #6b7280; }
+    .gest-pk-candidates { margin-top: 0.6rem; }
+    .gest-pk-candidates-title { display: block; padding: 0.4rem 0.5rem; background: #f9fafb; font-size: 0.8rem; font-weight: 600; color: #374151; }
+    .gest-link-btn { color: var(--gest-accent); font-size: 0.8rem; font-weight: 600; }
+    .gest-pkd { width: 100%; max-width: 32rem; overflow: hidden; border-radius: 0.6rem; background: #fff; box-shadow: 0 20px 40px #0000004d; }
+    .gest-pkd-head { display: flex; justify-content: space-between; align-items: center; padding: 0.9rem 1rem; border-bottom: 1px solid #e5e7eb; }
+    .gest-pkd-head h2 { font-size: 1.05rem; font-weight: 700; color: #111827; }
+    .gest-pkd-back { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.85rem; color: #374151; }
+    .gest-pkd-body { padding: 0.9rem 1rem; }
+    .gest-pkd-label { display: block; margin-bottom: 0.3rem; font-size: 0.75rem; color: #374151; }
+    .gest-pkd-input { width: 100%; padding: 0.45rem 0.6rem; border: 2px solid var(--gest-accent); border-radius: 0.4rem; font-size: 0.9rem; }
+    .gest-pkd-input.gest-pkd-invalid { border-color: #b91c1c; }
+    .gest-pkd-results { display: flex; flex-direction: column; margin-top: 0.5rem; border: 1px solid #e5e7eb; border-radius: 0.4rem; }
+    .gest-pkd-results button { display: flex; justify-content: space-between; align-items: center; padding: 0.55rem 0.7rem; border-bottom: 1px solid #f3f4f6; text-align: left; font-size: 0.85rem; color: #111827; }
+    .gest-pkd-results button:last-child { border-bottom: 0; }
+    .gest-pkd-results button:hover { background: #f9fafb; }
+    .gest-pkd-results small { color: #6b7280; }
+    .gest-pkd-results .gest-pkd-new { color: var(--gest-accent); font-weight: 600; }
+    .gest-pkd-grid { display: grid; grid-template-columns: 1fr 3.3rem 6.2rem 5rem 1.4rem; align-items: start; gap: 0.4rem; margin-top: 0.45rem; }
+    .gest-pkd-grid-head { margin-top: 0.8rem; font-size: 0.7rem; color: #374151; }
+    .gest-pkd-grid select, .gest-pkd-grid input { width: 100%; padding: 0.4rem 0.45rem; border: 1px solid #d1d5db; border-radius: 0.4rem; font-size: 0.85rem; }
+    .gest-pkd-grid select { padding-right: 1.8rem; }
+    .gest-pkd-grid .gest-num { text-align: right; align-self: center; font-size: 0.85rem; }
+    .gest-pkd-grid > .gest-pk-icon-btn { align-self: center; }
+    .gest-pkd-grid-head .gest-num { font-size: inherit; }
+    .gest-pkd-grid input[type=number] { appearance: textfield; -moz-appearance: textfield; }
+    .gest-pkd-grid input[type=number]::-webkit-inner-spin-button, .gest-pkd-grid input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    .gest-pkd-price { display: flex; flex-direction: column; gap: 0.15rem; }
+    .gest-pkd-price small { font-size: 0.65rem; color: #6b7280; }
+    .gest-pkd-money { position: relative; }
+    .gest-pkd-money input { padding-right: 1.3rem; text-align: right; }
+    .gest-pkd-money i { position: absolute; right: 0.45rem; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 0.8rem; color: #9ca3af; }
+    .gest-pkd-add { margin-top: 0.6rem; color: var(--gest-accent); font-size: 0.8rem; font-weight: 600; }
+    .gest-pkd-error { margin-top: 0.3rem; color: #b91c1c; font-size: 0.75rem; }
+    .gest-pkd-foot { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.75rem 1rem; border-top: 1px solid #e5e7eb; background: #f9fafb; font-size: 0.85rem; }
+    .gest-pkd-actions { display: flex; align-items: center; gap: 0.9rem; }
+    .gest-pkd-missing { color: #6b7280; }
+    .gest-pkd-cancel { font-weight: 600; color: #374151; }
     /* "Fatture" tab of the patient page */
     .gest-patient-invoices { display: flex; flex-direction: column; align-items: center; gap: 1rem; max-width: 58rem; margin: 0 auto; padding: 1.75rem 1.5rem 2rem; border-radius: 0.4rem; background: #fff; box-shadow: 0 1px 3px #0000001a; text-align: center; }
     .gest-patient-invoices h3 { font-size: 1.3rem; font-weight: 700; color: #111827; }

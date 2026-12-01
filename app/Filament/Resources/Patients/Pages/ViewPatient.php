@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Patients\Pages;
 
 use App\Filament\Concerns\LogsRecordView;
+use App\Filament\Resources\Patients\Pages\Concerns\ManagesAppointmentsTab;
 use App\Filament\Pages\Modulistica;
 use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Filament\Resources\Patients\PatientResource;
@@ -34,6 +35,7 @@ use Livewire\Attributes\Url;
 class ViewPatient extends ViewRecord
 {
     use LogsRecordView;
+    use ManagesAppointmentsTab;
 
     protected static string $resource = PatientResource::class;
 
@@ -65,6 +67,7 @@ class ViewPatient extends ViewRecord
             View::make('filament.gestionale.patient-tabs'),
             ...match ($this->tab) {
                 'generali' => [$this->getInfolistContentComponent()],
+                'appuntamenti' => [View::make('filament.gestionale.patient-appointments')],
                 'fatture' => [View::make('filament.gestionale.patient-invoices')],
                 'consensi' => [View::make('filament.gestionale.patient-consents')],
                 default => [View::make('filament.gestionale.under-construction')],
