@@ -87,16 +87,18 @@ class SchedeDiValutazioneTest extends TestCase
     public function theSheetEditorHasYesNoQuestionsWithTheirDefaultAnswer(): void
     {
         Livewire::test(EvaluationTemplateEditor::class)
-            ->assertSee(['SI/NO', 'Scrivi la domanda…', 'Inserisci']);
+            ->assertSee(['Scrivi la domanda…', 'Inserisci'])->assertSeeHtml(['>SI/NO</button>', '>NPRS</button>']);
 
         // The Modulistica editor has no evaluation fields.
         Livewire::test(\App\Filament\Resources\FormTemplates\Pages\FormTemplateEditor::class)
-            ->assertDontSee('SI/NO');
+            ->assertDontSeeHtml(['>SI/NO</button>', '>NPRS</button>']);
 
         $field = '<div class="gest-yn fi-btn" data-field="yesno" data-default="no" onclick="alert(1)">'
             .'<p class="gest-yn-question">Il dolore peggiora di notte?</p>'
             .'<div class="gest-yn-answers" contenteditable="false"><span class="gest-yn-answer" data-value="si">Sì</span>'
-            .'<span class="gest-yn-answer gest-yn-default" data-value="no">No</span></div></div>';
+            .'<span class="gest-yn-answer gest-yn-default" data-value="no">No</span></div></div>'
+            .'<div class="gest-nprs" data-field="nprs" data-default="7"><p class="gest-nprs-label">Scala NPRS (Numeric Pain Rating Scale):</p>'
+            .'<div class="gest-nprs-values"><span class="gest-nprs-value" data-value="6">6</span><span class="gest-nprs-value gest-nprs-default" data-value="7">7</span></div></div>';
 
         Livewire::test(EvaluationTemplateEditor::class)
             ->set('name', 'Dolore notturno')
@@ -107,6 +109,8 @@ class SchedeDiValutazioneTest extends TestCase
         $this->assertStringContainsString('<div class="gest-yn" data-field="yesno" data-default="no">', $content);
         $this->assertStringContainsString('<span class="gest-yn-answer gest-yn-default" data-value="no">No</span>', $content);
         $this->assertStringContainsString('Il dolore peggiora di notte?', $content);
+        $this->assertStringContainsString('<div class="gest-nprs" data-field="nprs" data-default="7">', $content);
+        $this->assertStringContainsString('<span class="gest-nprs-value gest-nprs-default" data-value="7">7</span>', $content);
         $this->assertStringNotContainsString('fi-btn', $content);
         $this->assertStringNotContainsString('onclick', $content);
     }

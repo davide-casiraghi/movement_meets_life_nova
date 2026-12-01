@@ -115,19 +115,32 @@
                     this.lockFields();
                 },
 
+                /* NPRS: the 0-10 pain scale; a value clicked becomes the default. */
+                insertNprs() {
+                    const values = Array.from({ length: 11 }, (_, n) => '<span class="gest-nprs-value" data-value="' + n + '">' + n + '</span>').join('');
+                    this.exec('insertHTML',
+                        '<div class="gest-nprs" data-field="nprs" data-default="">'
+                        + '<p class="gest-nprs-label">Scala NPRS (Numeric Pain Rating Scale):</p>'
+                        + '<div class="gest-nprs-values">' + values + '</div>'
+                        + '</div><p><br></p>');
+                    this.lockFields();
+                },
+
                 /* The answers are not typed over: they are clicked. */
                 lockFields() {
-                    this.$refs.doc.querySelectorAll('.gest-yn-answers').forEach((answers) => answers.setAttribute('contenteditable', 'false'));
+                    this.$refs.doc.querySelectorAll('.gest-yn-answers, .gest-nprs-values').forEach((answers) => answers.setAttribute('contenteditable', 'false'));
                 },
 
                 /* Clicking an answer makes it the default; clicking it again clears it. */
                 clickField(event) {
-                    const answer = event.target.closest('.gest-yn-answer');
+                    const answer = event.target.closest('.gest-yn-answer, .gest-nprs-value');
                     if (! answer || ! this.$refs.doc.contains(answer)) { return; }
-                    const field = answer.closest('.gest-yn');
-                    const chosen = ! answer.classList.contains('gest-yn-default');
-                    field.querySelectorAll('.gest-yn-answer').forEach((other) => other.classList.remove('gest-yn-default'));
-                    if (chosen) { answer.classList.add('gest-yn-default'); }
+                    const [field, item, chosenClass] = answer.classList.contains('gest-nprs-value')
+                        ? [answer.closest('.gest-nprs'), '.gest-nprs-value', 'gest-nprs-default']
+                        : [answer.closest('.gest-yn'), '.gest-yn-answer', 'gest-yn-default'];
+                    const chosen = ! answer.classList.contains(chosenClass);
+                    field.querySelectorAll(item).forEach((other) => other.classList.remove(chosenClass));
+                    if (chosen) { answer.classList.add(chosenClass); }
                     field.dataset.default = chosen ? answer.dataset.value : '';
                     this.changed();
                 },
@@ -270,6 +283,7 @@
                         <button type="button" class="gest-tb-apply" x-on:click="insertYesNo()" x-bind:disabled="question.trim() === ''">Inserisci</button>
                     </div>
                 </div>
+                <button type="button" class="gest-tb-btn gest-tb-text" title="Scala del dolore NPRS (0-10)" x-on:click="insertNprs()">NPRS</button>
             </div>
             @endif
             @if ($this->placeholders())

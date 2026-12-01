@@ -331,6 +331,14 @@
     .gest-editor-doc .gest-yn-answer { cursor: pointer; }
     .gest-editor-doc .gest-yn-answer:hover { border-color: var(--gest-accent); }
     .gest-yn-answer.gest-yn-default { border-color: var(--gest-accent); background: var(--gest-accent); color: #fff; }
+    /* NPRS pain scale (0-10) */
+    .gest-nprs { margin: 0.75rem 0; padding: 0.75rem 0.9rem; border-left: 3px solid #65a30d; border-radius: 0.3rem; background: #f6f7f9; }
+    .gest-nprs .gest-nprs-label { margin: 0 0 0.6rem; font-size: 0.9rem; color: #111827; }
+    .gest-nprs-values { display: flex; flex-wrap: wrap; gap: 0.45rem; user-select: none; }
+    .gest-nprs-value { display: inline-flex; align-items: center; justify-content: center; width: 2.2rem; height: 2.2rem; border: 1px solid #e5e7eb; border-radius: 0.3rem; background: #fff; color: #111827; font-size: 0.85rem; }
+    .gest-editor-doc .gest-nprs-value { cursor: pointer; }
+    .gest-editor-doc .gest-nprs-value:hover { border-color: #65a30d; background: #ecfccb; }
+    .gest-nprs-value.gest-nprs-default, .gest-editor-doc .gest-nprs-value.gest-nprs-default:hover { border-color: #65a30d; background: #6aa84f; color: #fff; font-weight: 700; box-shadow: 0 1px 3px #0000002e; }
     .gest-tb-question { left: 50%; transform: translateX(-50%); min-width: 24rem; }
     .gest-tb-question input { min-width: 0; }
     .gest-underline-tab-active .gest-tab-count { color: #818cf8; }
