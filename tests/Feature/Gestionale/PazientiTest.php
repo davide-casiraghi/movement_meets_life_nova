@@ -638,4 +638,38 @@ class PazientiTest extends TestCase
         $this->get(\App\Filament\Resources\Patients\PatientResource::getUrl('evaluation', ['record' => Patient::factory()->create()->id, 'evaluation' => $evaluation->id]))
             ->assertNotFound();
     }
+
+    #[Test]
+    public function theBodyChartKeepsOnlyCleanLinesAndTextsEncrypted(): void
+    {
+        $patient = Patient::factory()->create();
+        $page = Livewire::withQueryParams(['tab' => 'valutazioni'])
+            ->test(ViewPatient::class, ['record' => $patient->getRouteKey()]);
+
+        $id = $page->instance()->saveBodyChart(null, [
+            ['type' => 'path', 'points' => [[10, 20], [5000, -3], ['x', 1]], 'color' => '#e60000', 'width' => 6, 'opacity' => 0.8],
+            ['type' => 'text', 'text' => "<b>Dolore</b>\n", 'x' => 100, 'y' => 50, 'color' => '#000000', 'size' => 24, 'opacity' => 1],
+            ['type' => 'path', 'points' => [[1, 1]], 'color' => 'url(javascript:x)', 'width' => 6],
+            ['type' => 'script', 'text' => 'x', 'x' => 1, 'y' => 1, 'color' => '#000000'],
+        ]);
+
+        $chart = \App\Models\BodyChart::findOrFail($id);
+        $this->assertSame($patient->id, $chart->patient_id);
+        $this->assertCount(2, $chart->elements);
+        $this->assertEquals([[10, 20], [1200, 0]], $chart->elements[0]['points']);
+        $this->assertSame('<b>Dolore</b>', $chart->elements[1]['text']);
+        $this->assertStringNotContainsString('Dolore', DB::table('body_charts')->value('elements'));
+
+        // The card shows the latest drawing, the text escaped.
+        Livewire::withQueryParams(['tab' => 'valutazioni'])
+            ->test(ViewPatient::class, ['record' => $patient->getRouteKey()])
+            ->assertSeeHtml('&lt;b&gt;Dolore&lt;/b&gt;')
+            ->assertSeeHtml('points="10,20 1200,0"');
+
+        // Updating keeps the same chart; another patient's chart cannot be touched.
+        $this->assertSame($id, $page->instance()->saveBodyChart($id, []));
+        $this->assertSame([], $chart->fresh()->elements);
+        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+        Livewire::test(ViewPatient::class, ['record' => Patient::factory()->create()->getRouteKey()])->instance()->saveBodyChart($id, []);
+    }
 }

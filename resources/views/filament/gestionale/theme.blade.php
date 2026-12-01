@@ -425,6 +425,36 @@
     .gest-ev-none { padding: 0.6rem 0.2rem; font-size: 0.8rem; color: #6b7280; }
     .gest-ev-bodychart { display: block; width: 100%; height: auto; }
     .gest-ev-bodychart-missing { padding: 2.5rem 1rem; border: 1px dashed #d1d5db; border-radius: 0.5rem; text-align: center; font-size: 0.8rem; color: #6b7280; }
+    .gest-bc-thumb { display: block; width: 100%; height: auto; }
+    .gest-bc-backdrop { z-index: 45; }
+    .gest-bc { display: flex; flex-direction: column; width: 100%; max-width: 62rem; overflow: visible; border-radius: 0.4rem; background: #fff; box-shadow: 0 20px 40px #0000004d; }
+    .gest-bc-toolbar { display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.6rem; border-radius: 0.4rem 0.4rem 0 0; background: #f3f4f6; }
+    .gest-bc-toolbar > button, .gest-bc-pal-wrap > button { display: inline-flex; align-items: center; justify-content: center; width: 2.4rem; height: 2.4rem; border-radius: 0.3rem; color: #111827; }
+    .gest-bc-toolbar > button:hover, .gest-bc-pal-wrap > button:hover { background: #e5e7eb; }
+    .gest-bc-toolbar .gest-bc-on { color: var(--gest-accent); background: #e5e7eb; }
+    .gest-bc-toolbar > button:disabled { color: #9ca3af; background: none; cursor: default; }
+    .gest-bc-ico { width: 24px; height: 24px; }
+    .gest-bc-t { font-size: 1.4rem; font-weight: 800; line-height: 1; }
+    .gest-bc-pal-wrap { position: relative; }
+    .gest-bc-palette { position: absolute; top: calc(100% + 0.3rem); left: -1rem; z-index: 10; width: 12.5rem; padding: 0.6rem 0.8rem 0.9rem; border-radius: 0.3rem; background: #fff; box-shadow: 0 8px 24px #00000038; text-align: center; }
+    .gest-bc-palette p { margin: 0.4rem 0 0.6rem; font-size: 0.9rem; color: #111827; }
+    .gest-bc-palette p:not(:first-child) { padding-top: 0.6rem; border-top: 1px solid #a78bfa; }
+    .gest-bc-widths { display: flex; justify-content: space-around; align-items: center; margin-bottom: 0.5rem; }
+    .gest-bc-widths button { display: inline-flex; align-items: center; justify-content: center; width: 2.2rem; height: 2.2rem; border-radius: 999px; }
+    .gest-bc-widths button.gest-bc-on { background: #ede9fe; }
+    .gest-bc-widths i { display: block; border-radius: 999px; }
+    .gest-bc-colors { display: grid; grid-template-columns: repeat(3, 1.7rem); justify-content: space-around; gap: 0.7rem 0; margin-bottom: 0.5rem; }
+    .gest-bc-colors button { width: 1.7rem; height: 1.7rem; border: 1px solid #9ca3af; border-radius: 999px; }
+    .gest-bc-colors button.gest-bc-on { box-shadow: 0 0 0 2px #fff inset, 0 0 0 3px #111827 inset; }
+    .gest-bc-palette input[type=range] { width: 80%; accent-color: var(--gest-accent); }
+    .gest-bc-canvas { position: relative; padding: 0.5rem 1rem; touch-action: none; }
+    .gest-bc-svg { display: block; width: 100%; height: auto; user-select: none; }
+    .gest-bc-tool-brush .gest-bc-svg { cursor: crosshair; }
+    .gest-bc-tool-text .gest-bc-svg { cursor: text; }
+    .gest-bc-tool-select .gest-bc-svg { cursor: default; }
+    .gest-bc-text-input { position: absolute; margin: -1.1rem 0 0 1rem; padding: 0 0.2rem; border: 1px solid #d1d5db; background: #fff; font-family: Georgia, serif; font-size: 1rem; width: 12rem; }
+    .gest-bc-foot { display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 0.6rem 0.6rem 1.2rem; }
+    .gest-bc-back { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 1rem; color: #374151; }
     .gest-ev-chooser { display: flex; flex-direction: column; width: 100%; max-width: 32rem; max-height: 92vh; border-radius: 0.6rem; background: #fff; box-shadow: 0 20px 40px #0000004d; }
     .gest-ev-chooser-head { display: flex; justify-content: space-between; align-items: flex-start; padding: 1.2rem 1.5rem 0.5rem; }
     .gest-ev-chooser-head h2 { font-size: 1.2rem; font-weight: 600; color: #111827; }

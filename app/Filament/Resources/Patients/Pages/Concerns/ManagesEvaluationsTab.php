@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Patients\Pages\Concerns;
 
 use App\Filament\Resources\Patients\PatientResource;
+use App\Models\BodyChart;
 use App\Models\EvaluationTemplate;
 use App\Models\PatientEvaluation;
 use Filament\Notifications\Notification;
@@ -22,6 +23,8 @@ trait ManagesEvaluationsTab
 
     /** The evaluation already written in the access log by this page. */
     public ?int $loggedEvaluationId = null;
+
+    public ?int $loggedBodyChartId = null;
 
     public function patientEvaluations(): Collection
     {
@@ -109,8 +112,37 @@ trait ManagesEvaluationsTab
         Notification::make()->title('Invio della valutazione disponibile a breve')->info()->send();
     }
 
-    public function bodyChartSoon(): void
+    /** The latest body chart of the patient (shown in the card and opened by "Apri"). */
+    public function latestBodyChart(): ?BodyChart
     {
-        Notification::make()->title('Body chart disponibile a breve')->info()->send();
+        abort_unless(auth()->user()->can('viewAny', BodyChart::class), 403);
+
+        $chart = BodyChart::query()->where('patient_id', $this->getRecord()->getKey())->latest()->latest('id')->first();
+
+        if ($chart && $this->loggedBodyChartId !== $chart->id) {
+            $chart->logView();
+            $this->loggedBodyChartId = $chart->id;
+        }
+
+        return $chart;
+    }
+
+    /** Saves the drawing ("Salva" of the body chart); a new chart when $id is null. Returns its id. */
+    public function saveBodyChart(?int $id, mixed $elements): int
+    {
+        $elements = BodyChart::clean($elements);
+
+        if ($id) {
+            $chart = BodyChart::query()->where('patient_id', $this->getRecord()->getKey())->findOrFail($id);
+            abort_unless(auth()->user()->can('update', $chart), 403);
+            $chart->update(['elements' => $elements]);
+        } else {
+            abort_unless(auth()->user()->can('create', BodyChart::class), 403);
+            $chart = BodyChart::create(['patient_id' => $this->getRecord()->getKey(), 'elements' => $elements, 'created_by' => auth()->id()]);
+        }
+
+        Notification::make()->title('Body chart salvata')->success()->send();
+
+        return $chart->id;
     }
 }

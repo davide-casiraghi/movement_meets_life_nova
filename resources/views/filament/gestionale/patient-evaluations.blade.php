@@ -75,20 +75,7 @@
             </section>
         @endif
 
-        <section class="gest-ev-card">
-            <header class="gest-ev-card-head">
-                <h3>Body chart</h3>
-                <span class="gest-ev-card-tools">
-                    <button type="button" class="gest-dy-new" wire:click="bodyChartSoon"><x-filament::icon icon="heroicon-m-plus" class="gest-icon" /> Nuova</button>
-                    <button type="button" class="gest-dy-new" wire:click="bodyChartSoon"><x-filament::icon icon="heroicon-m-arrows-pointing-out" class="gest-icon" /> Apri</button>
-                </span>
-            </header>
-            @if (file_exists(public_path('images/gestionale/body-chart.png')))
-                <img src="{{ asset('images/gestionale/body-chart.png') }}" alt="Sagoma del corpo: vista laterale, posteriore, anteriore e laterale" class="gest-ev-bodychart">
-            @else
-                <p class="gest-ev-bodychart-missing">L'immagine della sagoma sarà aggiunta a breve.</p>
-            @endif
-        </section>
+        @include('filament.gestionale.body-chart')
     </aside>
 
     {{-- "Nuova valutazione": the sheet to start from --}}

@@ -60,6 +60,7 @@ class AccessLogResource extends Resource
                         (new Appointment)->getMorphClass() => 'Appuntamento #'.$record->subject_id,
                         (new \App\Models\TreatmentNote)->getMorphClass() => 'Trattamento #'.$record->subject_id,
                         (new \App\Models\PatientEvaluation)->getMorphClass() => 'Valutazione #'.$record->subject_id,
+                        (new \App\Models\BodyChart)->getMorphClass() => 'Body chart #'.$record->subject_id,
                         default => $state,
                     })
                     ->placeholder('—'),
@@ -88,6 +89,7 @@ class AccessLogResource extends Resource
                     (new Appointment)->getMorphClass() => 'Appuntamento',
                     (new \App\Models\TreatmentNote)->getMorphClass() => 'Diario trattamenti',
                     (new \App\Models\PatientEvaluation)->getMorphClass() => 'Valutazioni',
+                    (new \App\Models\BodyChart)->getMorphClass() => 'Body chart',
                 ]),
                 Filter::make('created_at')
                     ->schema([

@@ -9,6 +9,7 @@ use App\Models\Expense;
 use App\Models\EvaluationTemplate;
 use App\Models\FormTemplate;
 use App\Models\Invoice;
+use App\Models\BodyChart;
 use App\Models\Patient;
 use App\Models\PatientEvaluation;
 use App\Models\SessionPackage;
@@ -20,6 +21,7 @@ use App\Policies\ExpensePolicy;
 use App\Policies\EvaluationTemplatePolicy;
 use App\Policies\FormTemplatePolicy;
 use App\Policies\InvoicePolicy;
+use App\Policies\BodyChartPolicy;
 use App\Policies\PatientEvaluationPolicy;
 use App\Policies\PatientPolicy;
 use App\Policies\SessionPackagePolicy;
@@ -45,6 +47,7 @@ class AuthServiceProvider extends ServiceProvider
         SessionPackage::class => SessionPackagePolicy::class,
         TreatmentNote::class => TreatmentNotePolicy::class,
         PatientEvaluation::class => PatientEvaluationPolicy::class,
+        BodyChart::class => BodyChartPolicy::class,
     ];
 
     /**
