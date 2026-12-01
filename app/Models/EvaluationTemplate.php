@@ -22,7 +22,7 @@ class EvaluationTemplate extends Model
 
     protected static function booted(): void
     {
-        static::saving(fn (self $template) => $template->content = TemplateHtml::sanitize($template->content));
+        static::saving(fn (self $template) => $template->content = TemplateHtml::sanitize($template->content, images: true));
     }
 
     /** Placeholder text of the sheets until their real content is written. */

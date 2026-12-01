@@ -8,7 +8,7 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 /**
  * Cleans the HTML of the template editor before it is stored: only text formatting,
  * lists, tables, links and the fields of the evaluation sheets (SI/NO, NPRS, scelta multipla) survive. No
- * scripts, event handlers, iframes or images; the inline styles and classes are
+ * scripts, event handlers or iframes; images only from this site or https; the inline styles and classes are
  * limited to the few the editor itself writes.
  */
 class TemplateHtml
@@ -20,7 +20,8 @@ class TemplateHtml
 
     private const STYLE_PROPERTIES = ['font-size', 'color', 'text-align', 'margin-left', 'padding-left', 'font-weight', 'font-style', 'text-decoration', 'width'];
 
-    public static function sanitize(?string $html): string
+    /** @param  bool  $images  images are kept only in the evaluation sheets (the Modulistica PDFs have none) */
+    public static function sanitize(?string $html, bool $images = false): string
     {
         if (blank($html)) {
             return '';
@@ -28,6 +29,9 @@ class TemplateHtml
 
         $config = (new HtmlSanitizerConfig)
             ->allowLinkSchemes(['http', 'https', 'mailto', 'tel'])
+            // Images: uploaded ones (relative address on this site) or https links. No data: URIs.
+            ->allowMediaSchemes(['https'])
+            ->allowRelativeMedias()
             ->allowRelativeLinks(false)
             ->withMaxInputLength(1_000_000);
 
@@ -46,9 +50,19 @@ class TemplateHtml
             ->forceAttribute('a', 'rel', 'noopener noreferrer')
             ->forceAttribute('a', 'target', '_blank');
 
+        if ($images) {
+            $config = $config->allowElement('img', ['src', 'alt', 'width', 'height', 'style']);
+        }
+
         $clean = (new HtmlSanitizer($config))->sanitize($html);
 
         $clean = preg_replace_callback('/\sstyle="([^"]*)"/i', fn (array $m) => self::style($m[1]), $clean);
+
+        // Images come from the editor's uploads or from an https address; nothing else.
+        $clean = preg_replace_callback('/<img\b[^>]*>/i', fn (array $m) => preg_match('#\ssrc="(https://|/gestionale/editor/immagini/)#i', $m[0]) ? $m[0] : '', $clean);
+
+        // Image sizes are plain numbers of pixels.
+        $clean = preg_replace_callback('/\s(width|height)="([^"]*)"/i', fn (array $m) => preg_match('/^\d{1,4}$/', $m[2]) ? $m[0] : '', $clean);
 
         return preg_replace_callback('/\sclass="([^"]*)"/i', fn (array $m) => self::classes($m[1]), $clean);
     }

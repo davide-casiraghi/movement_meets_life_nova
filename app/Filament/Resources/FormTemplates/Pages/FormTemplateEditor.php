@@ -3,12 +3,14 @@
 namespace App\Filament\Resources\FormTemplates\Pages;
 
 use App\Filament\Pages\Modulistica;
+use App\Http\Controllers\Gestionale\TemplateImageController;
 use App\Filament\Resources\FormTemplates\FormTemplateResource;
 use App\Models\FormTemplate;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Page;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Str;
 
 /**
  * "Nuovo modulo" / editing of a template: name, toolbar and an A4 page.
@@ -28,6 +30,9 @@ class FormTemplateEditor extends Page
     public string $name = '';
 
     public string $content = '';
+
+    /** The image chosen in "Inserisci immagine" > "Carica" (evaluation sheets only). */
+    public $imageUpload = null;
 
     /** The model edited here: subclasses (the evaluation sheets) swap it. */
     protected static string $model = FormTemplate::class;
@@ -120,6 +125,35 @@ class FormTemplateEditor extends Page
         }
 
         return true;
+    }
+
+    /**
+     * Stores the uploaded image and returns the address to put in the sheet.
+     * Only raster images (no SVG, which could carry scripts), up to 5 MB.
+     */
+    public function storeImage(): ?string
+    {
+        abort_unless($this->evaluationTools(), 403);
+        abort_unless(auth()->user()->can('create', static::$model), 403);
+
+        $this->validate(
+            ['imageUpload' => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120']],
+            [
+                'imageUpload.mimes' => "L'immagine deve essere JPG, PNG, GIF o WEBP.",
+                'imageUpload.max' => "L'immagine può pesare al massimo 5 MB.",
+                'imageUpload.required' => "Scegli un'immagine.",
+            ],
+        );
+
+        $extension = strtolower($this->imageUpload->guessExtension() ?: $this->imageUpload->getClientOriginalExtension());
+        $extension = $extension === 'jpeg' ? 'jpg' : $extension;
+        abort_unless(in_array($extension, ['jpg', 'png', 'gif', 'webp'], true), 422);
+
+        $name = Str::uuid().'.'.$extension;
+        $this->imageUpload->storeAs(TemplateImageController::DIRECTORY, $name, 'local');
+        $this->imageUpload = null;
+
+        return route('filament.gestionale.template-images.show', ['image' => $name], absolute: false);
     }
 
     /** Whether the toolbar has the fields of the evaluation sheets (SI/NO). */

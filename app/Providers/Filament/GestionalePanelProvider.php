@@ -8,6 +8,7 @@ use App\Filament\Pages\SchedeDiValutazione;
 use App\Filament\Resources\Patients\Pages\ListPatients;
 use App\Http\Controllers\Gestionale\FormPdfController;
 use App\Http\Controllers\Gestionale\ProformaPdfController;
+use App\Http\Controllers\Gestionale\TemplateImageController;
 use App\Http\Middleware\SetPanelLocale;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\Authenticate;
@@ -83,6 +84,9 @@ class GestionalePanelProvider extends PanelProvider
                 Route::get('/modulistica/pdf/{form}', FormPdfController::class)
                     ->where('form', '(lib|tpl):[a-z0-9_]+')
                     ->name('forms.pdf');
+                Route::get('/editor/immagini/{image}', TemplateImageController::class)
+                    ->where('image', '[a-f0-9-]{36}\.(jpg|png|gif|webp)')
+                    ->name('template-images.show');
                 Route::get('/contabilita/proforma/{invoice}/pdf', ProformaPdfController::class)
                     ->whereNumber('invoice')
                     ->name('proforma.pdf');

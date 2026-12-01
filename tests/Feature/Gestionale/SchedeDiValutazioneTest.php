@@ -7,6 +7,11 @@ use App\Filament\Resources\EvaluationTemplates\Pages\EvaluationTemplateEditor;
 use App\Models\EvaluationTemplate;
 use App\Models\User;
 use Filament\Facades\Filament;
+use App\Http\Controllers\Gestionale\TemplateImageController;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
@@ -118,5 +123,66 @@ class SchedeDiValutazioneTest extends TestCase
         $this->assertStringContainsString('<span class="gest-mc-option gest-mc-default" data-value="2">Qualche volta<span class="gest-mc-score">2</span></span>', $content);
         $this->assertStringNotContainsString('fi-btn', $content);
         $this->assertStringNotContainsString('onclick', $content);
+    }
+
+    #[Test]
+    public function imagesAreUploadedAndKeptSafely(): void
+    {
+        Storage::fake('local');
+
+        Livewire::test(EvaluationTemplateEditor::class)
+            ->assertSeeHtml('title="Inserisci/modifica immagine"')
+            ->assertSee(['Inserisci/modifica immagine', 'Generale', 'Carica', 'Sorgente', 'Descrizione alternativa', 'Larghezza', 'Altezza', 'Trascina qui un', 'Scegli un'])
+            ->set('imageUpload', UploadedFile::fake()->image('schema.png', 400, 300))
+            ->call('storeImage')
+            ->assertHasNoErrors();
+
+        $files = Storage::disk('local')->files('template-images');
+        $this->assertCount(1, $files);
+        $name = basename($files[0]);
+        $this->assertMatchesRegularExpression('/^[a-f0-9-]{36}\.png$/', $name);
+
+        // Served behind the login (panel route) to who can use the sheets.
+        $route = route('filament.gestionale.template-images.show', ['image' => $name], absolute: false);
+        $this->assertSame("/gestionale/editor/immagini/{$name}", $route);
+        $request = Request::create($route);
+        $request->setUserResolver(fn () => auth()->user());
+        $this->assertSame(200, app(TemplateImageController::class)($request, $name)->getStatusCode());
+
+        $stranger = User::factory()->create();
+        $request->setUserResolver(fn () => $stranger);
+        try {
+            app(TemplateImageController::class)($request, $name);
+            $this->fail('A user without access got the image.');
+        } catch (HttpException $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
+        $this->assertFalse(\Illuminate\Support\Facades\Route::getRoutes()->getByName('filament.gestionale.template-images.show')->matches(Request::create('/gestionale/editor/immagini/..%2F.env')));
+
+        // No SVG (it could carry scripts) and nothing that is not an image.
+        Livewire::test(EvaluationTemplateEditor::class)
+            ->set('imageUpload', UploadedFile::fake()->create('disegno.svg', 10, 'image/svg+xml'))
+            ->call('storeImage')
+            ->assertHasErrors(['imageUpload' => 'mimes']);
+        $this->assertCount(1, Storage::disk('local')->files('template-images'));
+
+        // The Modulistica editor has no image button.
+        Livewire::test(\App\Filament\Resources\FormTemplates\Pages\FormTemplateEditor::class)
+            ->assertDontSeeHtml('title="Inserisci/modifica immagine"');
+
+        Livewire::test(EvaluationTemplateEditor::class)
+            ->set('name', 'Con immagini')
+            ->call('save', '<p><img src="/gestionale/editor/immagini/'.$name.'" alt="Schema" width="400" height="300"></p>'
+                .'<p><img src="https://example.org/a.png" alt="Fuori" width="abc" height="50" onerror="alert(1)"></p>'
+                .'<p><img src="data:image/png;base64,AAAA" alt="Dati"><img src="javascript:alert(1)" alt="Script"><img src="/logout" alt="Altro"></p>');
+
+        $content = EvaluationTemplate::where('name', 'Con immagini')->firstOrFail()->content;
+        $this->assertStringContainsString('<img src="/gestionale/editor/immagini/'.$name.'" alt="Schema" width="400" height="300" />', $content);
+        $this->assertStringContainsString('src="https://example.org/a.png"', $content);
+        $this->assertStringNotContainsString('width="abc"', $content);
+        $this->assertStringNotContainsString('onerror', $content);
+        $this->assertStringNotContainsString('data:image', $content);
+        $this->assertStringNotContainsString('javascript', $content);
+        $this->assertStringNotContainsString('/logout', $content);
     }
 }

@@ -17,6 +17,8 @@
                 linkUrl: '',
                 question: '',
                 custom: null,
+                image: null,
+                selectedImage: null,
 
                 init() {
                     this.$refs.doc.innerHTML = initialHtml || '<p><br></p>';
@@ -187,6 +189,98 @@
                     this.insertChoiceField(question, answers, false);
                 },
 
+                /* Clicking an image selects it: the image button then edits it. */
+                selectImage(img) {
+                    this.$refs.doc.querySelectorAll('img.gest-img-selected').forEach((other) => other.classList.remove('gest-img-selected'));
+                    this.selectedImage = img;
+                    img?.classList.add('gest-img-selected');
+                },
+
+                /* "Inserisci/modifica immagine": an address (or an upload), description and size. */
+                openImage() {
+                    this.menu = null;
+                    const img = this.selectedImage && this.$refs.doc.contains(this.selectedImage) ? this.selectedImage : null;
+                    this.image = {
+                        tab: 'general',
+                        src: img?.getAttribute('src') ?? '',
+                        alt: img?.getAttribute('alt') ?? '',
+                        width: img?.getAttribute('width') ?? '',
+                        height: img?.getAttribute('height') ?? '',
+                        lock: true,
+                        ratio: img && img.naturalHeight ? img.naturalWidth / img.naturalHeight : null,
+                        uploading: false,
+                        dragging: false,
+                        error: '',
+                        editing: img,
+                    };
+                    this.$nextTick(() => this.$refs.imageSrc?.focus());
+                },
+
+                /* Reads the real size of the image: fills an empty width/height and keeps the proportions. */
+                loadImageSize() {
+                    const src = this.image?.src.trim();
+                    if (! src) { return; }
+                    const probe = new Image();
+                    probe.onload = () => {
+                        if (! this.image || ! probe.naturalHeight) { return; }
+                        this.image.ratio = probe.naturalWidth / probe.naturalHeight;
+                        if (this.image.width === '' && this.image.height === '') {
+                            const width = Math.min(probe.naturalWidth, 600);
+                            this.image.width = String(width);
+                            this.image.height = String(Math.round(width / this.image.ratio));
+                        }
+                    };
+                    probe.src = src;
+                },
+
+                resizeImage(side) {
+                    const image = this.image;
+                    if (! image.lock || ! image.ratio) { return; }
+                    if (side === 'width' && image.width !== '') { image.height = String(Math.round(Number(image.width) / image.ratio)); }
+                    if (side === 'height' && image.height !== '') { image.width = String(Math.round(Number(image.height) * image.ratio)); }
+                },
+
+                uploadImage(file) {
+                    if (! file || ! this.image) { return; }
+                    this.image.error = '';
+                    if (! ['image/jpeg', 'image/png', 'image/gif', 'image/webp'].includes(file.type)) { this.image.error = "L'immagine deve essere JPG, PNG, GIF o WEBP."; return; }
+                    if (file.size > 5 * 1024 * 1024) { this.image.error = "L'immagine può pesare al massimo 5 MB."; return; }
+                    this.image.uploading = true;
+                    this.$wire.upload('imageUpload', file,
+                        () => this.$wire.storeImage().then((url) => {
+                            if (! this.image) { return; }
+                            this.image.uploading = false;
+                            if (! url) { this.image.error = 'Caricamento non riuscito.'; return; }
+                            this.image.src = url;
+                            this.image.width = '';
+                            this.image.height = '';
+                            this.image.tab = 'general';
+                            this.loadImageSize();
+                        }),
+                        () => { if (this.image) { this.image.uploading = false; this.image.error = 'Caricamento non riuscito.'; } },
+                    );
+                },
+
+                saveImage() {
+                    const image = this.image;
+                    const src = image.src.trim();
+                    if (src === '') { image.error = "Indica l'indirizzo dell'immagine o caricala."; return; }
+                    if (! /^https:\/\//i.test(src) && ! src.startsWith('/')) { image.error = "L'indirizzo deve iniziare con https://"; return; }
+                    const size = (value) => /^\d{1,4}$/.test(String(value).trim()) ? String(value).trim() : '';
+                    const attributes = { src, alt: image.alt.trim(), width: size(image.width), height: size(image.height) };
+                    const editing = image.editing && this.$refs.doc.contains(image.editing) ? image.editing : null;
+                    this.image = null;
+                    if (editing) {
+                        Object.entries(attributes).forEach(([name, value]) => value === '' && name !== 'alt' ? editing.removeAttribute(name) : editing.setAttribute(name, value));
+                        this.changed();
+                        return;
+                    }
+                    const escape = (text) => String(text).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+                    const html = '<img' + Object.entries(attributes).filter(([name, value]) => value !== '' || name === 'alt').map(([name, value]) => ' ' + name + '="' + escape(value) + '"').join('') + '>';
+                    this.leaveField();
+                    this.exec('insertHTML', html);
+                },
+
                 /* A new field goes after the field the caret is in, never inside it. */
                 leaveField() {
                     const node = this.range?.startContainer;
@@ -212,6 +306,7 @@
 
                 /* Clicking an answer makes it the default; clicking it again clears it. */
                 clickField(event) {
+                    this.selectImage(event.target.tagName === 'IMG' ? event.target : null);
                     const answer = event.target.closest('.gest-yn-answer, .gest-nprs-value, .gest-mc-option');
                     if (! answer || ! this.$refs.doc.contains(answer)) { return; }
                     const kind = ['gest-nprs-value', 'gest-mc-option'].find((name) => answer.classList.contains(name)) ?? 'gest-yn-answer';
@@ -406,6 +501,11 @@
             <div class="gest-tb-group">
                 <button type="button" class="gest-tb-btn" title="Codice HTML" x-bind:class="source && 'gest-tb-on'" x-on:click="toggleSource()"><x-filament::icon icon="heroicon-o-code-bracket" class="gest-icon" /></button>
             </div>
+            @if ($this->evaluationTools())
+                <div class="gest-tb-group">
+                    <button type="button" class="gest-tb-btn" title="Inserisci/modifica immagine" x-on:click="openImage()"><x-filament::icon icon="heroicon-o-photo" class="gest-icon" /></button>
+                </div>
+            @endif
         </div>
 
         <div class="gest-cc-backdrop" x-show="custom" x-cloak x-on:keydown.escape.window="custom = null" x-on:click.self="custom = null">
@@ -447,6 +547,67 @@
                 </template>
             </div>
         </div>
+
+        @if ($this->evaluationTools())
+            <div class="gest-cc-backdrop" x-show="image" x-cloak x-on:keydown.escape.window="image = null" x-on:click.self="image = null">
+                <div class="gest-cc-dialog gest-img-dialog" role="dialog" aria-modal="true" aria-labelledby="gest-img-title" x-on:click.stop>
+                    <template x-if="image">
+                        <div>
+                            <div class="gest-cc-head">
+                                <h2 id="gest-img-title">Inserisci/modifica immagine</h2>
+                                <button type="button" class="gest-cc-close" aria-label="Chiudi" x-on:click="image = null"><x-filament::icon icon="heroicon-m-x-mark" class="gest-icon" /></button>
+                            </div>
+                            <div class="gest-img-body">
+                                <nav class="gest-img-tabs">
+                                    <button type="button" x-bind:class="image.tab === 'general' && 'gest-img-tab-on'" x-on:click="image.tab = 'general'">Generale</button>
+                                    <button type="button" x-bind:class="image.tab === 'upload' && 'gest-img-tab-on'" x-on:click="image.tab = 'upload'">Carica</button>
+                                </nav>
+                                <div class="gest-img-panel" x-show="image.tab === 'general'">
+                                    <label><span class="gest-cc-label">Sorgente</span>
+                                        <input type="text" x-ref="imageSrc" x-model="image.src" placeholder="https://..." x-on:change="loadImageSize()" x-on:keydown.enter.prevent="saveImage()">
+                                    </label>
+                                    <label><span class="gest-cc-label">Descrizione alternativa</span>
+                                        <input type="text" x-model="image.alt" maxlength="255">
+                                    </label>
+                                    <div class="gest-img-size">
+                                        <label><span class="gest-cc-label">Larghezza</span>
+                                            <input type="number" min="1" max="2000" x-model="image.width" x-on:input="resizeImage('width')">
+                                        </label>
+                                        <label><span class="gest-cc-label">Altezza</span>
+                                            <input type="number" min="1" max="2000" x-model="image.height" x-on:input="resizeImage('height')">
+                                        </label>
+                                        <button type="button" class="gest-img-lock" x-on:click="image.lock = ! image.lock" x-bind:title="image.lock ? 'Proporzioni bloccate' : 'Proporzioni libere'" x-bind:aria-pressed="image.lock">
+                                            <x-filament::icon icon="heroicon-s-lock-closed" class="gest-icon" x-show="image.lock" />
+                                            <x-filament::icon icon="heroicon-s-lock-open" class="gest-icon" x-show="! image.lock" x-cloak />
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="gest-img-panel" x-show="image.tab === 'upload'" x-cloak>
+                                    <div class="gest-img-drop" x-bind:class="image.dragging && 'gest-img-drop-on'"
+                                        x-on:dragover.prevent="image.dragging = true" x-on:dragleave.prevent="image.dragging = false"
+                                        x-on:drop.prevent="image.dragging = false; uploadImage($event.dataTransfer.files[0])">
+                                        <template x-if="! image.uploading">
+                                            <div class="gest-img-drop-inner">
+                                                <span>Trascina qui un'immagine</span>
+                                                <button type="button" class="gest-cc-btn" x-on:click="$refs.imageFile.click()">Scegli un'immagine</button>
+                                            </div>
+                                        </template>
+                                        <span x-show="image.uploading">Caricamento…</span>
+                                        <input type="file" x-ref="imageFile" accept="image/jpeg,image/png,image/gif,image/webp" hidden x-on:change="uploadImage($event.target.files[0]); $event.target.value = ''">
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="gest-cc-error gest-img-error" x-show="image.error" x-text="image.error"></p>
+                            @error('imageUpload') <p class="gest-cc-error gest-img-error">{{ $message }}</p> @enderror
+                            <div class="gest-cc-foot">
+                                <button type="button" class="gest-cc-btn" x-on:click="image = null">Annulla</button>
+                                <button type="button" class="gest-cc-btn gest-cc-primary" x-on:click="saveImage()" x-bind:disabled="image.uploading">Salva</button>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        @endif
 
         <div class="gest-editor-canvas" wire:ignore>
             <div class="gest-editor-page">
