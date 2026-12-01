@@ -202,10 +202,15 @@ class SchedeDiValutazioneTest extends TestCase
         $this->assertStringContainsString('Segno di POPEY', EvaluationTemplate::where('name', 'Valutazione di Spalla')->value('content'));
         $this->assertStringContainsString('Tinel', EvaluationTemplate::where('name', 'Valutazione tunnel carpale')->value('content'));
         $this->assertStringContainsString('ESAME SOGGETTIVO', EvaluationTemplate::where('name', 'Valutazione post amputazione')->value('content'));
-        $this->assertSame(6, EvaluationTemplate::where('content', 'not like', '%Lorem ipsum%')->count());
+        $this->assertSame(7, EvaluationTemplate::where('content', 'not like', '%Lorem ipsum%')->count());
+
+        $needs = EvaluationTemplate::where('name', 'Esame dei bisogni del paziente')->value('content');
+        $this->assertStringContainsString('SCHEDA DI VALUTAZIONE FISIOTERAPICA', $needs);
+        $this->assertStringContainsString('<strong>Red flags:</strong>', $needs);
+        $this->assertSame(3, substr_count($needs, '<hr'));
+        $this->assertSame($needs, \App\Support\TemplateHtml::sanitize($needs, true));
 
         // Still to be written.
-        $this->assertStringContainsString('Lorem ipsum', EvaluationTemplate::where('name', 'Esame dei bisogni del paziente')->value('content'));
         $this->assertStringContainsString('Lorem ipsum', EvaluationTemplate::where('name', 'Trattamento effettuato')->value('content'));
     }
 
