@@ -87,7 +87,7 @@ class SchedeDiValutazioneTest extends TestCase
     public function theSheetEditorHasYesNoQuestionsWithTheirDefaultAnswer(): void
     {
         Livewire::test(EvaluationTemplateEditor::class)
-            ->assertSee(['Scrivi la domanda…', 'Inserisci'])->assertSeeHtml(['>SI/NO</button>', '>NPRS</button>'])->assertSee(['Scelta Multipla', '0-4 (Mai → Sempre)', 'Personalizzata…']);
+            ->assertSee(['Scrivi la domanda…', 'Inserisci'])->assertSeeHtml(['>SI/NO</button>', '>NPRS</button>'])->assertSee(['Scelta Multipla', '0-4 (Mai → Sempre)', '0-5 (Mai → Quasi sempre → Sempre)', 'Frequenza (0-4)', 'Più volte al giorno', 'Intensità (0-4)', 'Molto forte', 'Personalizzata…', 'Inserisci Domanda a Scelta Multipla Personalizzata', 'Compila il Valore solo per dare un punteggio numerico', 'Aggiungi risposta', 'Inserisci Domanda']);
 
         // The Modulistica editor has no evaluation fields.
         Livewire::test(\App\Filament\Resources\FormTemplates\Pages\FormTemplateEditor::class)

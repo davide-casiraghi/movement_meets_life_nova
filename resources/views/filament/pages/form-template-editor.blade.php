@@ -16,6 +16,7 @@
                 menu: null,
                 linkUrl: '',
                 question: '',
+                custom: null,
 
                 init() {
                     this.$refs.doc.innerHTML = initialHtml || '<p><br></p>';
@@ -105,6 +106,7 @@
                 insertYesNo() {
                     const question = this.question.trim();
                     if (question === '') { return; }
+                    this.leaveField();
                     this.menu = null;
                     const text = question.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
                     this.exec('insertHTML',
@@ -117,6 +119,7 @@
 
                 /* NPRS: the 0-10 pain scale; a value clicked becomes the default. */
                 insertNprs() {
+                    this.leaveField();
                     const values = Array.from({ length: 11 }, (_, n) => '<span class="gest-nprs-value" data-value="' + n + '">' + n + '</span>').join('');
                     this.exec('insertHTML',
                         '<div class="gest-nprs" data-field="nprs" data-default="">'
@@ -127,16 +130,25 @@
                 },
 
                 /* Scelta multipla: a question with a ready-made scale of answers, each with its score. */
-                insertChoice(options) {
+                insertChoice(options, title = 'Inserisci la domanda') {
+                    this.insertChoiceField(title, options.map((label, score) => ({ label, value: String(score), score: true })), true);
+                },
+
+                /* Builds the field: each answer with its value (and its score badge when it has one). */
+                insertChoiceField(title, answers, selectQuestion) {
+                    this.leaveField();
                     this.menu = null;
-                    const buttons = options.map((label, score) =>
-                        '<span class="gest-mc-option" data-value="' + score + '">' + label + '<span class="gest-mc-score">' + score + '</span></span>').join('');
+                    const escape = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                    const buttons = answers.map((answer) =>
+                        '<span class="gest-mc-option" data-value="' + escape(answer.value) + '">' + escape(answer.label)
+                        + (answer.score ? '<span class="gest-mc-score">' + escape(answer.value) + '</span>' : '') + '</span>').join('');
                     this.exec('insertHTML',
                         '<div class="gest-mc" data-field="choice" data-default="">'
-                        + '<p class="gest-mc-question">Inserisci la domanda</p>'
+                        + '<p class="gest-mc-question">' + escape(title) + '</p>'
                         + '<div class="gest-mc-options">' + buttons + '</div>'
                         + '</div><p><br></p>');
                     this.lockFields();
+                    if (! selectQuestion) { return; }
                     // The placeholder question is selected: typing replaces it.
                     const questions = this.$refs.doc.querySelectorAll('.gest-mc-question');
                     const question = questions[questions.length - 1];
@@ -147,6 +159,50 @@
                         selection.removeAllRanges();
                         selection.addRange(range);
                     }
+                },
+
+                /* "Personalizzata…": the question and its answers typed in a dialog. */
+                openCustomChoice() {
+                    this.menu = null;
+                    this.custom = { question: '', answers: [{ text: '', value: '' }, { text: '', value: '' }], error: '' };
+                    this.$nextTick(() => this.$refs.customQuestion.focus());
+                },
+
+                addCustomAnswer() {
+                    this.custom.answers.push({ text: '', value: '' });
+                    this.$nextTick(() => { const inputs = this.$refs.customDialog.querySelectorAll('.gest-cc-answer-text'); inputs[inputs.length - 1]?.focus(); });
+                },
+
+                insertCustomChoice() {
+                    const question = this.custom.question.trim();
+                    const answers = this.custom.answers
+                        .filter((answer) => answer.text.trim() !== '')
+                        .map((answer) => {
+                            const value = String(answer.value ?? '').trim();
+                            return { label: answer.text.trim(), value: value !== '' ? value : answer.text.trim(), score: value !== '' };
+                        });
+                    if (question === '') { this.custom.error = 'Scrivi il testo della domanda.'; return; }
+                    if (answers.length === 0) { this.custom.error = 'Scrivi almeno una risposta.'; return; }
+                    this.custom = null;
+                    this.insertChoiceField(question, answers, false);
+                },
+
+                /* A new field goes after the field the caret is in, never inside it. */
+                leaveField() {
+                    const node = this.range?.startContainer;
+                    const element = node && (node.nodeType === 1 ? node : node.parentElement);
+                    const field = element?.closest('[data-field]');
+                    if (! field || ! this.$refs.doc.contains(field)) { return; }
+                    let after = field.nextElementSibling;
+                    if (! after || after.matches('[data-field]')) {
+                        after = document.createElement('p');
+                        after.innerHTML = '<br>';
+                        field.after(after);
+                    }
+                    const range = document.createRange();
+                    range.setStart(after, 0);
+                    range.collapse(true);
+                    this.range = range;
                 },
 
                 /* The answers are not typed over: they are clicked. */
@@ -318,11 +374,11 @@
                     </button>
                     <div class="gest-tb-menu gest-tb-choices" x-show="menu === 'choice'" x-cloak>
                         <button type="button" x-on:click="insertChoice(['Mai', 'Raramente', 'Qualche volta', 'Spesso', 'Sempre'])">0-4 (Mai → Sempre)</button>
-                        <button type="button" disabled title="In arrivo">0-5 (Mai → Quasi sempre → Sempre)</button>
-                        <button type="button" disabled title="In arrivo">Frequenza (0-4)</button>
-                        <button type="button" disabled title="In arrivo">Intensità (0-4)</button>
+                        <button type="button" x-on:click="insertChoice(['Mai', 'Raramente', 'Qualche volta', 'Spesso', 'Quasi sempre', 'Sempre'])">0-5 (Mai → Quasi sempre → Sempre)</button>
+                        <button type="button" x-on:click="insertChoice(['Mai', '1-2 volte/mese', '1-2 volte/settimana', 'Giornalmente', 'Più volte al giorno'], 'Con quale frequenza?')">Frequenza (0-4)</button>
+                        <button type="button" x-on:click="insertChoice(['Nessuna', 'Lieve', 'Moderata', 'Forte', 'Molto forte'], 'Quale intensità?')">Intensità (0-4)</button>
                         <hr>
-                        <button type="button" disabled title="In arrivo">Personalizzata…</button>
+                        <button type="button" x-on:click="openCustomChoice()">Personalizzata…</button>
                     </div>
                 </div>
             </div>
@@ -349,6 +405,46 @@
             </div>
             <div class="gest-tb-group">
                 <button type="button" class="gest-tb-btn" title="Codice HTML" x-bind:class="source && 'gest-tb-on'" x-on:click="toggleSource()"><x-filament::icon icon="heroicon-o-code-bracket" class="gest-icon" /></button>
+            </div>
+        </div>
+
+        <div class="gest-cc-backdrop" x-show="custom" x-cloak x-on:keydown.escape.window="custom = null" x-on:click.self="custom = null">
+            <div class="gest-cc-dialog" x-ref="customDialog" role="dialog" aria-modal="true" aria-labelledby="gest-cc-title" x-on:click.stop>
+                <template x-if="custom">
+                    <div>
+                        <div class="gest-cc-head">
+                            <h2 id="gest-cc-title">Inserisci Domanda a Scelta Multipla Personalizzata</h2>
+                            <button type="button" class="gest-cc-close" aria-label="Chiudi" x-on:click="custom = null"><x-filament::icon icon="heroicon-m-x-mark" class="gest-icon" /></button>
+                        </div>
+                        <div class="gest-cc-body">
+                            <label class="gest-cc-label" for="gest-cc-question">Testo della domanda</label>
+                            <textarea id="gest-cc-question" x-ref="customQuestion" x-model="custom.question" rows="2" maxlength="500" placeholder="Es: Durante gli ultimi 6 mesi, quante volte la tua spalla si è lussata o dislocata?"></textarea>
+                            <div class="gest-cc-info">Compila il Valore solo per dare un punteggio numerico; lasciandolo vuoto si usa il testo.</div>
+                            <template x-for="(answer, index) in custom.answers" :key="index">
+                                <div class="gest-cc-answer">
+                                    <div class="gest-cc-answer-head">
+                                        <span x-text="'Risposta ' + (index + 1) + (index > 0 ? ' (opzionale)' : '')"></span>
+                                        <button type="button" class="gest-cc-remove" x-show="index > 0" aria-label="Rimuovi risposta" x-on:click="custom.answers.splice(index, 1)"><x-filament::icon icon="heroicon-m-x-mark" class="gest-icon" /></button>
+                                    </div>
+                                    <div class="gest-cc-answer-fields">
+                                        <label><span class="gest-cc-label">Testo risposta</span>
+                                            <input type="text" class="gest-cc-answer-text" x-model="answer.text" maxlength="150" x-bind:placeholder="['Es: Mai', 'Es: Raramente', 'Es: Qualche volta', 'Es: Spesso', 'Es: Sempre'][index] ?? 'Es: Risposta'">
+                                        </label>
+                                        <label><span class="gest-cc-label">Valore</span>
+                                            <input type="number" step="any" x-model="answer.value" x-bind:placeholder="index">
+                                        </label>
+                                    </div>
+                                </div>
+                            </template>
+                            <p class="gest-cc-error" x-show="custom.error" x-text="custom.error"></p>
+                        </div>
+                        <div class="gest-cc-foot">
+                            <button type="button" class="gest-cc-btn" x-on:click="custom = null">Annulla</button>
+                            <button type="button" class="gest-cc-btn" x-on:click="addCustomAnswer()">Aggiungi risposta</button>
+                            <button type="button" class="gest-cc-btn gest-cc-primary" x-on:click="insertCustomChoice()">Inserisci Domanda</button>
+                        </div>
+                    </div>
+                </template>
             </div>
         </div>
 
