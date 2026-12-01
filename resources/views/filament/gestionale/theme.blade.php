@@ -424,6 +424,7 @@
     .gest-tb-group:last-child { border-right: 0; }
     .gest-tb-btn { display: inline-flex; align-items: center; gap: 0.1rem; min-width: 1.75rem; height: 2rem; justify-content: center; padding: 0 0.25rem; border-radius: 0.35rem; color: #111827; font-size: 0.875rem; cursor: pointer; }
     .gest-tb-btn:hover, .gest-tb-on { background: #f3f4f6; }
+    .gest-editor-doc.gest-painting { cursor: copy; }
     .gest-tb-btn .gest-icon { width: 1.25rem; height: 1.25rem; }
     .gest-icon-xs { width: 0.9rem; height: 0.9rem; color: #6b7280; }
     .gest-tb-strong { font-weight: 800; font-size: 1.05rem; }
@@ -431,7 +432,8 @@
     .gest-tb-text { padding: 0 0.35rem; white-space: nowrap; }
     .gest-tb-color { position: relative; }
     .gest-tb-color-a { font-weight: 700; border-bottom: 3px solid; line-height: 1.1; }
-    .gest-tb-color input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .gest-tb-color { overflow: hidden; }
+    .gest-tb-color input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; opacity: 0; cursor: pointer; }
     .gest-tb-select { border: 0; background-color: transparent; font-size: 0.875rem; padding: 0.25rem 1.6rem 0.25rem 0.4rem; min-width: 6.5rem; }
     .gest-tb-select-sm { min-width: 5.25rem; }
     .gest-tb-menu-wrap { position: relative; }

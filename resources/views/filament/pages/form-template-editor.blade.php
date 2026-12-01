@@ -18,12 +18,15 @@
                 question: '',
                 custom: null,
                 image: null,
+                painter: null,
                 selectedImage: null,
 
                 init() {
                     this.$refs.doc.innerHTML = initialHtml || '<p><br></p>';
                     this.lockFields();
                     this.$refs.doc.addEventListener('click', (event) => this.clickField(event));
+                    this.$refs.doc.addEventListener('mouseup', () => setTimeout(() => this.applyPainter(), 0));
+                    document.addEventListener('keydown', (event) => { if (event.key === 'Escape') { this.painter = null; } });
                     document.execCommand('defaultParagraphSeparator', false, 'p');
                     document.addEventListener('selectionchange', () => {
                         const selection = window.getSelection();
@@ -71,6 +74,43 @@
                 },
 
                 setColor(value) { this.color = value; this.exec('foreColor', value); },
+
+                /*
+                 * "Copia formattazione": reads the formatting where the caret is (bold, italic,
+                 * underline, strikethrough, colour, size); the next text selected gets it.
+                 */
+                togglePainter() {
+                    if (this.painter) { this.painter = null; return; }
+                    if (this.source || ! this.range) { return; }
+                    const node = this.range.startContainer;
+                    const element = node.nodeType === 1 ? node : node.parentElement;
+                    if (! element || ! this.$refs.doc.contains(element)) { return; }
+                    const style = getComputedStyle(element);
+                    const base = getComputedStyle(this.$refs.doc);
+                    const decoration = style.textDecorationLine;
+                    this.painter = {
+                        bold: Number(style.fontWeight) >= 600 || style.fontWeight === 'bold',
+                        italic: style.fontStyle === 'italic',
+                        underline: decoration.includes('underline'),
+                        strikeThrough: decoration.includes('line-through'),
+                        color: style.color !== base.color ? style.color : null,
+                        size: style.fontSize !== base.fontSize ? Math.round(parseFloat(style.fontSize)) + 'px' : null,
+                    };
+                },
+
+                applyPainter() {
+                    const painter = this.painter;
+                    const selection = window.getSelection();
+                    if (! painter || ! selection.rangeCount || selection.isCollapsed || ! this.$refs.doc.contains(selection.anchorNode)) { return; }
+                    this.painter = null;
+                    this.range = selection.getRangeAt(0).cloneRange();
+                    this.exec('removeFormat');
+                    for (const command of ['bold', 'italic', 'underline', 'strikeThrough']) {
+                        if (document.queryCommandState(command) !== painter[command]) { this.exec(command); }
+                    }
+                    if (painter.color) { this.exec('foreColor', painter.color); }
+                    if (painter.size) { this.size = painter.size; this.remember(); this.setSize(); }
+                },
 
                 insertTable(rows, cols) {
                     const cell = '<td style="width: ' + Math.floor(100 / cols) + '%"><br></td>';
@@ -412,6 +452,7 @@
                     <x-filament::icon icon="heroicon-m-chevron-down" class="gest-icon-xs" />
                     <input type="color" x-bind:value="color" x-on:input="setColor($event.target.value)">
                 </label>
+                <button type="button" class="gest-tb-btn" title="Copia la formattazione da un punto e applicala a un altro" x-bind:class="painter && 'gest-tb-on'" x-bind:aria-pressed="!! painter" x-on:click="togglePainter()"><x-filament::icon icon="heroicon-o-paint-brush" class="gest-icon" /></button>
             </div>
             <div class="gest-tb-group">
                 <button type="button" class="gest-tb-btn" title="Elenco numerato" x-on:click="exec('insertOrderedList')"><x-filament::icon icon="heroicon-o-numbered-list" class="gest-icon" /></button>
@@ -611,7 +652,7 @@
 
         <div class="gest-editor-canvas" wire:ignore>
             <div class="gest-editor-page">
-                <div x-ref="doc" x-show="! source" class="gest-editor-doc" contenteditable="true" spellcheck="true" x-on:input="changed()" x-on:keyup="remember()" x-on:mouseup="remember()" aria-label="{{ $this->labels()['name'] }}: contenuto"></div>
+                <div x-ref="doc" x-show="! source" x-bind:class="painter && 'gest-painting'" class="gest-editor-doc" contenteditable="true" spellcheck="true" x-on:input="changed()" x-on:keyup="remember()" x-on:mouseup="remember()" aria-label="{{ $this->labels()['name'] }}: contenuto"></div>
                 <textarea x-ref="sourceArea" x-show="source" x-cloak class="gest-editor-source" spellcheck="false" x-on:input="changed()"></textarea>
             </div>
         </div>

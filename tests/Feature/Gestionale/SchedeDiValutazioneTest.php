@@ -69,6 +69,10 @@ class SchedeDiValutazioneTest extends TestCase
 
         $this->assertSame('Nuova scheda', Livewire::test(EvaluationTemplateEditor::class)->instance()->getTitle());
 
+        // "Copia formattazione", next to the text colour (in both editors).
+        Livewire::test(EvaluationTemplateEditor::class)->assertSeeHtml('title="Copia la formattazione da un punto e applicala a un altro"');
+        Livewire::test(\App\Filament\Resources\FormTemplates\Pages\FormTemplateEditor::class)->assertSeeHtml('title="Copia la formattazione da un punto e applicala a un altro"');
+
         Livewire::test(EvaluationTemplateEditor::class)
             ->assertSee(['Torna alle schede di valutazione', 'Es. Scala di Oswestry', 'Salva'])
             ->assertDontSee('Inserisci placeholder')
