@@ -189,4 +189,18 @@ class SchedeDiValutazioneTest extends TestCase
         $this->assertStringNotContainsString('javascript', $content);
         $this->assertStringNotContainsString('/logout', $content);
     }
+
+    #[Test]
+    public function theSheetsWrittenInTheEditorAreLoadedByTheMigrations(): void
+    {
+        $this->assertSame(8, EvaluationTemplate::count());
+        $this->assertStringContainsString('Segno di POPEY', EvaluationTemplate::where('name', 'Valutazione di Spalla')->value('content'));
+        $this->assertStringContainsString('Tinel', EvaluationTemplate::where('name', 'Valutazione tunnel carpale')->value('content'));
+        $this->assertStringContainsString('ESAME SOGGETTIVO', EvaluationTemplate::where('name', 'Valutazione post amputazione')->value('content'));
+        $this->assertSame(6, EvaluationTemplate::where('content', 'not like', '%Lorem ipsum%')->count());
+
+        // Still to be written.
+        $this->assertStringContainsString('Lorem ipsum', EvaluationTemplate::where('name', 'Esame dei bisogni del paziente')->value('content'));
+        $this->assertStringContainsString('Lorem ipsum', EvaluationTemplate::where('name', 'Trattamento effettuato')->value('content'));
+    }
 }
