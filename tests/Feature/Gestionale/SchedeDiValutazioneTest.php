@@ -73,6 +73,11 @@ class SchedeDiValutazioneTest extends TestCase
         Livewire::test(EvaluationTemplateEditor::class)->assertSeeHtml('title="Copia la formattazione da un punto e applicala a un altro"');
         Livewire::test(\App\Filament\Resources\FormTemplates\Pages\FormTemplateEditor::class)->assertSeeHtml('title="Copia la formattazione da un punto e applicala a un altro"');
 
+        // "Linea orizzontale" only in the evaluation sheets; the <hr> survives saving.
+        Livewire::test(EvaluationTemplateEditor::class)->assertSeeHtml('title="Linea orizzontale"');
+        Livewire::test(\App\Filament\Resources\FormTemplates\Pages\FormTemplateEditor::class)->assertDontSeeHtml('title="Linea orizzontale"');
+        $this->assertSame('<p>a</p><hr /><p>b</p>', \App\Support\TemplateHtml::sanitize('<p>a</p><hr><p>b</p>', true));
+
         Livewire::test(EvaluationTemplateEditor::class)
             ->assertSee(['Torna alle schede di valutazione', 'Es. Scala di Oswestry', 'Salva'])
             ->assertDontSee('Inserisci placeholder')

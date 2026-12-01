@@ -125,6 +125,13 @@
                     if (sizes.size !== 1 || ! sizes.has(painter.size)) { this.size = painter.size; this.remember(); this.setSize(); }
                 },
 
+                /* "Linea orizzontale": an <hr>, outside any SI/NO, NPRS or scelta multipla field. */
+                insertRule() {
+                    this.leaveField();
+                    this.menu = null;
+                    this.exec('insertHTML', '<hr><p><br></p>');
+                },
+
                 insertTable(rows, cols) {
                     const cell = '<td style="width: ' + Math.floor(100 / cols) + '%"><br></td>';
                     const row = '<tr>' + cell.repeat(cols) + '</tr>';
@@ -551,6 +558,11 @@
                         <button type="button" x-on:click="insertTable(5, 2)">Tabella 5 × 2</button>
                     </div>
                 </div>
+                @if ($this->evaluationTools())
+                    <button type="button" class="gest-tb-btn" title="Linea orizzontale" x-on:click="insertRule()">
+                        <svg class="gest-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M3 12h18" stroke-width="2"/><path d="M7 7h10M7 17h10" stroke-width="1.4" stroke-dasharray="2 2.5"/></svg>
+                    </button>
+                @endif
             </div>
             <div class="gest-tb-group">
                 <div class="gest-tb-menu-wrap">

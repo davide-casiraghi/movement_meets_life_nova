@@ -623,6 +623,7 @@
     .gest-sheet-preview { max-width: 46rem; margin: 0 auto; background: #fff; box-shadow: 0 1px 4px #0000001f; padding: 2.5rem 2.75rem; font-size: 0.9rem; color: #1f2937; line-height: 1.5; }
     .gest-sheet-preview h2 { font-size: 1.2rem; font-weight: 700; margin: 1rem 0 0.75rem; }
     .gest-sheet-preview hr { margin: 1.5rem 0.4rem; border-color: #d1d5db; }
+    .gest-editor-doc hr { margin: 1rem 0; border: 0; border-top: 1px solid #9ca3af; }
     .gest-sheet-preview p + p { margin-top: 0.75rem; }
     .gest-sheet-preview .gest-yn + .gest-yn { margin-top: 1.4rem; }
     /* "Anteprima" of a library sheet */
@@ -749,7 +750,7 @@
     .gest-editor-toolbar { position: sticky; top: 0; z-index: 15; display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; background: #fff; border-bottom: 1px solid #d1d5db; }
     .gest-tb-group { display: flex; align-items: center; gap: 0; padding: 0.3rem 0.1rem; border-right: 1px solid #e5e7eb; }
     .gest-tb-group:last-child { border-right: 0; }
-    .gest-tb-btn { display: inline-flex; align-items: center; gap: 0.1rem; min-width: 1.75rem; height: 2rem; justify-content: center; padding: 0 0.25rem; border-radius: 0.35rem; color: #111827; font-size: 0.875rem; cursor: pointer; }
+    .gest-tb-btn { display: inline-flex; align-items: center; gap: 0.1rem; min-width: 1.6rem; height: 2rem; justify-content: center; padding: 0 0.18rem; border-radius: 0.35rem; color: #111827; font-size: 0.875rem; cursor: pointer; }
     .gest-tb-btn:hover, .gest-tb-on { background: #f3f4f6; }
     .gest-editor-doc.gest-painting { cursor: copy; }
     .gest-tb-btn .gest-icon { width: 1.25rem; height: 1.25rem; }
