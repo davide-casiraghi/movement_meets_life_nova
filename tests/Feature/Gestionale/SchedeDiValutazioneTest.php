@@ -50,11 +50,10 @@ class SchedeDiValutazioneTest extends TestCase
             ->set('tab', 'library')
             ->assertSee(['Roland and Morris Disability Questionnaire', 'Scheda AIFI', 'Trunk Impairment Scale (TIS)', 'Indice di Barthel', 'Motricity Index', 'Achilles tendon score', 'The Upper Extremity Functional Index'])
             ->mountTableAction('preview', 'barthel')
-            ->assertMountedActionModalSee(['Indice di Barthel', 'Lorem ipsum dolor sit amet'])
+            ->assertMountedActionModalSee(['Scheda valutazione', 'Libreria Standard', 'Indice di Barthel', 'Usa come default', 'Duplica', 'Ultima modifica 12 nov 2026', 'Lorem ipsum dolor sit amet'])
             ->unmountTableAction()
             ->callTableAction('duplicate', 'barthel')
             ->assertSet('tab', 'mine');
-
         $this->assertSame(10, EvaluationTemplate::count());
         $this->assertStringContainsString('Lorem ipsum', EvaluationTemplate::where('name', 'Indice di Barthel')->firstOrFail()->content);
 
@@ -202,5 +201,54 @@ class SchedeDiValutazioneTest extends TestCase
         // Still to be written.
         $this->assertStringContainsString('Lorem ipsum', EvaluationTemplate::where('name', 'Esame dei bisogni del paziente')->value('content'));
         $this->assertStringContainsString('Lorem ipsum', EvaluationTemplate::where('name', 'Trattamento effettuato')->value('content'));
+    }
+
+    #[Test]
+    public function theRolandMorrisSheetIsShownAndCanBecomeTheDefault(): void
+    {
+        $page = Livewire::test(SchedeDiValutazione::class)
+            ->set('tab', 'library')
+            ->mountTableAction('preview', 'roland_morris')
+            ->assertMountedActionModalSee([
+                'Roland and Morris Disability Questionnaire', 'Ultima modifica 16 nov 2026',
+                '1. Sto a casa la maggior parte del tempo a causa della mia schiena.',
+                '24. Sto nel letto la maggior parte del tempo a causa della mia schiena.',
+                'Totale:', 'Osservazioni:', 'INTERPRETAZIONE DEL RISULTATO', 'Almeno 14 risposte SI:',
+            ]);
+        $this->assertSame(24, substr_count(SchedeDiValutazione::libraryContent('roland_morris'), 'data-field="yesno"'));
+
+        $page->call('useLibraryAsDefault', 'roland_morris')
+            ->assertNotified('«Roland and Morris Disability Questionnaire» è ora la scheda di default')
+            ->assertSet('tab', 'mine');
+
+        $default = EvaluationTemplate::where('is_default', true)->sole();
+        $this->assertSame('Roland and Morris Disability Questionnaire', $default->name);
+        $this->assertStringContainsString('<div class="gest-total" data-field="total">', $default->content);
+
+        // Once more: no second copy.
+        Livewire::test(SchedeDiValutazione::class)->call('useLibraryAsDefault', 'roland_morris');
+        $this->assertSame(1, EvaluationTemplate::where('name', 'Roland and Morris Disability Questionnaire')->count());
+
+        Livewire::test(SchedeDiValutazione::class)->call('duplicateLibrary', 'roland_morris');
+        $this->assertSame(2, EvaluationTemplate::where('name', 'Roland and Morris Disability Questionnaire')->count());
+        $this->assertSame(1, EvaluationTemplate::where('is_default', true)->count());
+    }
+
+    #[Test]
+    public function sectionsKeepTheirElementsAndTheirTotal(): void
+    {
+        Livewire::test(EvaluationTemplateEditor::class)->assertSeeHtml('x-on:click="insertSection()">Sezione</button>');
+        Livewire::test(\App\Filament\Resources\FormTemplates\Pages\FormTemplateEditor::class)->assertDontSeeHtml('>Sezione</button>');
+
+        $html = '<div class="gest-section" data-field="section"><div class="gest-section-body">'
+            .'<div class="gest-yn" data-field="yesno" data-default="si"><p class="gest-yn-question">Dolore?</p></div>'
+            .'</div><div class="gest-total" data-field="total"><span class="gest-total-label">Totale:</span><span class="gest-total-value">1</span></div></div>';
+        $sheet = EvaluationTemplate::create(['name' => 'Con sezione', 'content' => $html.'<div class="gest-section-evil" onclick="x()">x</div>']);
+
+        $this->assertStringContainsString($html, $sheet->content);
+        $this->assertStringNotContainsString('onclick', $sheet->content);
+
+        // The Roland and Morris questions sit in a section, so its Totale adds up the SI.
+        $this->assertMatchesRegularExpression('#<div class="gest-section" data-field="section"><div class="gest-section-body">\s*<div class="gest-yn"#', SchedeDiValutazione::libraryContent('roland_morris'));
     }
 }

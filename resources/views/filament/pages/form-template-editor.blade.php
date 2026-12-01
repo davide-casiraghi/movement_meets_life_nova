@@ -24,6 +24,7 @@
                 init() {
                     this.$refs.doc.innerHTML = initialHtml || '<p><br></p>';
                     this.lockFields();
+                    this.updateTotals();
                     this.$refs.doc.addEventListener('click', (event) => this.clickField(event));
                     this.$refs.doc.addEventListener('mouseup', () => setTimeout(() => this.applyPainter(), 0));
                     document.addEventListener('keydown', (event) => { if (event.key === 'Escape') { this.painter = null; } });
@@ -188,6 +189,54 @@
                     this.insertChoiceField(title, options.map((label, score) => ({ label, value: String(score), score: true })), true);
                 },
 
+                /*
+                 * "Sezione": a box for SI/NO, NPRS, scelta multipla or text, closed by its
+                 * "Totale" (SI = 1, the NPRS value, the score of the answer chosen).
+                 */
+                insertSection() {
+                    this.leaveField(true);
+                    this.menu = null;
+                    this.exec('insertHTML',
+                        '<div class="gest-section" data-field="section">'
+                        + '<div class="gest-section-body"><p><br></p></div>'
+                        + '<div class="gest-total" data-field="total"><span class="gest-total-label">Totale:</span><span class="gest-total-value">0</span></div>'
+                        + '</div><p><br></p>');
+                    this.lockFields();
+                    // The caret goes inside the new section, ready for its elements.
+                    const bodies = this.$refs.doc.querySelectorAll('.gest-section-body');
+                    const body = bodies[bodies.length - 1];
+                    if (body?.firstElementChild) {
+                        const range = document.createRange();
+                        range.setStart(body.firstElementChild, 0);
+                        range.collapse(true);
+                        const selection = window.getSelection();
+                        selection.removeAllRanges();
+                        selection.addRange(range);
+                        this.range = range.cloneRange();
+                    }
+                },
+
+                /*
+                 * Every "Totale" adds up the answers chosen in its section (a "Totale" outside a
+                 * section: the ones outside any section). SI counts 1, NO 0; NPRS and scelta
+                 * multipla count their value when it is a number.
+                 */
+                updateTotals() {
+                    this.$refs.doc.querySelectorAll('.gest-total').forEach((total) => {
+                        const section = total.closest('.gest-section');
+                        const fields = [...(section ?? this.$refs.doc).querySelectorAll('[data-field="yesno"], [data-field="nprs"], [data-field="choice"]')]
+                            .filter((field) => section || ! field.closest('.gest-section'));
+                        const sum = fields.reduce((sum, field) => {
+                            const value = field.dataset.default ?? '';
+                            if (field.dataset.field === 'yesno') { return sum + (value === 'si' ? 1 : 0); }
+                            return /^-?\d+(\.\d+)?$/.test(value.trim()) ? sum + Number(value) : sum;
+                        }, 0);
+                        const shown = String(Math.round(sum * 100) / 100);
+                        const value = total.querySelector('.gest-total-value');
+                        if (value && value.textContent !== shown) { value.textContent = shown; }
+                    });
+                },
+
                 /* Builds the field: each answer with its value (and its score badge when it has one). */
                 insertChoiceField(title, answers, selectQuestion) {
                     this.leaveField();
@@ -333,11 +382,17 @@
                     this.exec('insertHTML', html);
                 },
 
-                /* A new field goes after the field the caret is in, never inside it. */
-                leaveField() {
+                /*
+                 * A new field goes after the field the caret is in, never inside it. Inside a
+                 * section's box it stays in the section; a new section (outer) goes after it.
+                 */
+                leaveField(outer = false) {
                     const node = this.range?.startContainer;
                     const element = node && (node.nodeType === 1 ? node : node.parentElement);
-                    const field = element?.closest('[data-field]');
+                    let field = outer
+                        ? element?.closest('[data-field="section"]') ?? element?.closest('[data-field]')
+                        : element?.closest('[data-field]:not([data-field="section"])');
+                    if (field?.matches('[data-field="total"]')) { field = field.closest('[data-field="section"]') ?? field; }
                     if (! field || ! this.$refs.doc.contains(field)) { return; }
                     let after = field.nextElementSibling;
                     if (! after || after.matches('[data-field]')) {
@@ -353,7 +408,7 @@
 
                 /* The answers are not typed over: they are clicked. */
                 lockFields() {
-                    this.$refs.doc.querySelectorAll('.gest-yn-answers, .gest-nprs-values, .gest-mc-options').forEach((answers) => answers.setAttribute('contenteditable', 'false'));
+                    this.$refs.doc.querySelectorAll('.gest-yn-answers, .gest-nprs-values, .gest-mc-options, .gest-total').forEach((answers) => answers.setAttribute('contenteditable', 'false'));
                 },
 
                 /* Clicking an answer makes it the default; clicking it again clears it. */
@@ -371,6 +426,7 @@
                     field.querySelectorAll(item).forEach((other) => other.classList.remove(chosenClass));
                     if (chosen) { answer.classList.add(chosenClass); }
                     field.dataset.default = chosen ? answer.dataset.value : '';
+                    this.updateTotals();
                     this.changed();
                 },
 
@@ -393,6 +449,7 @@
                     if (this.source) {
                         this.$refs.doc.innerHTML = this.$refs.sourceArea.value;
                         this.lockFields();
+                        this.updateTotals();
                         this.source = false;
                         this.changed();
                     } else {
@@ -505,6 +562,9 @@
                 </div>
             </div>
             @if ($this->evaluationTools())
+            <div class="gest-tb-group">
+                <button type="button" class="gest-tb-btn gest-tb-text" title="Sezione con il totale dei punteggi" x-on:click="insertSection()">Sezione</button>
+            </div>
             <div class="gest-tb-group">
                 <div class="gest-tb-menu-wrap">
                     <button type="button" class="gest-tb-btn gest-tb-text" title="Domanda con risposta Sì / No" x-on:click="openYesNo()">SI/NO</button>
@@ -664,7 +724,7 @@
 
         <div class="gest-editor-canvas" wire:ignore>
             <div class="gest-editor-page">
-                <div x-ref="doc" x-show="! source" x-bind:class="painter && 'gest-painting'" class="gest-editor-doc" contenteditable="true" spellcheck="true" x-on:input="changed()" x-on:keyup="remember()" x-on:mouseup="remember()" aria-label="{{ $this->labels()['name'] }}: contenuto"></div>
+                <div x-ref="doc" x-show="! source" x-bind:class="painter && 'gest-painting'" class="gest-editor-doc" contenteditable="true" spellcheck="true" x-on:input="updateTotals(); changed()" x-on:keyup="remember()" x-on:mouseup="remember()" aria-label="{{ $this->labels()['name'] }}: contenuto"></div>
                 <textarea x-ref="sourceArea" x-show="source" x-cloak class="gest-editor-source" spellcheck="false" x-on:input="changed()"></textarea>
             </div>
         </div>

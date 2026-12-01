@@ -84,9 +84,10 @@ return [
         ],
     ],
 
-    // "Libreria Standard" of the Schede di valutazione (content: lorem ipsum for now).
+    // "Libreria Standard" of the Schede di valutazione: content in resources/evaluations/<file>
+    // (lorem ipsum while a sheet has no file yet).
     'evaluation_library' => [
-        'roland_morris' => ['name' => 'Roland and Morris Disability Questionnaire', 'updated_on' => '2026-11-16'],
+        'roland_morris' => ['name' => 'Roland and Morris Disability Questionnaire', 'updated_on' => '2026-11-16', 'file' => 'roland_morris.html'],
         'aifi' => ['name' => 'Scheda AIFI', 'updated_on' => '2026-11-16'],
         'tis' => ['name' => 'Trunk Impairment Scale (TIS)', 'updated_on' => '2026-11-12'],
         'barthel' => ['name' => 'Indice di Barthel', 'updated_on' => '2026-11-12'],

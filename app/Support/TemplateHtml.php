@@ -67,10 +67,10 @@ class TemplateHtml
         return preg_replace_callback('/\sclass="([^"]*)"/i', fn (array $m) => self::classes($m[1]), $clean);
     }
 
-    /** Only the classes of the editor's own fields (gest-yn…, gest-nprs…, gest-mc…) are kept. */
+    /** Only the classes of the editor's own fields (gest-yn…, gest-nprs…, gest-mc…, gest-total…, gest-section…) are kept. */
     private static function classes(string $classes): string
     {
-        $kept = array_filter(preg_split('/\s+/', trim($classes)), fn (string $class) => preg_match('/^gest-(yn|nprs|mc)(-[a-z]+)?$/', $class));
+        $kept = array_filter(preg_split('/\s+/', trim($classes)), fn (string $class) => preg_match('/^gest-(yn|nprs|mc|total|section)(-[a-z]+)?$/', $class));
 
         return $kept ? ' class="'.implode(' ', $kept).'"' : '';
     }

@@ -172,28 +172,74 @@ class SchedeDiValutazione extends Page implements HasTable
                     Action::make('preview')
                         ->label('Anteprima')
                         ->icon(Heroicon::OutlinedEye)
-                        ->modalHeading(fn (array $record) => $record['name'])
-                        ->modalDescription('Libreria Standard')
-                        ->modalContent(fn () => view('filament.gestionale.evaluation-preview', ['html' => EvaluationTemplate::loremIpsum()]))
-                        ->modalWidth(Width::ThreeExtraLarge)
+                        ->modalHeading(fn (array $record) => new HtmlString(
+                            '<span class="gest-preview-eyebrow">Scheda valutazione <span class="gest-preview-source">Libreria Standard</span></span>'
+                            .'<span class="gest-sheet-actions">'
+                            .'<button type="button" class="gest-sheet-default" wire:click="useLibraryAsDefault(\''.e($record['key']).'\')">Usa come default</button>'
+                            .'<button type="button" class="gest-sheet-duplicate" wire:click="duplicateLibrary(\''.e($record['key']).'\')">Duplica</button>'
+                            .'</span>'
+                            .e($record['name'])
+                        ))
+                        ->modalDescription(fn (array $record) => 'Ultima modifica '.self::date($record['updated_on']))
+                        ->modalContent(fn (array $record) => view('filament.gestionale.evaluation-preview', ['html' => self::libraryContent($record['key'])]))
+                        ->modalWidth(Width::FourExtraLarge)
+                        ->extraModalWindowAttributes(['class' => 'gest-sheet-modal'])
                         ->modalSubmitAction(false)
-                        ->modalCancelActionLabel('Chiudi')
-                        ->extraModalFooterActions(fn (array $record) => [
-                            Action::make('previewDuplicate')
-                                ->label('Duplica nelle mie schede')
-                                ->action(fn () => $this->duplicate($record['name'], EvaluationTemplate::loremIpsum(), copy: false))
-                                ->cancelParentActions(),
-                        ]),
+                        ->modalCancelAction(false),
                     Action::make('duplicate')
                         ->label('Duplica')
                         ->icon(Heroicon::OutlinedDocumentDuplicate)
-                        ->action(fn (array $record) => $this->duplicate($record['name'], EvaluationTemplate::loremIpsum(), copy: false)),
+                        ->action(fn (array $record) => $this->duplicateLibrary($record['key'])),
                 ])->icon(Heroicon::EllipsisVertical)->color('gray'),
             ])
             ->recordAction('preview')
             ->searchPlaceholder('Cerca per nome')
             ->paginated([10, 25, 50])
             ->defaultPaginationPageOption(25);
+    }
+
+    /** The content of a sheet of the library (placeholder text while it has none). */
+    public static function libraryContent(string $key): string
+    {
+        $file = config("gestionale.evaluation_library.{$key}.file");
+        $path = filled($file) ? resource_path('evaluations/'.basename($file)) : null;
+
+        return $path && is_file($path) ? file_get_contents($path) : EvaluationTemplate::loremIpsum();
+    }
+
+    /** "Duplica" of a library sheet: a copy of it in "Le mie schede". */
+    public function duplicateLibrary(string $key): void
+    {
+        $sheet = self::library()->get($key);
+        abort_unless($sheet, 404);
+
+        $this->duplicate($sheet['name'], self::libraryContent($key), copy: false);
+        $this->unmountAction();
+    }
+
+    /**
+     * "Usa come default": the library sheet becomes the default one. It is copied
+     * into "Le mie schede" (unless a copy with that name is already there).
+     */
+    public function useLibraryAsDefault(string $key): void
+    {
+        $sheet = self::library()->get($key);
+        abort_unless($sheet, 404);
+        abort_unless(auth()->user()->can('create', EvaluationTemplate::class), 403);
+
+        $default = EvaluationTemplate::where('name', $sheet['name'])->first()
+            ?? EvaluationTemplate::create(['name' => $sheet['name'], 'content' => self::libraryContent($key)]);
+
+        EvaluationTemplate::whereKeyNot($default->getKey())->where('is_default', true)->update(['is_default' => false]);
+        $default->update(['is_default' => true]);
+
+        Notification::make()->title("«{$default->name}» è ora la scheda di default")->success()->send();
+        $this->unmountAction();
+
+        if ($this->tab !== 'mine') {
+            $this->tab = 'mine';
+            $this->updatedTab();
+        }
     }
 
     /** "Duplica": a copy in "Le mie schede" (named "… (copia)" when copying one of them). */
