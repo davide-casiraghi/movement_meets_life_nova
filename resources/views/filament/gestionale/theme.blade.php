@@ -248,6 +248,47 @@
     .gest-forms { display: flex; flex-direction: column; gap: 1rem; }
 
     /* Patient page tabs */
+    /* Patient page header: "Paziente", status, labels, name, birth date; actions on the right */
+    .gest-patient-eyebrow { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.15rem; font-size: 0.8rem; font-weight: 400; color: #374151; }
+    .gest-patient-pill-wrap { position: relative; display: inline-flex; }
+    .gest-patient-status, .gest-patient-tags { display: inline-flex; align-items: center; gap: 0.15rem; padding: 0 0.35rem; border-radius: 0.25rem; font-size: 0.7rem; line-height: 1.25rem; }
+    .gest-patient-status { background: #dcfce7; color: #15803d; }
+    .gest-patient-status-archived { background: #e5e7eb; color: #4b5563; }
+    .gest-patient-tags { background: #ede9fe; color: var(--gest-accent); }
+    .gest-patient-pill-menu { position: absolute; top: calc(100% + 0.3rem); left: 0; z-index: 30; display: flex; flex-direction: column; min-width: 9rem; padding: 0.25rem; border: 1px solid #e5e7eb; border-radius: 0.4rem; background: #fff; box-shadow: 0 10px 25px #0000001f; }
+    .gest-patient-pill-menu button { padding: 0.3rem 0.5rem; border-radius: 0.3rem; text-align: left; font-size: 0.8rem; color: #111827; }
+    .gest-patient-pill-menu button:hover:not(:disabled) { background: #f3f4f6; }
+    .gest-patient-pill-current { color: var(--gest-accent) !important; font-weight: 600; }
+    .gest-patient-pill-note { min-width: 14rem; padding: 0.5rem 0.6rem; font-size: 0.8rem; color: #4b5563; }
+    .gest-patient-name { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; }
+    .gest-patient-warning { display: inline-flex; color: #ca8a04; }
+    .gest-patient-warning .gest-icon { width: 1.2rem; height: 1.2rem; }
+    .gest-patient-birth { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; color: #4b5563; }
+    .gest-patient-birth .gest-icon { width: 0.9rem; height: 0.9rem; }
+    .fi-resource-pazienti.fi-resource-view-record-page .fi-header-heading { font-size: 1.5rem; font-weight: 700; }
+    .fi-resource-pazienti.fi-resource-view-record-page .fi-header-actions-ctn .fi-ac { flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem; max-width: 22rem; }
+    .fi-resource-pazienti.fi-resource-view-record-page .fi-header-actions-ctn .gest-patient-back { order: 10; flex-basis: 100%; justify-content: flex-end; }
+    .fi-resource-pazienti.fi-resource-view-record-page .gest-patient-invoice-btn,
+    .fi-resource-pazienti.fi-resource-view-record-page .gest-patient-more-btn { background: #1f2937 !important; color: #fff !important; box-shadow: none; }
+    .fi-resource-pazienti.fi-resource-view-record-page .gest-patient-invoice-btn:hover,
+    .fi-resource-pazienti.fi-resource-view-record-page .gest-patient-more-btn:hover { background: #374151 !important; }
+    .fi-resource-pazienti.fi-resource-view-record-page .gest-patient-invoice-btn .fi-icon,
+    .fi-resource-pazienti.fi-resource-view-record-page .gest-patient-more-btn .fi-icon { color: #fff !important; }
+    .fi-resource-pazienti.fi-resource-view-record-page .gest-patient-more-btn { padding-inline: 0.5rem; }
+    /* "Fatture" tab of the patient page */
+    .gest-patient-invoices { display: flex; flex-direction: column; align-items: center; gap: 1rem; max-width: 58rem; margin: 0 auto; padding: 1.75rem 1.5rem 2rem; border-radius: 0.4rem; background: #fff; box-shadow: 0 1px 3px #0000001a; text-align: center; }
+    .gest-patient-invoices h3 { font-size: 1.3rem; font-weight: 700; color: #111827; }
+    .gest-patient-invoices-lead { margin-top: -0.6rem; font-size: 1.05rem; color: #374151; }
+    .gest-patient-invoices-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; text-align: left; }
+    .gest-patient-invoices-table th { padding: 0.55rem 0.75rem; background: #1f2937; color: #fff; font-weight: 600; }
+    .gest-patient-invoices-table td { padding: 0.6rem 0.75rem; border-bottom: 1px solid #e5e7eb; color: #374151; }
+    .gest-patient-invoices-table .gest-num { text-align: right; }
+    .gest-patient-invoices-table .gest-strong { font-weight: 600; color: #111827; }
+    .gest-patient-invoices-type { padding: 0.1rem 0.5rem; border-radius: 0.3rem; background: #f3f4f6; font-size: 0.75rem; }
+    .gest-patient-invoices-state { padding: 0.1rem 0.5rem; border-radius: 0.3rem; background: #fee2e2; color: #b91c1c; font-size: 0.75rem; font-weight: 600; }
+    .gest-patient-invoices-state.gest-ok { background: #dcfce7; color: #15803d; }
+    .gest-patient-invoices .gest-link { color: var(--gest-accent); font-weight: 600; }
+    .gest-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .gest-patient-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; }
     .gest-patient-tab { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.5rem 1rem; border-radius: 0.4rem; background: #e5e7eb; color: #374151; font-size: 0.875rem; font-weight: 500; }
     .gest-patient-tab:hover { background: #d1d5db; }

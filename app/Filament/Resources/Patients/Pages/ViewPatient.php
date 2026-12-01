@@ -3,11 +3,16 @@
 namespace App\Filament\Resources\Patients\Pages;
 
 use App\Filament\Concerns\LogsRecordView;
+use App\Filament\Pages\Modulistica;
+use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Filament\Resources\Patients\PatientResource;
+use App\Filament\Support\ProformaActions;
 use App\Models\AccessLog;
 use App\Models\ConsentType;
+use App\Models\Invoice;
 use App\Models\PatientConsent;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
@@ -15,14 +20,16 @@ use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
 use Livewire\Attributes\Url;
 
 /**
- * The patient page, in tabs. "Generali" is the registry with the sessions,
- * "Consensi" the consents of the "Catalogo Consensi"; the other tabs are
- * still to be built ("Under construction").
+ * The patient page, in tabs. The header (status, name, birth date, "Crea Fattura"
+ * and the ⋮ menu) is the same in every tab. "Generali" is the registry, "Fatture"
+ * the patient's documents, "Consensi" the consents of the "Catalogo Consensi"; the
+ * other tabs are still to be built ("Under construction").
  */
 class ViewPatient extends ViewRecord
 {
@@ -57,7 +64,8 @@ class ViewPatient extends ViewRecord
         return $schema->components([
             View::make('filament.gestionale.patient-tabs'),
             ...match ($this->tab) {
-                'generali' => [$this->getInfolistContentComponent(), $this->getRelationManagersContentComponent()],
+                'generali' => [$this->getInfolistContentComponent()],
+                'fatture' => [View::make('filament.gestionale.patient-invoices')],
                 'consensi' => [View::make('filament.gestionale.patient-consents')],
                 default => [View::make('filament.gestionale.under-construction')],
             },
@@ -144,14 +152,61 @@ class ViewPatient extends ViewRecord
                 ->send());
     }
 
+    /** The patient's invoices and proformas, newest first ("Fatture" tab). */
+    public function patientInvoices(): Collection
+    {
+        abort_unless(auth()->user()->can('viewAny', Invoice::class), 403);
+
+        return Invoice::query()
+            ->where('patient_id', $this->getRecord()->getKey())
+            ->orderByDesc('issued_on')->orderByDesc('year')->orderByDesc('number')
+            ->get();
+    }
+
+    public function proformaPdfUrl(Invoice $proforma): string
+    {
+        return ProformaActions::pdfUrl($proforma);
+    }
+
+    /**
+     * Data an invoice (and the Sistema TS) needs that the patient does not have yet:
+     * shown as a warning next to the name and on "Crea Fattura".
+     *
+     * @return list<string>
+     */
+    public function missingInvoiceData(): array
+    {
+        $patient = $this->getRecord();
+
+        return array_keys(array_filter([
+            'codice fiscale' => blank($patient->fiscal_code) && blank($patient->vat_number),
+            'indirizzo' => blank($patient->address),
+            'CAP' => blank($patient->postal_code),
+            'comune' => blank($patient->city),
+        ]));
+    }
+
     public function getTitle(): string
     {
         return $this->getRecord()->full_name;
     }
 
-    public function getSubheading(): ?string
+    /** "Paziente", the status and the labels above the name; the name with its warning. */
+    public function getHeading(): Htmlable
     {
-        return $this->getRecord()->trashed() ? 'Paziente archiviato' : null;
+        return new HtmlString(view('filament.gestionale.patient-heading', [
+            'patient' => $this->getRecord(),
+            'missing' => $this->missingInvoiceData(),
+        ])->render());
+    }
+
+    public function getSubheading(): ?Htmlable
+    {
+        $birth = $this->getRecord()->birth_date;
+
+        return $birth ? new HtmlString(
+            '<span class="gest-patient-birth">'.svg('heroicon-s-cake', 'gest-icon')->toHtml().e($birth->format('d-m-Y')).'</span>'
+        ) : null;
     }
 
     public function getBreadcrumbs(): array
@@ -159,16 +214,98 @@ class ViewPatient extends ViewRecord
         return [];
     }
 
+    /** "In carico" / "Archiviato" of the header: archiving keeps everything and can be undone. */
+    public function archivePatientAction(): Action
+    {
+        return Action::make('archivePatient')
+            ->requiresConfirmation()
+            ->modalHeading(fn (array $arguments) => ($arguments['delete'] ?? false) ? 'Eliminare il paziente?' : 'Archiviare il paziente?')
+            ->modalDescription('Non comparirà più tra i pazienti attivi: lo trovi in «Pazienti › Archiviati». La scheda, le fatture e i consensi restano conservati e puoi ripristinarlo quando vuoi.')
+            ->modalSubmitActionLabel(fn (array $arguments) => ($arguments['delete'] ?? false) ? 'Elimina' : 'Archivia')
+            ->color('danger')
+            ->authorize(fn () => auth()->user()->can('delete', $this->getRecord()))
+            ->action(function (): void {
+                $this->getRecord()->delete();
+                Notification::make()->title('Paziente archiviato')->success()->send();
+            });
+    }
+
+    public function restorePatientAction(): Action
+    {
+        return Action::make('restorePatient')
+            ->requiresConfirmation()
+            ->modalHeading('Rimettere il paziente in carico?')
+            ->modalSubmitActionLabel('Rimetti in carico')
+            ->authorize(fn () => auth()->user()->can('restore', $this->getRecord()))
+            ->action(function (): void {
+                $this->getRecord()->restore();
+                Notification::make()->title('Paziente di nuovo in carico')->success()->send();
+            });
+    }
+
+    /** Menu entries not built yet. */
+    private function comingSoon(string $name, string $label, Heroicon $icon): Action
+    {
+        return Action::make($name)
+            ->label($label)
+            ->icon($icon)
+            ->action(fn () => Notification::make()->title($label)->body('Questa funzione sarà disponibile a breve.')->info()->send());
+    }
+
     protected function getHeaderActions(): array
     {
+        $patient = fn () => $this->getRecord()->getKey();
+        $missing = $this->missingInvoiceData();
+
         return [
+            EditAction::make()
+                ->label('Modifica')
+                ->color('gray')
+                ->visible(fn () => $this->tab === 'generali'),
+            Action::make('createInvoice')
+                ->label('Crea Fattura')
+                ->icon($missing ? Heroicon::ExclamationTriangle : null)
+                ->tooltip($missing ? 'Mancano: '.implode(', ', $missing) : null)
+                ->extraAttributes(['class' => 'gest-patient-invoice-btn'])
+                ->authorize(fn () => auth()->user()->can('create', Invoice::class))
+                ->url(fn () => InvoiceResource::getUrl('create', ['patient' => $patient()])),
+            ActionGroup::make([
+                ActionGroup::make([
+                    Action::make('createProforma')
+                        ->label('Crea proforma')
+                        ->icon(Heroicon::DocumentText)
+                        ->authorize(fn () => auth()->user()->can('create', Invoice::class))
+                        ->url(fn () => InvoiceResource::getUrl('create-proforma', ['patient' => $patient()])),
+                    Action::make('generateForms')
+                        ->label('Genera modulistica')
+                        ->icon(Heroicon::ClipboardDocumentList)
+                        ->url(fn () => Modulistica::getUrl(['patient' => $patient()])),
+                    $this->comingSoon('printRecord', 'Stampa cartella', Heroicon::Printer),
+                    $this->comingSoon('collaboration', 'Collaborazione', Heroicon::UserGroup),
+                ])->dropdown(false),
+                ActionGroup::make([
+                    $this->comingSoon('erasePatientData', 'Elimina dati paziente', Heroicon::ArchiveBoxXMark),
+                ])->dropdown(false),
+                ActionGroup::make([
+                    Action::make('deletePatient')
+                        ->label('Elimina paziente')
+                        ->icon(Heroicon::Trash)
+                        ->visible(fn () => ! $this->getRecord()->trashed())
+                        ->action(fn () => $this->replaceMountedAction('archivePatient', ['delete' => true])),
+                ])->dropdown(false),
+            ])
+                ->icon(Heroicon::EllipsisVertical)
+                ->button()
+                ->hiddenLabel()
+                ->label('Altre azioni')
+                ->extraAttributes(['class' => 'gest-patient-more-btn']),
             Action::make('back')
                 ->label('Indietro')
                 ->icon(Heroicon::ArrowLeft)
                 ->link()
                 ->color('gray')
+                ->extraAttributes(['class' => 'gest-patient-back'])
                 ->url($this->getResource()::getUrl('index')),
-            EditAction::make()->label('Modifica'),
         ];
     }
 }

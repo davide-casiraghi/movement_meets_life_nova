@@ -61,6 +61,10 @@ class Modulistica extends Page implements HasTable
     #[Url]
     public string $tab = 'mine';
 
+    /** "Genera modulistica" of the patient page: the patient is already chosen. */
+    #[Url]
+    public ?int $patient = null;
+
     public static function canAccess(): bool
     {
         return auth()->user()?->can('viewAny', FormTemplate::class) ?? false;
@@ -270,6 +274,7 @@ class Modulistica extends Page implements HasTable
                         ->get()
                         ->mapWithKeys(fn (Patient $patient) => [$patient->id => FormDocuments::patientLabel($patient)]))
                     ->searchable()
+                    ->default(fn () => Patient::whereKey($this->patient)->value('id'))
                     ->live()
                     ->afterStateUpdated(fn (?string $state, Set $set) => $set('signer', filled($state) ? 'patient' : null))
                     ->required(fn (Get $get) => ! $get('blank')),
@@ -278,6 +283,7 @@ class Modulistica extends Page implements HasTable
                         Select::make('signer')
                             ->label('Chi firma')
                             ->options(fn (Get $get) => ($patient = Patient::find($get('patient_id'))) ? FormDocuments::signerOptions($patient) : [])
+                            ->default(fn () => Patient::whereKey($this->patient)->exists() ? 'patient' : null)
                             ->selectablePlaceholder(false)
                             ->live()
                             ->required(fn (Get $get) => ! $get('blank')),

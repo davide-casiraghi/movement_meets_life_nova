@@ -143,6 +143,8 @@ class InvoiceForm
                 ->orderBy('last_name')->orderBy('first_name')
                 ->get()
                 ->mapWithKeys(fn (Patient $p) => [$p->id => $p->full_name.($p->birth_date ? ' - '.$p->birth_date->format('d/m/Y') : '')]))
+            // "Crea Fattura" / "Crea proforma" of the patient page: ?patient=<id>.
+            ->default(fn () => Patient::whereKey(request()->integer('patient'))->value('id'))
             ->searchable()
             ->required();
     }

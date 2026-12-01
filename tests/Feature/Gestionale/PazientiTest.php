@@ -266,9 +266,69 @@ class PazientiTest extends TestCase
             ->assertSet('tab', 'generali')
             ->assertSee('Lattice');
 
-        Livewire::withQueryParams(['tab' => 'fatture'])
+        Livewire::withQueryParams(['tab' => 'allegati'])
             ->test(ViewPatient::class, ['record' => $patient->getRouteKey()])
             ->assertSee('Under construction');
+    }
+
+    #[Test]
+    public function everyTabHasTheHeaderAndTheInvoicesTabListsThePatientsDocuments(): void
+    {
+        $patient = Patient::factory()->create([
+            'last_name' => 'Bianchi', 'first_name' => 'Luca', 'birth_date' => '1979-04-10',
+            'fiscal_code' => null, 'vat_number' => null, 'address' => 'Via Roma 1', 'postal_code' => '10100', 'city' => 'Torino',
+        ]);
+
+        foreach (array_keys(ViewPatient::TABS) as $tab) {
+            Livewire::withQueryParams(['tab' => $tab])
+                ->test(ViewPatient::class, ['record' => $patient->getRouteKey()])
+                ->assertSee(['Paziente', 'In carico', '0 etichette', 'Bianchi Luca', '10-04-1979', 'Crea Fattura', 'Indietro'])
+                ->assertSeeHtml('title="Per la fattura mancano: codice fiscale"')
+                ->assertActionVisible('createInvoice')
+                ->assertActionExists('createProforma')
+                ->assertActionExists('generateForms')
+                ->assertActionExists('deletePatient');
+        }
+
+        // Prefilled links.
+        $page = Livewire::withQueryParams(['tab' => 'fatture'])->test(ViewPatient::class, ['record' => $patient->getRouteKey()]);
+        $page->assertActionHasUrl('createInvoice', \App\Filament\Resources\Invoices\InvoiceResource::getUrl('create', ['patient' => $patient->id]))
+            ->assertActionHasUrl('createProforma', \App\Filament\Resources\Invoices\InvoiceResource::getUrl('create-proforma', ['patient' => $patient->id]))
+            ->assertActionHasUrl('generateForms', \App\Filament\Pages\Modulistica::getUrl(['patient' => $patient->id]));
+
+        Livewire::withQueryParams(['patient' => $patient->id])->test(\App\Filament\Resources\Invoices\Pages\CreateInvoice::class)
+            ->assertSchemaStateSet(['patient_id' => $patient->id]);
+        Livewire::withQueryParams(['patient' => $patient->id])->test(\App\Filament\Resources\Invoices\Pages\CreateProforma::class)
+            ->assertSchemaStateSet(['patient_id' => $patient->id]);
+        Livewire::withQueryParams(['patient' => $patient->id])->test(\App\Filament\Pages\Modulistica::class)
+            ->mountAction('generate', ['forms' => ['lib:privacy']])
+            ->assertActionDataSet(['patient_id' => $patient->id, 'signer' => 'patient']);
+
+        // No documents yet.
+        $page->assertSee(['Lista fatture', 'Il cliente non ha ancora nessuna fattura registrata', 'Crea la prima fattura']);
+
+        // Its own documents only.
+        \App\Models\Invoice::create(['type' => 'health', 'payment_method' => 'cash', 'tax_regime' => 'RF19', 'customer' => ['name' => 'Bianchi Luca'], 'patient_id' => $patient->id, 'number' => 7, 'year' => 2026, 'issued_on' => '2026-11-20', 'total' => 50, 'paid' => true]);
+        \App\Models\Invoice::create(['type' => 'health', 'payment_method' => 'cash', 'tax_regime' => 'RF19', 'customer' => ['name' => 'Bianchi Luca'], 'patient_id' => $patient->id, 'kind' => \App\Models\Invoice::KIND_PROFORMA, 'number' => 3, 'year' => 2026, 'issued_on' => '2026-11-25', 'total' => 80]);
+        \App\Models\Invoice::create(['type' => 'health', 'payment_method' => 'cash', 'tax_regime' => 'RF19', 'customer' => ['name' => 'Bianchi Luca'], 'patient_id' => Patient::factory()->create()->id, 'number' => 9, 'year' => 2026, 'issued_on' => '2026-11-21', 'total' => 999]);
+
+        Livewire::withQueryParams(['tab' => 'fatture'])
+            ->test(ViewPatient::class, ['record' => $patient->getRouteKey()])
+            ->assertSeeInOrder(['3/2026', 'Proforma', 'Non accettato', '80,00', '7/2026', 'Fattura', 'Pagata', '50,00'])
+            ->assertSee('Apri PDF')
+            ->assertDontSee(['999,00', 'Il cliente non ha ancora']);
+
+        // "Elimina paziente" archives it (it can be restored).
+        Livewire::test(ViewPatient::class, ['record' => $patient->getRouteKey()])
+            ->callAction('archivePatient', arguments: ['delete' => true])
+            ->assertNotified('Paziente archiviato');
+        $this->assertSoftDeleted($patient);
+
+        Livewire::test(ViewPatient::class, ['record' => $patient->getRouteKey()])
+            ->assertSee('Archiviato')
+            ->callAction('restorePatient')
+            ->assertNotified('Paziente di nuovo in carico');
+        $this->assertNotSoftDeleted($patient);
     }
 
     #[Test]
