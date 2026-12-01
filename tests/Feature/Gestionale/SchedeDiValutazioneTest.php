@@ -5,6 +5,7 @@ namespace Tests\Feature\Gestionale;
 use App\Filament\Pages\SchedeDiValutazione;
 use App\Filament\Resources\EvaluationTemplates\Pages\EvaluationTemplateEditor;
 use App\Models\EvaluationTemplate;
+use App\Support\TemplateHtml;
 use App\Models\User;
 use Filament\Facades\Filament;
 use App\Http\Controllers\Gestionale\TemplateImageController;
@@ -250,5 +251,33 @@ class SchedeDiValutazioneTest extends TestCase
 
         // The Roland and Morris questions sit in a section, so its Totale adds up the SI.
         $this->assertMatchesRegularExpression('#<div class="gest-section" data-field="section"><div class="gest-section-body">\s*<div class="gest-yn"#', SchedeDiValutazione::libraryContent('roland_morris'));
+    }
+
+    #[Test]
+    public function theAifiSheetIsShownInTheLibrary(): void
+    {
+        Livewire::test(SchedeDiValutazione::class)
+            ->set('tab', 'library')
+            ->mountTableAction('preview', 'aifi')
+            ->assertMountedActionModalSee(['Scheda AIFI', 'Ultima modifica 16 nov 2026', 'Diagnosi fisioterapica', 'Valutazione di fine trattamento'])
+            ->assertMountedActionModalSeeHtml(['<h2>Motivi per i quali il paziente richiede l&#039;intervento del fisioterapista</h2>', '<span style="font-size: 13px">(ipotesi dei rapporti di causalità']);
+
+        $this->assertSame(7, substr_count(SchedeDiValutazione::libraryContent('aifi'), '<h2>'));
+    }
+
+    #[Test]
+    public function theAchillesTendonScoreIsShownInTheLibrary(): void
+    {
+        Livewire::test(SchedeDiValutazione::class)
+            ->set('tab', 'library')
+            ->mountTableAction('preview', 'achilles')
+            ->assertMountedActionModalSeeHtml(['10 &#61; 100 minuti'])
+            ->assertMountedActionModalSee(['Achilles tendon score', 'Ultima modifica 12 nov 2026', '6. Quanti saltelli a una gamba può fare senza aver dolore?', '7. Svolge regolarmente sport o attività fisica?', 'Totale:', 'Osservazioni:']);
+
+        $html = TemplateHtml::sanitize(SchedeDiValutazione::libraryContent('achilles'), images: true);
+        $this->assertSame(6, substr_count($html, 'data-field="nprs"'));
+        $this->assertSame(1, substr_count($html, 'data-field="choice"'));
+        $this->assertStringContainsString('<span class="gest-mc-option" data-value="10">Gare allo stesso livello', $html);
+        $this->assertMatchesRegularExpression('#<div class="gest-section" data-field="section"><div class="gest-section-body">\s*<div class="gest-nprs"#', $html);
     }
 }

@@ -88,11 +88,11 @@ return [
     // (lorem ipsum while a sheet has no file yet).
     'evaluation_library' => [
         'roland_morris' => ['name' => 'Roland and Morris Disability Questionnaire', 'updated_on' => '2026-11-16', 'file' => 'roland_morris.html'],
-        'aifi' => ['name' => 'Scheda AIFI', 'updated_on' => '2026-11-16'],
+        'aifi' => ['name' => 'Scheda AIFI', 'updated_on' => '2026-11-16', 'file' => 'aifi.html'],
         'tis' => ['name' => 'Trunk Impairment Scale (TIS)', 'updated_on' => '2026-11-12'],
         'barthel' => ['name' => 'Indice di Barthel', 'updated_on' => '2026-11-12'],
         'motricity_index' => ['name' => 'Motricity Index', 'updated_on' => '2026-11-12'],
-        'achilles' => ['name' => 'Achilles tendon score', 'updated_on' => '2026-11-12'],
+        'achilles' => ['name' => 'Achilles tendon score', 'updated_on' => '2026-11-12', 'file' => 'achilles.html'],
         'uefi' => ['name' => 'The Upper Extremity Functional Index', 'updated_on' => '2026-11-12'],
     ],
 
