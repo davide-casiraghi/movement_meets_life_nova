@@ -69,6 +69,8 @@ class PatientInfolist
                     ]),
 
                 PatientForm::darkSection('Anamnesi e privacy', 'Anamnesi, note cliniche e informativa privacy', Heroicon::ClipboardDocumentList)
+                    // Health data: never shown to accountants.
+                    ->visible(fn () => auth()->user()?->isPhysiotherapist() ?? false)
                     ->columns(2)
                     ->schema([
                         TextEntry::make('current_complaint')->label('Motivo della visita / anamnesi prossima')->placeholder('—'),

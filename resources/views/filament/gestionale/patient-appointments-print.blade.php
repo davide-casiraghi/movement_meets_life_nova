@@ -20,6 +20,7 @@
     </style>
 </head>
 <body onload="window.print()">
+    @if ($logo = \App\Support\Gestionale\Studio::logoDataUri())<img src="{{ $logo }}" alt="" style="max-width: 220px; max-height: 70px; margin-bottom: 1rem">@endif
     <h1>Appuntamenti di {{ $patient->full_name }}</h1>
     <p>Stampato il {{ now($timezone)->format('d/m/Y H:i') }}</p>
 

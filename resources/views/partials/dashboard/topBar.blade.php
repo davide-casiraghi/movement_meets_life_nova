@@ -31,8 +31,8 @@
             </form>
         </div>
         <div class="ml-4 flex items-center md:ml-6">
-            {{-- Physiotherapy practice management panel (Filament, /gestionale): only for physiotherapists --}}
-            @if(Auth::user()?->isPhysiotherapist())
+            {{-- Physiotherapy practice management panel (Filament, /gestionale): only for the people of the practice --}}
+            @if(Auth::user()?->canAccessPanel(\Filament\Facades\Filament::getPanel('gestionale')))
                 <a href="{{ \Filament\Facades\Filament::getPanel('gestionale')->getUrl() }}"
                    class="mr-4 inline-flex items-center gap-2 rounded-md bg-teal-600 px-3 py-2 text-sm font-medium text-white shadow-sm whitespace-nowrap hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500">
                     {{-- Heroicon name: clipboard-document-list --}}

@@ -6,6 +6,7 @@ use App\Filament\Pages\Contabilita;
 use App\Filament\Pages\Modulistica;
 use App\Filament\Pages\SchedeDiValutazione;
 use App\Filament\Resources\Patients\Pages\ListPatients;
+use App\Http\Controllers\Gestionale\CollaboratorInvitationController;
 use App\Http\Controllers\Gestionale\FormPdfController;
 use App\Http\Controllers\Gestionale\PatientAppointmentsPrintController;
 use App\Http\Controllers\Gestionale\PatientEvaluationPrintController;
@@ -58,6 +59,7 @@ class GestionalePanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.gestionale.theme'))
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.gestionale.note-editor-script'))
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.gestionale.body-chart-script'))
+            ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.gestionale.settings-hours-script'))
             ->renderHook(PanelsRenderHook::SIDEBAR_FOOTER, fn () => view('filament.gestionale.site-button'))
             ->renderHook(TablesRenderHook::TOOLBAR_SEARCH_AFTER, fn () => view('filament.gestionale.patients-status-filter'), scopes: ListPatients::class)
             ->renderHook(TablesRenderHook::TOOLBAR_SEARCH_AFTER, fn () => view('filament.gestionale.expenses-add-button'), scopes: Contabilita::class)
@@ -84,6 +86,16 @@ class GestionalePanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
             ])
+            // Link of the invitation email of a collaborator (no login yet).
+            ->routes(function (): void {
+                Route::get('/invito/{token}', [CollaboratorInvitationController::class, 'show'])
+                    ->where('token', '[A-Za-z0-9]{64}')
+                    ->name('invitation');
+                Route::post('/invito/{token}', [CollaboratorInvitationController::class, 'accept'])
+                    ->where('token', '[A-Za-z0-9]{64}')
+                    ->middleware('throttle:10,1')
+                    ->name('invitation.accept');
+            })
             ->authenticatedRoutes(function (): void {
                 Route::get('/modulistica/pdf/{form}', FormPdfController::class)
                     ->where('form', '(lib|tpl):[a-z0-9_]+')

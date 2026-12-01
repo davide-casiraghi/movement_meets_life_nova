@@ -46,6 +46,26 @@ class AvailabilityFinderTest extends TestCase
     }
 
     #[Test]
+    public function eachProfessionalUsesTheirOwnWorkingHours(): void
+    {
+        $other = User::factory()->create();
+        \App\Models\GestionaleMember::create([
+            'user_id' => $other->id, 'role' => 'collaborator', 'accepted_at' => now(),
+            'working_hours' => [1 => [['14:00', '15:30']], 2 => [], 3 => [], 4 => [], 5 => [], 6 => [], 7 => []],
+        ]);
+
+        $slots = (new AvailabilityFinder)
+            ->find(60, [$this->pro->id, $other->id], $this->monday(), 1, now: $this->monday('06:00'))
+            ->map(fn ($s) => $s['start']->format('H:i').' '.implode(',', $s['professional_ids']))
+            ->all();
+
+        $this->assertSame([
+            '09:00 '.$this->pro->id, '09:30 '.$this->pro->id, '10:00 '.$this->pro->id, '10:30 '.$this->pro->id, '11:00 '.$this->pro->id,
+            '14:00 '.$other->id, '14:30 '.$other->id,
+        ], $slots);
+    }
+
+    #[Test]
     public function anEmptyDayOffersEveryStepThatFitsInTheOpeningHours(): void
     {
         $this->assertSame(['09:00', '09:30', '10:00', '10:30', '11:00'], $this->slots(60));

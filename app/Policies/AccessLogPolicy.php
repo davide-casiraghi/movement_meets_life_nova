@@ -12,12 +12,12 @@ class AccessLogPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPhysiotherapist();
+        return $user->canManageStudio();
     }
 
     public function view(User $user, AccessLog $accessLog): bool
     {
-        return $user->isPhysiotherapist();
+        return $user->canManageStudio();
     }
 
     public function create(User $user): bool

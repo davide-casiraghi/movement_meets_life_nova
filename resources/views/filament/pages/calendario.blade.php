@@ -2,7 +2,7 @@
     @vite('resources/js/gestionale-calendar.js')
 
     @php
-        $professionals = \App\Models\User::role(\App\Models\User::PHYSIOTHERAPIST_ROLE)->orderBy('email')->pluck('email', 'id');
+        $professionals = collect(\App\Filament\Pages\Calendario::professionalOptions());
     @endphp
 
     <div

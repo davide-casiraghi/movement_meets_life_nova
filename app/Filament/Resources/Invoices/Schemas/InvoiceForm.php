@@ -15,6 +15,7 @@ use App\Filament\Resources\Patients\Schemas\PatientForm;
 use App\Filament\Support\FormHelpers;
 use App\Models\Appointment;
 use App\Models\Invoice;
+use App\Support\Gestionale\Studio;
 use App\Models\Patient;
 use App\Models\Service;
 use App\Services\Gestionale\InvoiceCalculator;
@@ -45,7 +46,7 @@ use Illuminate\Support\HtmlString;
 /**
  * "Nuovo documento contabile" and "Nuovo proforma": Generali, Prestazione (the
  * lines), Tassazione, Coordinate bancarie, Altro, and the sticky bar with the
- * totals at the bottom. Defaults come from config('gestionale.invoice').
+ * totals at the bottom. Defaults come from Impostazioni (App\Support\Gestionale\Studio).
  */
 class InvoiceForm
 {
@@ -73,7 +74,7 @@ class InvoiceForm
                 Select::make('type')
                     ->label('Tipo documento')
                     ->options(InvoiceType::class)
-                    ->default(config('gestionale.invoice.type'))
+                    ->default(Studio::invoice('type'))
                     ->selectablePlaceholder(false)
                     ->required(),
                 self::number(Invoice::KIND_INVOICE),
@@ -82,7 +83,7 @@ class InvoiceForm
                 Select::make('payment_method')
                     ->label('Metodo pagamento')
                     ->options(PaymentMethod::class)
-                    ->default(config('gestionale.invoice.payment_method'))
+                    ->default(Studio::invoice('payment_method'))
                     ->placeholder('Seleziona metodo pagamento')
                     ->required(),
                 Group::make([
@@ -130,7 +131,7 @@ class InvoiceForm
                         ->extraFieldWrapperAttributes(fn (Get $get) => ['class' => 'gest-paid-box '.($get('accepted') ? 'gest-paid-box-on' : 'gest-paid-box-off')]),
                 ])->extraAttributes(['class' => 'gest-paid-group']),
                 // The kind of invoice the proforma will become.
-                Hidden::make('type')->default(config('gestionale.invoice.type')),
+                Hidden::make('type')->default(Studio::invoice('type')),
             ]);
     }
 
@@ -238,7 +239,7 @@ class InvoiceForm
                         Select::make('vat_code')
                             ->label('IVA')
                             ->options(VatCode::class)
-                            ->default(config('gestionale.invoice.vat_code'))
+                            ->default(Studio::invoice('vat_code'))
                             ->required()
                             ->live()
                             ->columnSpan(3),
@@ -271,13 +272,13 @@ class InvoiceForm
                 Select::make('tax_regime')
                     ->label('Regime fiscale')
                     ->options(TaxRegime::class)
-                    ->default(config('gestionale.invoice.tax_regime'))
+                    ->default(Studio::invoice('tax_regime'))
                     ->placeholder('Seleziona il tuo regime')
                     ->required(),
                 Select::make('pension_fund')
                     ->label('Cassa previdenziale')
                     ->options(PensionFund::class)
-                    ->default(config('gestionale.invoice.pension_fund'))
+                    ->default(Studio::invoice('pension_fund'))
                     ->placeholder('Seleziona la tua cassa previdenziale')
                     ->live(),
 
@@ -285,7 +286,7 @@ class InvoiceForm
                     Grid::make(12)->schema([
                         TextInput::make('stamp_amount')
                             ->label('Marca da bollo (€)')
-                            ->default((string) config('gestionale.invoice.stamp_amount'))
+                            ->default((string) Studio::invoice('stamp_amount'))
                             ->regex(FormHelpers::PRICE_REGEX)
                             ->required(fn (Get $get) => (bool) $get('stamp_enabled'))
                             ->disabled(fn (Get $get) => ! $get('stamp_enabled'))
@@ -295,18 +296,20 @@ class InvoiceForm
                             ->columnSpan(9),
                         Toggle::make('stamp_enabled')
                             ->label('Applica')
+                            ->default((bool) Studio::invoice('stamp_enabled'))
                             ->live()
                             ->inline(false)
                             ->columnSpan(3),
                     ]),
                     Checkbox::make('stamp_charged_to_issuer')
                         ->label('A mio carico (non la addebito al paziente)')
+                        ->default((bool) Studio::invoice('stamp_charged_to_issuer'))
                         ->live(),
                 ]),
                 Grid::make(12)->schema([
                     TextInput::make('contribution_rate')
                         ->label('Rivalsa/Contributo Integrativo (%)')
-                        ->default((string) config('gestionale.invoice.contribution_rate'))
+                        ->default((string) Studio::invoice('contribution_rate'))
                         ->regex('/^\d{1,2}([.,]\d{1,2})?$/')
                         ->required(fn (Get $get) => (bool) $get('contribution_enabled'))
                         ->disabled(fn (Get $get) => ! $get('contribution_enabled'))
@@ -315,7 +318,7 @@ class InvoiceForm
                         ->columnSpan(9),
                     Toggle::make('contribution_enabled')
                         ->label('Applica')
-                        ->default(config('gestionale.invoice.contribution_enabled'))
+                        ->default(Studio::invoice('contribution_enabled'))
                         ->live()
                         ->inline(false)
                         ->columnSpan(3),
@@ -324,13 +327,15 @@ class InvoiceForm
                 Group::make([
                     Checkbox::make('stamp_virtual')
                         ->label('Marca da bollo assolta in maniera virtuale')
+                        ->default((bool) Studio::invoice('stamp_virtual'))
                         ->hintIcon(Heroicon::InformationCircle, tooltip: "Se paghi l'imposta di bollo in modo virtuale (autorizzazione dell'Agenzia delle Entrate) invece di applicare il contrassegno sulla fattura."),
                     Checkbox::make('contribution_included')
                         ->label('Includi la rivalsa/contributo nel prezzo della prestazione.')
-                        ->default(config('gestionale.invoice.contribution_included'))
+                        ->default(Studio::invoice('contribution_included'))
                         ->live(),
                     Checkbox::make('withholding_enabled')
                         ->label("Attiva ritenuta d'acconto")
+                        ->default((bool) Studio::invoice('withholding_enabled'))
                         ->live()
                         // Proposes the base: fees (+ INPS rivalsa) of the lines entered so far.
                         ->afterStateUpdated(fn (bool $state, Get $get, Set $set) => $state ? $set('withholding_base', self::suggestedWithholdingBase($get)) : null),
@@ -347,7 +352,7 @@ class InvoiceForm
                                 ->placeholder('Seleziona la causale'),
                             TextInput::make('withholding_rate')
                                 ->label('Aliquota (%)')
-                                ->default((string) config('gestionale.invoice.withholding_rate'))
+                                ->default((string) Studio::invoice('withholding_rate'))
                                 ->regex('/^\d{1,2}([.,]\d{1,2})?$/')
                                 ->required(fn (Get $get) => (bool) $get('withholding_enabled'))
                                 ->live(onBlur: true),
@@ -375,17 +380,17 @@ class InvoiceForm
             ->collapsed()
             ->columns(4)
             ->schema([
-                TextInput::make('bank_name')->label(FormHelpers::optional('Nome banca'))->default(config('gestionale.invoice.bank.name'))->maxLength(255),
-                TextInput::make('bank_holder')->label(FormHelpers::optional('Intestatario'))->default(config('gestionale.invoice.bank.holder'))->maxLength(255),
+                TextInput::make('bank_name')->label(FormHelpers::optional('Nome banca'))->default(Studio::invoice('bank.name'))->maxLength(255),
+                TextInput::make('bank_holder')->label(FormHelpers::optional('Intestatario'))->default(Studio::invoice('bank.holder'))->maxLength(255),
                 TextInput::make('iban')
                     ->label(FormHelpers::optional('IBAN'))
-                    ->default(config('gestionale.invoice.bank.iban'))
+                    ->default(Studio::invoice('bank.iban'))
                     ->regex('/^[A-Za-z]{2}\d{2}[A-Za-z0-9 ]{11,40}$/')
                     ->validationMessages(['regex' => 'IBAN non valido.'])
                     ->dehydrateStateUsing(fn (?string $state) => filled($state) ? strtoupper(str_replace(' ', '', $state)) : null),
                 TextInput::make('bic')
                     ->label(FormHelpers::optional('BIC/Swift'))
-                    ->default(config('gestionale.invoice.bank.bic'))
+                    ->default(Studio::invoice('bank.bic'))
                     ->regex('/^[A-Za-z0-9]{8}([A-Za-z0-9]{3})?$/')
                     ->dehydrateStateUsing(fn (?string $state) => filled($state) ? strtoupper($state) : null),
             ]);
@@ -409,7 +414,7 @@ class InvoiceForm
                     ->label(FormHelpers::optional('Dicitura Centrale'))
                     ->default($kind === Invoice::KIND_PROFORMA
                         ? config('gestionale.invoice.proforma_central_text')
-                        : (collect(config('gestionale.invoice.central_texts'))->firstWhere('default', true)['text'] ?? null))
+                        : Studio::defaultCentralText())
                     ->rows(3)
                     ->maxLength(1000)
                     ->live(debounce: 500)
@@ -427,15 +432,15 @@ class InvoiceForm
                             ->schema([
                                 Radio::make('template')
                                     ->hiddenLabel()
-                                    ->options(collect(config('gestionale.invoice.central_texts'))->mapWithKeys(fn (array $t, int $i) => [
+                                    ->options(collect(Studio::invoice('central_texts'))->mapWithKeys(fn (array $t, int $i) => [
                                         $i => new HtmlString(e($t['name']).(! empty($t['default']) ? ' <span class="gest-badge-default">predefinito</span>' : '')),
                                     ])->all())
-                                    ->descriptions(collect(config('gestionale.invoice.central_texts'))->mapWithKeys(fn (array $t, int $i) => [
+                                    ->descriptions(collect(Studio::invoice('central_texts'))->mapWithKeys(fn (array $t, int $i) => [
                                         $i => str($t['text'])->limit(80),
                                     ])->all())
                                     ->required(),
                             ])
-                            ->action(fn (array $data, Set $set) => $set('central_text', config("gestionale.invoice.central_texts.{$data['template']}.text"))),
+                            ->action(fn (array $data, Set $set) => $set('central_text', Studio::invoice('central_texts')[$data['template']]['text'] ?? null)),
                     ),
 
                 Textarea::make('notes')
@@ -468,7 +473,7 @@ class InvoiceForm
         }
 
         $set('unit_price', FormHelpers::formatPrice($service->price));
-        $set('vat_code', $service->vat_code?->value ?? config('gestionale.invoice.vat_code'));
+        $set('vat_code', $service->vat_code?->value ?? Studio::invoice('vat_code'));
 
         if (blank($get('quantity'))) {
             $set('quantity', '1');

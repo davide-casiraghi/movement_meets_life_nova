@@ -10,14 +10,15 @@ use App\Models\User;
  */
 class PatientPolicy
 {
+    /** Accountants see the registry and tax data (never the health data: see ViewPatient). */
     public function viewAny(User $user): bool
     {
-        return $user->isPhysiotherapist();
+        return $user->isPhysiotherapist() || $user->isAccountant();
     }
 
     public function view(User $user, Patient $record): bool
     {
-        return $user->isPhysiotherapist();
+        return $user->isPhysiotherapist() || $user->isAccountant();
     }
 
     public function create(User $user): bool

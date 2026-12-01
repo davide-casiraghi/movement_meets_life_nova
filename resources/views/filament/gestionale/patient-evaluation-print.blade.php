@@ -17,6 +17,7 @@
 </head>
 <body onload="window.print()">
     <header class="gest-print-head">
+        @if ($logo = \App\Support\Gestionale\Studio::logoDataUri())<img src="{{ $logo }}" alt="" style="max-width: 220px; max-height: 70px; margin-bottom: 0.75rem">@endif
         <h1>{{ $evaluation->title }}</h1>
         <div>{{ $evaluation->patient->full_name }}@if ($evaluation->patient->birth_date) · nato/a il {{ $evaluation->patient->birth_date->format('d/m/Y') }}@endif · {{ $evaluation->created_at->setTimezone($timezone)->format('d/m/Y') }}</div>
     </header>

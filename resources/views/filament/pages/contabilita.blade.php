@@ -1,7 +1,7 @@
 <x-filament-panels::page>
     @php($s = $this->getSummary())
 
-    <div class="gest-accounting" x-data="{ hidden: false }">
+    <div class="gest-accounting" x-data="{ hidden: @js(\App\Support\Gestionale\Studio::hideRevenueSummary()) }">
         <div class="gest-accounting-cards">
             <div class="gest-month-card">
                 <div class="gest-month-card-title">{{ $s['monthLabel'] }}</div>

@@ -131,7 +131,7 @@ class Contabilita extends Page implements HasTable
      */
     public function unpaidPatients(): array
     {
-        abort_unless(auth()->user()->can('viewAny', Appointment::class), 403);
+        abort_unless(auth()->user()->canAccessAccounting(), 403);
 
         $groups = Appointment::query()->toSettle()->where('paid', false)
             ->selectRaw('patient_id, count(*) as sessions, sum(price) as amount')
@@ -181,7 +181,7 @@ class Contabilita extends Page implements HasTable
         }
 
         $patient = Patient::withTrashed()->findOrFail($patientId);
-        abort_unless(auth()->user()->can('viewAny', Appointment::class), 403);
+        abort_unless(auth()->user()->canAccessAccounting(), 403);
 
         AccessLog::record('unpaid_sessions_viewed', $patient);
         $this->openPatients[] = $patientId;
@@ -199,7 +199,7 @@ class Contabilita extends Page implements HasTable
     public function setPaid(int $appointmentId, bool $paid): void
     {
         $appointment = Appointment::query()->toSettle()->findOrFail($appointmentId);
-        abort_unless(auth()->user()->can('update', $appointment), 403);
+        abort_unless(auth()->user()->can('update', $appointment) || auth()->user()->isAccountant(), 403);
 
         $appointment->update(['paid' => $paid]);
 

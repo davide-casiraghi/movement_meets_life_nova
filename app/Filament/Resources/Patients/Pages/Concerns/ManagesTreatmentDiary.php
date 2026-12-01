@@ -99,7 +99,7 @@ trait ManagesTreatmentDiary
     /** Other physiotherapists of the practice, for "Condividi" (sharing itself is not built yet). */
     public function otherCollaborators(): int
     {
-        return User::role(User::PHYSIOTHERAPIST_ROLE)->whereKeyNot(auth()->id())->count();
+        return User::healthProfessionals()->whereKeyNot(auth()->id())->count();
     }
 
     public static function initials(?User $user): string

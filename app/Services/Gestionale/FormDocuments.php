@@ -2,6 +2,7 @@
 
 namespace App\Services\Gestionale;
 
+use App\Support\Gestionale\Studio;
 use App\Models\AccessLog;
 use App\Models\FormTemplate;
 use App\Models\Patient;
@@ -57,7 +58,7 @@ class FormDocuments
      */
     public static function values(?Patient $patient = null, ?PatientRepresentative $representative = null, bool $blank = false): array
     {
-        $studio = config('gestionale.studio');
+        $studio = Studio::config();
 
         $values = [
             'fisioterapista.nome_completo' => (string) ($studio['practitioner'] ?: auth()->user()?->getFilamentName()),
@@ -183,7 +184,7 @@ class FormDocuments
     /** "via Giovenzana 6/a, Casatenovo (LC), 23880" */
     public static function studioAddress(): string
     {
-        $studio = config('gestionale.studio');
+        $studio = Studio::config();
         $city = trim($studio['city'].($studio['province'] ? " ({$studio['province']})" : ''));
 
         return implode(', ', array_filter([$studio['street'], $city, $studio['postal_code']]));

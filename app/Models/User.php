@@ -101,12 +101,13 @@ class User extends Authenticatable implements FilamentUser, HasName, HasAppAuthe
     public const PHYSIOTHERAPIST_ROLE = 'Fisioterapista';
 
     /**
-     * Only physiotherapists can enter the physiotherapy panel (/gestionale).
+     * Only the people of the practice enter the physiotherapy panel (/gestionale):
+     * the owner and the active collaborators (health professionals and accountants).
      * Being an Admin of the website is not enough.
      */
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->isPhysiotherapist();
+        return $this->isPhysiotherapist() || $this->isAccountant();
     }
 
     /**
@@ -115,6 +116,12 @@ class User extends Authenticatable implements FilamentUser, HasName, HasAppAuthe
      */
     public function getFilamentName(): string
     {
+        $memberName = $this->gestionaleMember?->fullName();
+
+        if ($memberName) {
+            return $memberName;
+        }
+
         $profileName = trim(($this->profile?->name ?? '').' '.($this->profile?->surname ?? ''));
 
         return $profileName ?: ($this->name ?: $this->email);
@@ -126,9 +133,63 @@ class User extends Authenticatable implements FilamentUser, HasName, HasAppAuthe
         return $this->hasOne(TsSetting::class);
     }
 
+    /** Profile, role and working hours in the practice (Impostazioni > Collaboratori). */
+    public function gestionaleMember(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(GestionaleMember::class);
+    }
+
+    /**
+     * Health professional of the practice: the owner ("Fisioterapista" role) or an
+     * active administrator / collaborator. They can see the health data.
+     */
     public function isPhysiotherapist(): bool
     {
-        return $this->hasRole(self::PHYSIOTHERAPIST_ROLE);
+        if ($this->hasRole(self::PHYSIOTHERAPIST_ROLE)) {
+            return true;
+        }
+
+        $member = $this->gestionaleMember;
+
+        return $member !== null && $member->hasAccess() && in_array($member->role, [GestionaleMember::ADMIN, GestionaleMember::COLLABORATOR], true);
+    }
+
+    /** Active accountant: Contabilità and the registry data of the patients, no health data. */
+    public function isAccountant(): bool
+    {
+        $member = $this->gestionaleMember;
+
+        return ! $this->hasRole(self::PHYSIOTHERAPIST_ROLE)
+            && $member !== null && $member->hasAccess() && $member->role === GestionaleMember::ACCOUNTANT;
+    }
+
+    /** Contabilità: health professionals and accountants. */
+    public function canAccessAccounting(): bool
+    {
+        return $this->isPhysiotherapist() || $this->isAccountant();
+    }
+
+    /** Owner or active administrator: Impostazioni, collaborators, Registro accessi. */
+    public function canManageStudio(): bool
+    {
+        if ($this->hasRole(self::PHYSIOTHERAPIST_ROLE)) {
+            return true;
+        }
+
+        $member = $this->gestionaleMember;
+
+        return $member !== null && $member->hasAccess() && $member->role === GestionaleMember::ADMIN;
+    }
+
+    /** The health professionals of the practice (for the calendar, the diary, ...). */
+    public function scopeHealthProfessionals(\Illuminate\Database\Eloquent\Builder $query): void
+    {
+        $query->where(fn ($q) => $q
+            ->whereHas('roles', fn ($r) => $r->where('name', self::PHYSIOTHERAPIST_ROLE))
+            ->orWhereHas('gestionaleMember', fn ($m) => $m
+                ->where('active', true)
+                ->whereNotNull('accepted_at')
+                ->whereIn('role', [GestionaleMember::ADMIN, GestionaleMember::COLLABORATOR])));
     }
 
     /**

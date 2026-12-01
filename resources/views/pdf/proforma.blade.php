@@ -41,6 +41,7 @@
                 </table>
             </td>
             <td style="width: 50%; text-align: right; padding-top: 15px">
+                @if ($logo)<img src="{{ $logo }}" alt="" style="max-width: 200px; max-height: 70px; margin-bottom: 8px"><br>@endif
                 @if (filled($studio['phone']))Cell: {{ $studio['phone'] }}<br>@endif
                 @if (filled($email))Email: {{ $email }}@endif
             </td>
@@ -54,6 +55,7 @@
                 <div class="name">{{ $practitioner }}</div>
                 <div style="margin-top: 22px">
                     @if (filled($studio['vat_number']))P.IVA: {{ $studio['vat_number'] }}<br>@endif
+                    @if (filled($studio['tax_code'] ?? null))C.F.: {{ $studio['tax_code'] }}<br>@endif
                     {{ $studio['street'] }}<br>
                     {{ trim($studio['postal_code'].' - '.$studio['city'].($studio['province'] ? " ({$studio['province']})" : '')) }}
                 </div>
@@ -129,7 +131,7 @@
 
     <div class="footer">
         @if ($tsOpposition)Il paziente si oppone alla trasmissione al Sistema TS ai sensi dell'art. 3 del DM 31-07-2015. @endif
-        Ai sensi del D.Lgs. 196/2003 Vi informiamo che i vostri dati saranno utilizzati esclusivamente per i fini connessi ai rapporti commerciali tra di noi in essere. Vi preghiamo di controllare i vostri dati anagrafici, la P. IVA e il Cod. Fiscale. Non ci riteniamo responsabili di eventuali errori.
+        @if (filled($footer)){!! nl2br(e($footer)) !!}@endif
     </div>
 </body>
 </html>

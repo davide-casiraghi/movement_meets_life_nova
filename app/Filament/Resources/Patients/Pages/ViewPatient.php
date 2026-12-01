@@ -56,9 +56,20 @@ class ViewPatient extends ViewRecord
     #[Url]
     public string $tab = 'generali';
 
+    /** Tabs an accountant can open: no evaluations, diary, attachments or appointments. */
+    public const ACCOUNTANT_TABS = ['generali', 'fatture', 'consensi'];
+
+    /** @return array<string, array{0: string, 1: string}> */
+    public function visibleTabs(): array
+    {
+        return auth()->user()?->isPhysiotherapist()
+            ? self::TABS
+            : array_intersect_key(self::TABS, array_flip(self::ACCOUNTANT_TABS));
+    }
+
     public function updatedTab(): void
     {
-        if (! array_key_exists($this->tab, self::TABS)) {
+        if (! array_key_exists($this->tab, $this->visibleTabs())) {
             $this->tab = 'generali';
         }
     }

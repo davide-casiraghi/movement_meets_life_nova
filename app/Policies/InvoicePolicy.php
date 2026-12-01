@@ -10,27 +10,27 @@ class InvoicePolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPhysiotherapist();
+        return $user->canAccessAccounting();
     }
 
     public function view(User $user, Invoice $invoice): bool
     {
-        return $user->isPhysiotherapist();
+        return $user->canAccessAccounting();
     }
 
     public function create(User $user): bool
     {
-        return $user->isPhysiotherapist();
+        return $user->canAccessAccounting();
     }
 
     public function update(User $user, Invoice $invoice): bool
     {
-        return $user->isPhysiotherapist();
+        return $user->canAccessAccounting();
     }
 
     /** Issued invoices are never deleted (a credit note cancels them); a proforma can be. */
     public function delete(User $user, Invoice $invoice): bool
     {
-        return $user->isPhysiotherapist() && $invoice->isProforma();
+        return $user->canAccessAccounting() && $invoice->isProforma();
     }
 }

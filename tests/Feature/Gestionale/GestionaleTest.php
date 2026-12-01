@@ -245,7 +245,7 @@ class GestionaleTest extends TestCase
         ], $labels);
 
         foreach ([
-            \App\Filament\Pages\PrenotazioniOnline::class, \App\Filament\Pages\Impostazioni::class,
+            \App\Filament\Pages\PrenotazioniOnline::class,
         ] as $page) {
             Livewire::test($page)->assertOk()->assertSee('Work in progress');
         }

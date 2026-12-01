@@ -37,6 +37,10 @@ class AccessLog extends Model
         'whatsapp_reminder' => 'Reminder WhatsApp',
         'appointments_printed' => 'Appuntamenti stampati',
         'evaluation_printed' => 'Valutazione stampata',
+        'collaborator_invited' => 'Collaboratore invitato',
+        'invitation_accepted' => 'Invito accettato',
+        'collaborator_deactivated' => 'Collaboratore disattivato',
+        'collaborator_reactivated' => 'Collaboratore riattivato',
     ];
 
     /** How long the audit trail is kept. */

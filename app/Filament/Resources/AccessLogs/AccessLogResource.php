@@ -47,7 +47,7 @@ class AccessLogResource extends Resource
                     ->formatStateUsing(fn (string $state) => AccessLog::EVENT_LABELS[$state] ?? $state)
                     ->color(fn (string $state) => match ($state) {
                         'login_failed', 'force_deleted' => 'danger',
-                        'deleted', 'updated', 'two_factor_reset', 'consent_revoked' => 'warning',
+                        'deleted', 'updated', 'two_factor_reset', 'consent_revoked', 'collaborator_deactivated' => 'warning',
                         'viewed', 'form_generated', 'proforma_sent', 'consent_granted', 'unpaid_sessions_viewed', 'whatsapp_reminder', 'appointments_printed', 'evaluation_printed' => 'info',
                         default => 'gray',
                     }),
@@ -61,6 +61,7 @@ class AccessLogResource extends Resource
                         (new \App\Models\TreatmentNote)->getMorphClass() => 'Trattamento #'.$record->subject_id,
                         (new \App\Models\PatientEvaluation)->getMorphClass() => 'Valutazione #'.$record->subject_id,
                         (new \App\Models\BodyChart)->getMorphClass() => 'Body chart #'.$record->subject_id,
+                        (new \App\Models\GestionaleMember)->getMorphClass() => 'Collaboratore #'.$record->subject_id,
                         default => $state,
                     })
                     ->placeholder('—'),
@@ -90,6 +91,7 @@ class AccessLogResource extends Resource
                     (new \App\Models\TreatmentNote)->getMorphClass() => 'Diario trattamenti',
                     (new \App\Models\PatientEvaluation)->getMorphClass() => 'Valutazioni',
                     (new \App\Models\BodyChart)->getMorphClass() => 'Body chart',
+                    (new \App\Models\GestionaleMember)->getMorphClass() => 'Collaboratori',
                 ]),
                 Filter::make('created_at')
                     ->schema([

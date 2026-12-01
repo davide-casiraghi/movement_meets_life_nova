@@ -2,6 +2,7 @@
 
 namespace App\Services\Gestionale;
 
+use App\Support\Gestionale\Studio;
 use App\Enums\PensionFund;
 use App\Enums\VatCode;
 use App\Models\Invoice;
@@ -18,7 +19,7 @@ class ProformaPdf
     public static function render(Invoice $proforma): string
     {
         $proforma->loadMissing('items', 'patient');
-        $studio = config('gestionale.studio');
+        $studio = Studio::config();
         $customer = $proforma->customer ?? [];
 
         $totals = [['Prestazione', $proforma->taxable_amount]];
@@ -51,6 +52,8 @@ class ProformaPdf
             'total' => self::money($proforma->total),
             'withholding' => (float) $proforma->withholding_amount > 0 ? self::money($proforma->withholding_amount) : null,
             'netDue' => self::money($proforma->net_due),
+            'logo' => Studio::logoDataUri(),
+            'footer' => Studio::footerOnProforma() ? Studio::footerText() : null,
             'tsOpposition' => $proforma->patient && ! $proforma->patient->ts_transmission,
         ])->setPaper('a4')->output();
     }

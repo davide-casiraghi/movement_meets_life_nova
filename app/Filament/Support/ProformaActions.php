@@ -2,6 +2,7 @@
 
 namespace App\Filament\Support;
 
+use App\Support\Gestionale\Studio;
 use App\Mail\ProformaMail;
 use App\Models\AccessLog;
 use App\Models\Invoice;
@@ -67,7 +68,7 @@ class ProformaActions
                 $record = self::resolve($record, $arguments);
                 abort_unless($record?->isProforma() && auth()->user()->can('view', $record), 404);
 
-                $practitioner = trim(config('gestionale.studio.title').' '.(config('gestionale.studio.practitioner') ?: auth()->user()->getFilamentName()));
+                $practitioner = trim(Studio::config()['title'].' '.(Studio::config()['practitioner'] ?: auth()->user()->getFilamentName()));
 
                 try {
                     Mail::to($data['email'])->send(new ProformaMail(

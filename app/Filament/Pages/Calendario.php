@@ -89,7 +89,7 @@ class Calendario extends Page
         $tz = config('gestionale.timezone');
 
         return Appointment::query()
-            ->with('patient:id,first_name,last_name')
+            ->with(['patient:id,first_name,last_name', 'professional.gestionaleMember'])
             ->overlapping(CarbonImmutable::parse($start)->utc(), CarbonImmutable::parse($end)->utc())
             ->when($professionalId, fn ($q) => $q->where(fn ($q) => $q->where('user_id', $professionalId)->orWhereNull('user_id')))
             ->when(! $showCancelled, fn ($q) => $q->where('status', '!=', AppointmentStatus::Cancelled->value))
@@ -100,8 +100,8 @@ class Calendario extends Page
                 'title' => $a->patient ? "{$a->patient->full_name} · {$a->title}" : $a->title,
                 'start' => $a->starts_at->copy()->setTimezone($tz)->toIso8601String(),
                 'end' => $a->ends_at->copy()->setTimezone($tz)->toIso8601String(),
-                'backgroundColor' => $a->color ?? ($a->type === AppointmentType::Holiday ? '#E0E0E0' : '#A8B8F8'),
-                'borderColor' => $a->color ?? ($a->type === AppointmentType::Holiday ? '#E0E0E0' : '#A8B8F8'),
+                'backgroundColor' => self::eventColor($a),
+                'borderColor' => self::eventColor($a),
                 'textColor' => '#111827',
                 'classNames' => ['gest-event-'.$a->status->value],
             ])
@@ -152,7 +152,7 @@ class Calendario extends Page
      */
     public function eventDetails(int $id): array
     {
-        $appointment = Appointment::with(['patient', 'professional'])->findOrFail($id);
+        $appointment = Appointment::with(['patient', 'professional.gestionaleMember'])->findOrFail($id);
         $this->authorize('view', $appointment);
         $appointment->logView();
 
@@ -164,7 +164,7 @@ class Calendario extends Page
         return [
             'id' => $appointment->id,
             'title' => $appointment->title,
-            'color' => $appointment->color ?? ($appointment->type === AppointmentType::Holiday ? '#E0E0E0' : '#A8B8F8'),
+            'color' => self::eventColor($appointment),
             'day' => $start->translatedFormat('j M Y'),
             'time' => $start->isSameDay($end)
                 ? $start->format('H:i').' - '.$end->format('H:i')
@@ -176,7 +176,7 @@ class Calendario extends Page
                 'url' => \App\Filament\Resources\Patients\PatientResource::getUrl('view', ['record' => $appointment->patient]),
             ] : null,
             'calendar' => config('gestionale.calendar_name'),
-            'professional' => $appointment->professional?->email,
+            'professional' => $appointment->professional?->getFilamentName(),
             'status' => $appointment->status->getLabel(),
             'has_notes' => filled($appointment->notes),
             'start' => $start->format('H:i'),
@@ -797,12 +797,24 @@ class Calendario extends Page
     }
 
     /** @return array<int, string> */
-    private function professionalOptions(): array
+    /** The health professionals of the practice: id => name (or email). */
+    public static function professionalOptions(): array
     {
-        return User::role(User::PHYSIOTHERAPIST_ROLE)
-            ->orderBy('email')
-            ->pluck('email', 'id')
+        return User::healthProfessionals()
+            ->with('gestionaleMember')
+            ->get()
+            ->mapWithKeys(fn (User $user) => [$user->id => $user->gestionaleMember?->fullName() ?: $user->email])
+            ->sort()
             ->all();
+    }
+
+    /** Own colour of the event, else the colour of its professional (Impostazioni > Collaboratori). */
+    public static function eventColor(Appointment $appointment): string
+    {
+        return $appointment->color
+            ?? ($appointment->type === AppointmentType::Holiday ? '#E0E0E0' : null)
+            ?? $appointment->professional?->gestionaleMember?->color
+            ?? '#A8B8F8';
     }
 
     // ------------------------------------------------------------------

@@ -3,14 +3,16 @@
 namespace App\Services\Gestionale;
 
 use App\Models\Appointment;
+use App\Models\GestionaleMember;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
  * Finds the free time slots of the practice ("Trova disponibilità").
  *
- * A slot is free for a professional when it falls inside the opening hours
- * (config gestionale.working_hours) and does not overlap any of their events
+ * A slot is free for a professional when it falls inside their working hours
+ * (Impostazioni > Collaboratori > Orario Lavorativo; config gestionale.working_hours
+ * if never set) and does not overlap any of their events
  * that block time. Events without a professional block everybody.
  *
  * Candidate start times are every `slot_step_minutes` from the start of each
@@ -56,6 +58,7 @@ class AvailabilityFinder
                 'end' => CarbonImmutable::parse($a->ends_at)->setTimezone($tz),
             ]);
 
+        $hours = collect($professionalIds)->mapWithKeys(fn (int $id) => [$id => GestionaleMember::workingHoursFor($id)])->all();
         $slots = [];
 
         for ($day = $firstDay; $day->lt($lastDay); $day = $day->addDay()) {
@@ -63,28 +66,33 @@ class AvailabilityFinder
                 continue;
             }
 
-            foreach (config('gestionale.working_hours.'.$day->isoWeekday(), []) as [$open, $close]) {
-                $blockStart = $day->setTimeFromTimeString($open);
-                $blockEnd = $day->setTimeFromTimeString($close);
+            foreach ($professionalIds as $id) {
+                foreach ($hours[$id][$day->isoWeekday()] ?? [] as [$open, $close]) {
+                    $blockStart = $day->setTimeFromTimeString($open);
+                    $blockEnd = $day->setTimeFromTimeString($close);
 
-                foreach ($this->candidateStarts($blockStart, $blockEnd, $step, $events) as $start) {
-                    $end = $start->addMinutes($durationMinutes);
+                    foreach ($this->candidateStarts($blockStart, $blockEnd, $step, $events) as $start) {
+                        $end = $start->addMinutes($durationMinutes);
 
-                    if ($start->lt($now) || $end->gt($blockEnd)) {
-                        continue;
-                    }
+                        if ($start->lt($now) || $end->gt($blockEnd)) {
+                            continue;
+                        }
 
-                    $free = array_values(array_filter(
-                        $professionalIds,
-                        fn (int $id) => ! $events->contains(fn ($e) => ($e['user_id'] === null || $e['user_id'] === $id)
-                            && $e['start']->lt($end) && $e['end']->gt($start)),
-                    ));
+                        $busy = $events->contains(fn ($e) => ($e['user_id'] === null || $e['user_id'] === $id)
+                            && $e['start']->lt($end) && $e['end']->gt($start));
 
-                    if ($free !== []) {
-                        $slots[$start->timestamp] = ['start' => $start, 'end' => $end, 'professional_ids' => $free];
+                        if (! $busy) {
+                            $slots[$start->timestamp] ??= ['start' => $start, 'end' => $end, 'professional_ids' => []];
+                            $slots[$start->timestamp]['professional_ids'][$id] = $id;
+                        }
                     }
                 }
             }
+        }
+
+        // Professionals in the order they were asked for.
+        foreach ($slots as $timestamp => $slot) {
+            $slots[$timestamp]['professional_ids'] = array_values(array_filter($professionalIds, fn (int $id) => isset($slot['professional_ids'][$id])));
         }
 
         ksort($slots);
