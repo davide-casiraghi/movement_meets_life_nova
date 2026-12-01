@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Pages\Contabilita;
 use App\Filament\Pages\Modulistica;
+use App\Filament\Pages\SchedeDiValutazione;
 use App\Filament\Resources\Patients\Pages\ListPatients;
 use App\Http\Controllers\Gestionale\FormPdfController;
 use App\Http\Controllers\Gestionale\ProformaPdfController;
@@ -55,7 +56,7 @@ class GestionalePanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::SIDEBAR_FOOTER, fn () => view('filament.gestionale.site-button'))
             ->renderHook(TablesRenderHook::TOOLBAR_SEARCH_AFTER, fn () => view('filament.gestionale.patients-status-filter'), scopes: ListPatients::class)
             ->renderHook(TablesRenderHook::TOOLBAR_SEARCH_AFTER, fn () => view('filament.gestionale.expenses-add-button'), scopes: Contabilita::class)
-            ->renderHook(TablesRenderHook::CONTENT_AFTER, fn () => view('filament.gestionale.table-footer'), scopes: [Modulistica::class, Contabilita::class])
+            ->renderHook(TablesRenderHook::CONTENT_AFTER, fn () => view('filament.gestionale.table-footer'), scopes: [Modulistica::class, Contabilita::class, SchedeDiValutazione::class])
             ->colors([
                 'primary' => Color::Indigo,
             ])

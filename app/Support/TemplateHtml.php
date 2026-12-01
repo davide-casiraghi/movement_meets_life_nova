@@ -6,9 +6,10 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 /**
- * Cleans the HTML of the Modulistica editor before it is stored: only text formatting,
- * lists, tables and links survive. No scripts, event handlers, iframes or images; the
- * inline styles are limited to the few properties the editor itself writes.
+ * Cleans the HTML of the template editor before it is stored: only text formatting,
+ * lists, tables, links and the fields of the evaluation sheets (SI/NO) survive. No
+ * scripts, event handlers, iframes or images; the inline styles and classes are
+ * limited to the few the editor itself writes.
  */
 class TemplateHtml
 {
@@ -35,6 +36,10 @@ class TemplateHtml
         }
 
         $config = $config
+            // Fields of the evaluation sheets: <div class="gest-yn" data-field="yesno" data-default="si|no">.
+            ->allowElement('div', ['style', 'class', 'data-field', 'data-default'])
+            ->allowElement('p', ['style', 'class'])
+            ->allowElement('span', ['style', 'class', 'data-value'])
             ->allowElement('a', ['href', 'style'])
             ->allowElement('td', ['style', 'colspan', 'rowspan'])
             ->allowElement('th', ['style', 'colspan', 'rowspan'])
@@ -43,7 +48,17 @@ class TemplateHtml
 
         $clean = (new HtmlSanitizer($config))->sanitize($html);
 
-        return preg_replace_callback('/\sstyle="([^"]*)"/i', fn (array $m) => self::style($m[1]), $clean);
+        $clean = preg_replace_callback('/\sstyle="([^"]*)"/i', fn (array $m) => self::style($m[1]), $clean);
+
+        return preg_replace_callback('/\sclass="([^"]*)"/i', fn (array $m) => self::classes($m[1]), $clean);
+    }
+
+    /** Only the classes of the editor's own fields (gest-yn…) are kept. */
+    private static function classes(string $classes): string
+    {
+        $kept = array_filter(preg_split('/\s+/', trim($classes)), fn (string $class) => preg_match('/^gest-yn(-[a-z]+)?$/', $class));
+
+        return $kept ? ' class="'.implode(' ', $kept).'"' : '';
     }
 
     /** Keeps only whitelisted CSS properties with harmless values (no url(), expressions, etc.). */

@@ -317,6 +317,22 @@
     .gest-underline-tab:hover { color: #374151; }
     .gest-underline-tab-active, .gest-underline-tab-active:hover { color: var(--gest-accent); border-bottom-color: var(--gest-accent); }
     .gest-tab-count { margin-left: 0.35rem; font-weight: 500; color: #9ca3af; }
+    .gest-default-badge { display: inline-flex; align-items: center; gap: 0.25rem; margin-left: 0.6rem; padding: 0.05rem 0.45rem; border-radius: 999px; background: #f0fdf4; color: #15803d; font-size: 0.68rem; font-weight: 600; vertical-align: middle; }
+    .gest-default-badge::before { content: ''; width: 0.35rem; height: 0.35rem; border-radius: 999px; background: #22c55e; }
+    .gest-sheet-preview { background: #fff; border: 1px solid #e5e7eb; border-radius: 0.4rem; padding: 2rem 2.25rem; font-size: 0.9rem; color: #1f2937; line-height: 1.6; max-height: 65vh; overflow: auto; }
+    .gest-sheet-preview h2 { font-size: 1.2rem; font-weight: 700; margin-bottom: 0.75rem; }
+    .gest-sheet-preview p + p { margin-top: 0.75rem; }
+
+    /* SI/NO field of the evaluation sheets (editor and preview) */
+    .gest-yn { margin: 0.75rem 0; padding: 0.6rem 0.8rem; border: 1px solid #e5e7eb; border-left: 3px solid var(--gest-accent); border-radius: 0.4rem; background: #fafafa; }
+    .gest-yn .gest-yn-question { margin: 0 0 0.5rem; font-weight: 600; }
+    .gest-yn-answers { display: flex; gap: 0.5rem; user-select: none; }
+    .gest-yn-answer { display: inline-flex; align-items: center; justify-content: center; min-width: 3.5rem; padding: 0.2rem 0.9rem; border: 1px solid #d1d5db; border-radius: 999px; background: #fff; color: #374151; font-size: 0.85rem; font-weight: 500; }
+    .gest-editor-doc .gest-yn-answer { cursor: pointer; }
+    .gest-editor-doc .gest-yn-answer:hover { border-color: var(--gest-accent); }
+    .gest-yn-answer.gest-yn-default { border-color: var(--gest-accent); background: var(--gest-accent); color: #fff; }
+    .gest-tb-question { left: 50%; transform: translateX(-50%); min-width: 24rem; }
+    .gest-tb-question input { min-width: 0; }
     .gest-underline-tab-active .gest-tab-count { color: #818cf8; }
     .gest-info-banner { display: flex; justify-content: space-between; align-items: center; gap: 1rem; background: #e0e7ff; color: #374151; border-radius: 0.5rem; padding: 0.6rem 1rem; font-size: 0.9rem; }
     .gest-info-banner-close { color: var(--gest-accent); font-weight: 700; white-space: nowrap; }

@@ -15,9 +15,12 @@
                 color: '#111827',
                 menu: null,
                 linkUrl: '',
+                question: '',
 
                 init() {
                     this.$refs.doc.innerHTML = initialHtml || '<p><br></p>';
+                    this.lockFields();
+                    this.$refs.doc.addEventListener('click', (event) => this.clickField(event));
                     document.execCommand('defaultParagraphSeparator', false, 'p');
                     document.addEventListener('selectionchange', () => {
                         const selection = window.getSelection();
@@ -92,6 +95,43 @@
                     }
                 },
 
+                /* Yes/no field: the question typed in the popover, with the two answers. */
+                openYesNo() {
+                    this.question = '';
+                    this.menu = 'yesno';
+                    this.$nextTick(() => this.$refs.questionInput.focus());
+                },
+
+                insertYesNo() {
+                    const question = this.question.trim();
+                    if (question === '') { return; }
+                    this.menu = null;
+                    const text = question.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    this.exec('insertHTML',
+                        '<div class="gest-yn" data-field="yesno" data-default="">'
+                        + '<p class="gest-yn-question">' + text + '</p>'
+                        + '<div class="gest-yn-answers"><span class="gest-yn-answer" data-value="si">Sì</span><span class="gest-yn-answer" data-value="no">No</span></div>'
+                        + '</div><p><br></p>');
+                    this.lockFields();
+                },
+
+                /* The answers are not typed over: they are clicked. */
+                lockFields() {
+                    this.$refs.doc.querySelectorAll('.gest-yn-answers').forEach((answers) => answers.setAttribute('contenteditable', 'false'));
+                },
+
+                /* Clicking an answer makes it the default; clicking it again clears it. */
+                clickField(event) {
+                    const answer = event.target.closest('.gest-yn-answer');
+                    if (! answer || ! this.$refs.doc.contains(answer)) { return; }
+                    const field = answer.closest('.gest-yn');
+                    const chosen = ! answer.classList.contains('gest-yn-default');
+                    field.querySelectorAll('.gest-yn-answer').forEach((other) => other.classList.remove('gest-yn-default'));
+                    if (chosen) { answer.classList.add('gest-yn-default'); }
+                    field.dataset.default = chosen ? answer.dataset.value : '';
+                    this.changed();
+                },
+
                 insertPlaceholder(key) {
                     this.menu = null;
                     this.exec('insertText', '{' + '{' + key + '}' + '}');
@@ -110,6 +150,7 @@
                 toggleSource() {
                     if (this.source) {
                         this.$refs.doc.innerHTML = this.$refs.sourceArea.value;
+                        this.lockFields();
                         this.source = false;
                         this.changed();
                     } else {
@@ -147,7 +188,7 @@
 
     <div class="gest-editor" x-data="gestEditor(@js($content))" x-on:gest-editor-save.window="save()" x-on:click.outside="menu = null">
         <div class="gest-editor-name">
-            <input type="text" x-ref="name" wire:model="name" placeholder="Nome del modulo" maxlength="255" aria-label="Nome del modulo" x-on:input="changed()">
+            <input type="text" x-ref="name" wire:model="name" placeholder="{{ $this->labels()['name'] }}" maxlength="255" aria-label="{{ $this->labels()['name'] }}" x-on:input="changed()">
             <button type="button" class="gest-editor-pencil" x-on:click="$refs.name.focus()" title="Modifica il nome">
                 <x-filament::icon icon="heroicon-s-pencil" class="gest-icon" />
             </button>
@@ -220,6 +261,18 @@
                     </div>
                 </div>
             </div>
+            @if ($this->evaluationTools())
+            <div class="gest-tb-group">
+                <div class="gest-tb-menu-wrap">
+                    <button type="button" class="gest-tb-btn gest-tb-text" title="Domanda con risposta Sì / No" x-on:click="openYesNo()">SI/NO</button>
+                    <div class="gest-tb-menu gest-tb-link gest-tb-question" x-show="menu === 'yesno'" x-cloak>
+                        <input type="text" x-ref="questionInput" x-model="question" maxlength="500" placeholder="Scrivi la domanda…" aria-label="Domanda" x-on:keydown.enter.prevent="insertYesNo()">
+                        <button type="button" class="gest-tb-apply" x-on:click="insertYesNo()" x-bind:disabled="question.trim() === ''">Inserisci</button>
+                    </div>
+                </div>
+            </div>
+            @endif
+            @if ($this->placeholders())
             <div class="gest-tb-group">
                 <div class="gest-tb-menu-wrap">
                     <button type="button" class="gest-tb-btn gest-tb-text" x-on:click="menu = menu === 'placeholder' ? null : 'placeholder'">
@@ -235,6 +288,7 @@
                     </div>
                 </div>
             </div>
+            @endif
             <div class="gest-tb-group">
                 <button type="button" class="gest-tb-btn gest-tb-text" title="Incolla dagli appunti" x-on:click="paste()">Incolla</button>
             </div>
@@ -245,7 +299,7 @@
 
         <div class="gest-editor-canvas" wire:ignore>
             <div class="gest-editor-page">
-                <div x-ref="doc" x-show="! source" class="gest-editor-doc" contenteditable="true" spellcheck="true" x-on:input="changed()" x-on:keyup="remember()" x-on:mouseup="remember()" aria-label="Contenuto del modulo"></div>
+                <div x-ref="doc" x-show="! source" class="gest-editor-doc" contenteditable="true" spellcheck="true" x-on:input="changed()" x-on:keyup="remember()" x-on:mouseup="remember()" aria-label="{{ $this->labels()['name'] }}: contenuto"></div>
                 <textarea x-ref="sourceArea" x-show="source" x-cloak class="gest-editor-source" spellcheck="false" x-on:input="changed()"></textarea>
             </div>
         </div>

@@ -84,6 +84,17 @@ return [
         ],
     ],
 
+    // "Libreria Standard" of the Schede di valutazione (content: lorem ipsum for now).
+    'evaluation_library' => [
+        'roland_morris' => ['name' => 'Roland and Morris Disability Questionnaire', 'updated_on' => '2026-11-16'],
+        'aifi' => ['name' => 'Scheda AIFI', 'updated_on' => '2026-11-16'],
+        'tis' => ['name' => 'Trunk Impairment Scale (TIS)', 'updated_on' => '2026-11-12'],
+        'barthel' => ['name' => 'Indice di Barthel', 'updated_on' => '2026-11-12'],
+        'motricity_index' => ['name' => 'Motricity Index', 'updated_on' => '2026-11-12'],
+        'achilles' => ['name' => 'Achilles tendon score', 'updated_on' => '2026-11-12'],
+        'uefi' => ['name' => 'The Upper Extremity Functional Index', 'updated_on' => '2026-11-12'],
+    ],
+
     // "Inserisci placeholder" of the editor: replaced with the real data when a form is generated.
     'form_placeholders' => [
         'Paziente' => [
