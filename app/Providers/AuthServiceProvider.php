@@ -11,6 +11,7 @@ use App\Models\FormTemplate;
 use App\Models\Invoice;
 use App\Models\Patient;
 use App\Models\SessionPackage;
+use App\Models\TreatmentNote;
 use App\Models\User;
 use App\Policies\AccessLogPolicy;
 use App\Policies\AppointmentPolicy;
@@ -20,6 +21,7 @@ use App\Policies\FormTemplatePolicy;
 use App\Policies\InvoicePolicy;
 use App\Policies\PatientPolicy;
 use App\Policies\SessionPackagePolicy;
+use App\Policies\TreatmentNotePolicy;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
 use Illuminate\Support\Facades\Gate;
 
@@ -39,6 +41,7 @@ class AuthServiceProvider extends ServiceProvider
         EvaluationTemplate::class => EvaluationTemplatePolicy::class,
         AccessLog::class => AccessLogPolicy::class,
         SessionPackage::class => SessionPackagePolicy::class,
+        TreatmentNote::class => TreatmentNotePolicy::class,
     ];
 
     /**

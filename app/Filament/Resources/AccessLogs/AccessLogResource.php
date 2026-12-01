@@ -58,6 +58,7 @@ class AccessLogResource extends Resource
                         // Entries left by the "Sedute" section, now removed.
                         'App\\Models\\TreatmentSession' => 'Seduta #'.$record->subject_id,
                         (new Appointment)->getMorphClass() => 'Appuntamento #'.$record->subject_id,
+                        (new \App\Models\TreatmentNote)->getMorphClass() => 'Trattamento #'.$record->subject_id,
                         default => $state,
                     })
                     ->placeholder('—'),
@@ -84,6 +85,7 @@ class AccessLogResource extends Resource
                 SelectFilter::make('subject_type')->label('Tipo di dato')->options([
                     (new Patient)->getMorphClass() => 'Paziente',
                     (new Appointment)->getMorphClass() => 'Appuntamento',
+                    (new \App\Models\TreatmentNote)->getMorphClass() => 'Diario trattamenti',
                 ]),
                 Filter::make('created_at')
                     ->schema([

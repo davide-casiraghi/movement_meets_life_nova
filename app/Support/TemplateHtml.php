@@ -18,7 +18,7 @@ class TemplateHtml
         'ul', 'ol', 'li', 'blockquote', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'a', 'hr',
     ];
 
-    private const STYLE_PROPERTIES = ['font-size', 'color', 'text-align', 'margin-left', 'padding-left', 'font-weight', 'font-style', 'text-decoration', 'width'];
+    private const STYLE_PROPERTIES = ['font-size', 'color', 'text-align', 'margin-left', 'padding-left', 'font-weight', 'font-style', 'text-decoration', 'width', 'background-color', 'line-height'];
 
     /** @param  bool  $images  images are kept only in the evaluation sheets (the Modulistica PDFs have none) */
     public static function sanitize(?string $html, bool $images = false): string

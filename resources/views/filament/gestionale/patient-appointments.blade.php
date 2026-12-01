@@ -15,18 +15,18 @@
             @php($hasAppointments = $this->upcomingAppointments()->isNotEmpty() || $this->pastAppointments()->isNotEmpty())
             <div class="gest-pa-tools" x-data="{ reminder: false }">
                 <a href="{{ \App\Filament\Pages\Calendario::getUrl() }}" class="gest-pa-tool" title="Vai al calendario">
-                    <x-filament::icon icon="heroicon-s-calendar-days" class="gest-icon" /> Calendario
+                    <x-filament::icon icon="heroicon-c-calendar-days" class="gest-icon" /> Calendario
                 </a>
                 <button type="button" class="gest-pa-tool" title="Invia recap appuntamenti via WhatsApp" x-on:click="reminder = true">
                     @include('filament.gestionale.whatsapp-icon') Reminder
                 </button>
                 @if ($hasAppointments)
                     <a href="{{ $this->printAppointmentsUrl() }}" target="_blank" rel="noopener" class="gest-pa-tool" title="Stampa appuntamenti">
-                        <x-filament::icon icon="heroicon-s-printer" class="gest-icon" /> Stampa
+                        <x-filament::icon icon="heroicon-c-printer" class="gest-icon" /> Stampa
                     </a>
                 @else
                     <span class="gest-pa-tool gest-pa-tool-off" title="Stampa appuntamenti" aria-disabled="true">
-                        <x-filament::icon icon="heroicon-s-printer" class="gest-icon" /> Stampa
+                        <x-filament::icon icon="heroicon-c-printer" class="gest-icon" /> Stampa
                     </span>
                 @endif
 

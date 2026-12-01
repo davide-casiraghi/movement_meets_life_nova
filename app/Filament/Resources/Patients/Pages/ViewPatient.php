@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Patients\Pages;
 
 use App\Filament\Concerns\LogsRecordView;
 use App\Filament\Resources\Patients\Pages\Concerns\ManagesAppointmentsTab;
+use App\Filament\Resources\Patients\Pages\Concerns\ManagesTreatmentDiary;
 use App\Filament\Pages\Modulistica;
 use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Filament\Resources\Patients\PatientResource;
@@ -36,6 +37,7 @@ class ViewPatient extends ViewRecord
 {
     use LogsRecordView;
     use ManagesAppointmentsTab;
+    use ManagesTreatmentDiary;
 
     protected static string $resource = PatientResource::class;
 
@@ -67,6 +69,7 @@ class ViewPatient extends ViewRecord
             View::make('filament.gestionale.patient-tabs'),
             ...match ($this->tab) {
                 'generali' => [$this->getInfolistContentComponent()],
+                'diario' => [View::make('filament.gestionale.patient-diary')],
                 'appuntamenti' => [View::make('filament.gestionale.patient-appointments')],
                 'fatture' => [View::make('filament.gestionale.patient-invoices')],
                 'consensi' => [View::make('filament.gestionale.patient-consents')],

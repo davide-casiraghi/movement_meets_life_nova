@@ -482,4 +482,61 @@ class PazientiTest extends TestCase
         $this->assertNull($appointment->fresh()->session_package_item_id);
         $this->assertTrue(AccessLog::where('event', 'created')->where('subject_type', $package->getMorphClass())->exists());
     }
+
+    #[Test]
+    public function theTreatmentDiaryIsWrittenChangedAndDeleted(): void
+    {
+        \Illuminate\Support\Carbon::setTestNow('2026-12-01 12:26:00');
+        $patient = Patient::factory()->create(['first_name' => 'Luca', 'last_name' => 'Bianchi']);
+
+        $page = Livewire::withQueryParams(['tab' => 'diario'])
+            ->test(ViewPatient::class, ['record' => $patient->getRouteKey()])
+            ->assertSee(['Diario trattamenti', 'Nessun trattamento', 'Aggiungi il primo trattamento del paziente.', 'Nuovo trattamento'])
+            ->call('newNote')
+            ->assertSet('editingNote', 'new')
+            ->assertSee(['Paragrafo', 'Salva', 'Annulla'])
+            ->call('saveNote', null, '2026-12-01', '<p>test <script>alert(1)</script><b onclick="x()">forte</b></p>')
+            ->assertHasNoErrors()
+            ->assertSet('editingNote', null)
+            ->assertNotified('Trattamento aggiunto')
+            ->call('saveNote', null, '2026-12-01', '<p>Lorem ipsum</p>')
+            ->assertSeeInOrder(['#2', '1 dic 2026', 'Creato da te', 'Lorem ipsum', '#1', 'test'])
+            ->assertSee('Modificato il 01/12/26, 13:26')
+            ->assertSeeHtml('<b>forte</b>')
+            ->assertDontSeeHtml('<script>alert');
+
+        [$second, $first] = [\App\Models\TreatmentNote::where('number', 2)->sole(), \App\Models\TreatmentNote::where('number', 1)->sole()];
+
+        // The text is encrypted in the database.
+        $this->assertStringNotContainsString('Lorem', \Illuminate\Support\Facades\DB::table('treatment_notes')->where('id', $second->id)->value('body'));
+
+        // An empty text or a wrong date is refused.
+        $page->call('saveNote', null, '2026-12-01', '<p> </p>')->assertHasErrors('noteBody')
+            ->call('saveNote', null, 'ieri', '<p>x</p>')->assertHasErrors('noteDate');
+        $this->assertSame(2, \App\Models\TreatmentNote::count());
+
+        $page->call('editNote', $first->id)
+            ->assertSet('editingNote', (string) $first->id)
+            ->assertSee('Modifica')
+            ->call('saveNote', $first->id, '2026-11-28', '<p>cambiato</p>')
+            ->assertNotified('Trattamento aggiornato')
+            ->assertSee(['28 nov 2026', 'cambiato']);
+        $this->assertSame('<p>cambiato</p>', $first->fresh()->body);
+
+        $page->assertSee(['Storico invii FSE', 'Nessun invio FSE per questo trattamento.', 'Condividi', 'Collaborazione clinica', 'Non ci sono altri collaboratori attivi nello studio con cui condividere.', 'Elimina', 'operazione irreversibile'])
+            ->call('deleteNote', $second->id)
+            ->assertNotified('Trattamento n° 2 eliminato');
+        $this->assertModelMissing($second);
+        $this->assertTrue(AccessLog::where('event', 'force_deleted')->where('subject_id', $second->id)->exists());
+
+        // Notes of another patient cannot be reached from this page.
+        $other = \App\Models\TreatmentNote::create(['patient_id' => Patient::factory()->create()->id, 'number' => 1, 'treated_on' => '2026-12-01', 'body' => '<p>altro</p>']);
+        try {
+            $page->call('deleteNote', $other->id);
+            $this->fail('A note of another patient was reachable.');
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+        }
+        $this->assertModelExists($other);
+        $this->assertStringNotContainsString('altro', $patient->fresh()->toJson());
+    }
 }
