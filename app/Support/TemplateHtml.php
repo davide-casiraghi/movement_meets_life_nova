@@ -7,7 +7,7 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 /**
  * Cleans the HTML of the template editor before it is stored: only text formatting,
- * lists, tables, links and the fields of the evaluation sheets (SI/NO, NPRS) survive. No
+ * lists, tables, links and the fields of the evaluation sheets (SI/NO, NPRS, scelta multipla) survive. No
  * scripts, event handlers, iframes or images; the inline styles and classes are
  * limited to the few the editor itself writes.
  */
@@ -36,7 +36,7 @@ class TemplateHtml
         }
 
         $config = $config
-            // Fields of the evaluation sheets: <div class="gest-yn|gest-nprs" data-field="yesno|nprs" data-default="…">.
+            // Fields of the evaluation sheets: <div class="gest-yn|gest-nprs|gest-mc" data-field="yesno|nprs|choice" data-default="…">.
             ->allowElement('div', ['style', 'class', 'data-field', 'data-default'])
             ->allowElement('p', ['style', 'class'])
             ->allowElement('span', ['style', 'class', 'data-value'])
@@ -53,10 +53,10 @@ class TemplateHtml
         return preg_replace_callback('/\sclass="([^"]*)"/i', fn (array $m) => self::classes($m[1]), $clean);
     }
 
-    /** Only the classes of the editor's own fields (gest-yn…, gest-nprs…) are kept. */
+    /** Only the classes of the editor's own fields (gest-yn…, gest-nprs…, gest-mc…) are kept. */
     private static function classes(string $classes): string
     {
-        $kept = array_filter(preg_split('/\s+/', trim($classes)), fn (string $class) => preg_match('/^gest-(yn|nprs)(-[a-z]+)?$/', $class));
+        $kept = array_filter(preg_split('/\s+/', trim($classes)), fn (string $class) => preg_match('/^gest-(yn|nprs|mc)(-[a-z]+)?$/', $class));
 
         return $kept ? ' class="'.implode(' ', $kept).'"' : '';
     }

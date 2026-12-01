@@ -126,18 +126,44 @@
                     this.lockFields();
                 },
 
+                /* Scelta multipla: a question with a ready-made scale of answers, each with its score. */
+                insertChoice(options) {
+                    this.menu = null;
+                    const buttons = options.map((label, score) =>
+                        '<span class="gest-mc-option" data-value="' + score + '">' + label + '<span class="gest-mc-score">' + score + '</span></span>').join('');
+                    this.exec('insertHTML',
+                        '<div class="gest-mc" data-field="choice" data-default="">'
+                        + '<p class="gest-mc-question">Inserisci la domanda</p>'
+                        + '<div class="gest-mc-options">' + buttons + '</div>'
+                        + '</div><p><br></p>');
+                    this.lockFields();
+                    // The placeholder question is selected: typing replaces it.
+                    const questions = this.$refs.doc.querySelectorAll('.gest-mc-question');
+                    const question = questions[questions.length - 1];
+                    if (question) {
+                        const range = document.createRange();
+                        range.selectNodeContents(question);
+                        const selection = window.getSelection();
+                        selection.removeAllRanges();
+                        selection.addRange(range);
+                    }
+                },
+
                 /* The answers are not typed over: they are clicked. */
                 lockFields() {
-                    this.$refs.doc.querySelectorAll('.gest-yn-answers, .gest-nprs-values').forEach((answers) => answers.setAttribute('contenteditable', 'false'));
+                    this.$refs.doc.querySelectorAll('.gest-yn-answers, .gest-nprs-values, .gest-mc-options').forEach((answers) => answers.setAttribute('contenteditable', 'false'));
                 },
 
                 /* Clicking an answer makes it the default; clicking it again clears it. */
                 clickField(event) {
-                    const answer = event.target.closest('.gest-yn-answer, .gest-nprs-value');
+                    const answer = event.target.closest('.gest-yn-answer, .gest-nprs-value, .gest-mc-option');
                     if (! answer || ! this.$refs.doc.contains(answer)) { return; }
-                    const [field, item, chosenClass] = answer.classList.contains('gest-nprs-value')
-                        ? [answer.closest('.gest-nprs'), '.gest-nprs-value', 'gest-nprs-default']
-                        : [answer.closest('.gest-yn'), '.gest-yn-answer', 'gest-yn-default'];
+                    const kind = ['gest-nprs-value', 'gest-mc-option'].find((name) => answer.classList.contains(name)) ?? 'gest-yn-answer';
+                    const [field, item, chosenClass] = {
+                        'gest-nprs-value': [answer.closest('.gest-nprs'), '.gest-nprs-value', 'gest-nprs-default'],
+                        'gest-mc-option': [answer.closest('.gest-mc'), '.gest-mc-option', 'gest-mc-default'],
+                        'gest-yn-answer': [answer.closest('.gest-yn'), '.gest-yn-answer', 'gest-yn-default'],
+                    }[kind];
                     const chosen = ! answer.classList.contains(chosenClass);
                     field.querySelectorAll(item).forEach((other) => other.classList.remove(chosenClass));
                     if (chosen) { answer.classList.add(chosenClass); }
@@ -284,6 +310,21 @@
                     </div>
                 </div>
                 <button type="button" class="gest-tb-btn gest-tb-text" title="Scala del dolore NPRS (0-10)" x-on:click="insertNprs()">NPRS</button>
+            </div>
+            <div class="gest-tb-group">
+                <div class="gest-tb-menu-wrap">
+                    <button type="button" class="gest-tb-btn gest-tb-text" x-bind:class="menu === 'choice' && 'gest-tb-on'" x-on:click="menu = menu === 'choice' ? null : 'choice'">
+                        Scelta Multipla <x-filament::icon icon="heroicon-m-chevron-down" class="gest-icon-xs" />
+                    </button>
+                    <div class="gest-tb-menu gest-tb-choices" x-show="menu === 'choice'" x-cloak>
+                        <button type="button" x-on:click="insertChoice(['Mai', 'Raramente', 'Qualche volta', 'Spesso', 'Sempre'])">0-4 (Mai → Sempre)</button>
+                        <button type="button" disabled title="In arrivo">0-5 (Mai → Quasi sempre → Sempre)</button>
+                        <button type="button" disabled title="In arrivo">Frequenza (0-4)</button>
+                        <button type="button" disabled title="In arrivo">Intensità (0-4)</button>
+                        <hr>
+                        <button type="button" disabled title="In arrivo">Personalizzata…</button>
+                    </div>
+                </div>
             </div>
             @endif
             @if ($this->placeholders())

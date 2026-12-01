@@ -87,18 +87,21 @@ class SchedeDiValutazioneTest extends TestCase
     public function theSheetEditorHasYesNoQuestionsWithTheirDefaultAnswer(): void
     {
         Livewire::test(EvaluationTemplateEditor::class)
-            ->assertSee(['Scrivi la domanda…', 'Inserisci'])->assertSeeHtml(['>SI/NO</button>', '>NPRS</button>']);
+            ->assertSee(['Scrivi la domanda…', 'Inserisci'])->assertSeeHtml(['>SI/NO</button>', '>NPRS</button>'])->assertSee(['Scelta Multipla', '0-4 (Mai → Sempre)', 'Personalizzata…']);
 
         // The Modulistica editor has no evaluation fields.
         Livewire::test(\App\Filament\Resources\FormTemplates\Pages\FormTemplateEditor::class)
-            ->assertDontSeeHtml(['>SI/NO</button>', '>NPRS</button>']);
+            ->assertDontSeeHtml(['>SI/NO</button>', '>NPRS</button>'])->assertDontSee('0-4 (Mai → Sempre)');
 
         $field = '<div class="gest-yn fi-btn" data-field="yesno" data-default="no" onclick="alert(1)">'
             .'<p class="gest-yn-question">Il dolore peggiora di notte?</p>'
             .'<div class="gest-yn-answers" contenteditable="false"><span class="gest-yn-answer" data-value="si">Sì</span>'
             .'<span class="gest-yn-answer gest-yn-default" data-value="no">No</span></div></div>'
             .'<div class="gest-nprs" data-field="nprs" data-default="7"><p class="gest-nprs-label">Scala NPRS (Numeric Pain Rating Scale):</p>'
-            .'<div class="gest-nprs-values"><span class="gest-nprs-value" data-value="6">6</span><span class="gest-nprs-value gest-nprs-default" data-value="7">7</span></div></div>';
+            .'<div class="gest-nprs-values"><span class="gest-nprs-value" data-value="6">6</span><span class="gest-nprs-value gest-nprs-default" data-value="7">7</span></div></div>'
+            .'<div class="gest-mc" data-field="choice" data-default="2"><p class="gest-mc-question">Quanto spesso ha dolore?</p>'
+            .'<div class="gest-mc-options"><span class="gest-mc-option" data-value="1">Raramente<span class="gest-mc-score">1</span></span>'
+            .'<span class="gest-mc-option gest-mc-default" data-value="2">Qualche volta<span class="gest-mc-score">2</span></span></div></div>';
 
         Livewire::test(EvaluationTemplateEditor::class)
             ->set('name', 'Dolore notturno')
@@ -111,6 +114,8 @@ class SchedeDiValutazioneTest extends TestCase
         $this->assertStringContainsString('Il dolore peggiora di notte?', $content);
         $this->assertStringContainsString('<div class="gest-nprs" data-field="nprs" data-default="7">', $content);
         $this->assertStringContainsString('<span class="gest-nprs-value gest-nprs-default" data-value="7">7</span>', $content);
+        $this->assertStringContainsString('<div class="gest-mc" data-field="choice" data-default="2">', $content);
+        $this->assertStringContainsString('<span class="gest-mc-option gest-mc-default" data-value="2">Qualche volta<span class="gest-mc-score">2</span></span>', $content);
         $this->assertStringNotContainsString('fi-btn', $content);
         $this->assertStringNotContainsString('onclick', $content);
     }
