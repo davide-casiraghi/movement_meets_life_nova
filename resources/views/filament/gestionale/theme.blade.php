@@ -738,6 +738,8 @@
 
     /* Template editor */
     .gest-editor-topbar { display: flex; justify-content: space-between; align-items: center; }
+    .gest-editor-save { display: flex; align-items: center; }
+    .gest-editor-saved { margin-right: 1rem; padding-right: 1rem; border-right: 1px solid #e5e7eb; font-size: 0.85rem; color: #6b7280; white-space: nowrap; }
     .gest-editor-back { display: inline-flex; align-items: center; gap: 0.5rem; color: #4b5563; font-size: 1rem; }
     .gest-editor-back:hover { color: #111827; }
     .gest-editor { display: flex; flex-direction: column; margin-inline: calc(var(--spacing) * -8); margin-top: calc(var(--spacing) * -6); }

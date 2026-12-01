@@ -3,13 +3,14 @@
 namespace App\Filament\Resources\FormTemplates\Pages;
 
 use App\Filament\Pages\Modulistica;
-use App\Http\Controllers\Gestionale\TemplateImageController;
 use App\Filament\Resources\FormTemplates\FormTemplateResource;
+use App\Http\Controllers\Gestionale\TemplateImageController;
 use App\Models\FormTemplate;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Page;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
@@ -31,6 +32,9 @@ class FormTemplateEditor extends Page
 
     public string $content = '';
 
+    /** When the template was last saved (ISO 8601), shown next to "Salva". */
+    public ?string $savedAt = null;
+
     /** The image chosen in "Inserisci immagine" > "Carica" (evaluation sheets only). */
     public $imageUpload = null;
 
@@ -47,6 +51,7 @@ class FormTemplateEditor extends Page
             'missing' => 'Dai un nome al modulo',
             'back' => 'Torna alla modulistica',
             'length' => 'Il nome può avere al massimo 255 caratteri.',
+            'saved_at' => 'Salvato',
         ];
     }
 
@@ -75,6 +80,7 @@ class FormTemplateEditor extends Page
         $this->recordId = $template->id;
         $this->name = $template->name;
         $this->content = (string) $template->content;
+        $this->savedAt = $template->updated_at?->toIso8601String();
     }
 
     public function getTitle(): string
@@ -84,7 +90,24 @@ class FormTemplateEditor extends Page
 
     public function getHeader(): ?View
     {
-        return view('filament.gestionale.form-editor-header', ['backUrl' => $this->backUrl(), 'backLabel' => $this->labels()['back']]);
+        return view('filament.gestionale.form-editor-header', [
+            'backUrl' => $this->backUrl(),
+            'backLabel' => $this->labels()['back'],
+            'savedLabel' => $this->savedLabel(),
+        ]);
+    }
+
+    /** "Salvata alle 14:11" (today) or "Salvata il 28/11/2026 alle 14:11". */
+    public function savedLabel(): ?string
+    {
+        if (! $this->savedAt) {
+            return null;
+        }
+
+        $at = Carbon::parse($this->savedAt)->setTimezone(config('gestionale.timezone'));
+        $day = $at->isSameDay(now(config('gestionale.timezone'))) ? '' : ' il '.$at->format('d/m/Y');
+
+        return $this->labels()['saved_at'].$day.' alle '.$at->format('H:i');
     }
 
     public function getBreadcrumbs(): array
@@ -117,6 +140,7 @@ class FormTemplateEditor extends Page
 
         $template->fill(['name' => $this->name, 'content' => $html])->save();
         $this->content = (string) $template->content;
+        $this->savedAt = $template->updated_at?->toIso8601String();
 
         Notification::make()->title($labels['saved'])->success()->send();
 

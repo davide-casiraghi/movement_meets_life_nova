@@ -75,6 +75,17 @@ class SchedeDiValutazioneTest extends TestCase
 
         // "Linea orizzontale" only in the evaluation sheets; the <hr> survives saving.
         Livewire::test(EvaluationTemplateEditor::class)->assertSeeHtml('title="Linea orizzontale"');
+
+        // The time of the last save is shown next to "Salva".
+        \Illuminate\Support\Carbon::setTestNow('2026-12-01 13:11:00');
+        $sheet = EvaluationTemplate::create(['name' => 'Scheda prova', 'content' => '<p>x</p>']);
+        Livewire::test(EvaluationTemplateEditor::class, ['record' => $sheet->id])->assertSee('Salvata alle 14:11');
+        \Illuminate\Support\Carbon::setTestNow('2026-12-03 09:00:00');
+        Livewire::test(EvaluationTemplateEditor::class, ['record' => $sheet->id])
+            ->assertSee('Salvata il 01/12/2026 alle 14:11')
+            ->call('save', '<p>y</p>')
+            ->assertSee('Salvata alle 10:00');
+        \Illuminate\Support\Carbon::setTestNow();
         Livewire::test(EvaluationTemplateEditor::class)->assertSeeHtml(['title="Grassetto"', 'title="Corsivo"', 'title="Sottolineato"', 'formats.underline']);
         Livewire::test(\App\Filament\Resources\FormTemplates\Pages\FormTemplateEditor::class)->assertDontSeeHtml('title="Linea orizzontale"');
         $this->assertSame('<p>a</p><hr /><p>b</p>', \App\Support\TemplateHtml::sanitize('<p>a</p><hr><p>b</p>', true));

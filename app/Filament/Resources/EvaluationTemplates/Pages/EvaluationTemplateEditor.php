@@ -23,6 +23,7 @@ class EvaluationTemplateEditor extends FormTemplateEditor
             'missing' => 'Dai un nome alla scheda',
             'back' => 'Torna alle schede di valutazione',
             'length' => 'Il nome deve avere tra 2 e 150 caratteri',
+            'saved_at' => 'Salvata',
         ];
     }
 
