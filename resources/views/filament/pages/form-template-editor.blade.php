@@ -20,6 +20,8 @@
                 image: null,
                 painter: null,
                 selectedImage: null,
+                // Bold / italic / underline where the caret is: the buttons show them as pressed.
+                formats: { bold: false, italic: false, underline: false },
 
                 init() {
                     this.$refs.doc.innerHTML = initialHtml || '<p><br></p>';
@@ -55,6 +57,11 @@
                     document.execCommand('styleWithCSS', false, true);
                     document.execCommand(command, false, value);
                     this.changed();
+                    this.syncFormats();
+                },
+
+                syncFormats() {
+                    for (const command of Object.keys(this.formats)) { this.formats[command] = document.queryCommandState(command); }
                 },
 
                 setBlock() { this.exec('formatBlock', '<' + this.block + '>'); },
@@ -470,6 +477,7 @@
                     const block = element?.closest('p, h1, h2, h3, h4');
                     if (block) { this.block = block.tagName.toLowerCase(); }
                     if (element) { this.size = Math.round(parseFloat(getComputedStyle(element).fontSize)) + 'px'; }
+                    this.syncFormats();
                 },
 
                 /* Remembers where the caret is now (selectionchange fires late after programmatic edits). */
@@ -521,8 +529,9 @@
                 </select>
             </div>
             <div class="gest-tb-group">
-                <button type="button" class="gest-tb-btn gest-tb-strong" title="Grassetto" x-on:click="exec('bold')">B</button>
-                <button type="button" class="gest-tb-btn gest-tb-em" title="Corsivo" x-on:click="exec('italic')">I</button>
+                <button type="button" class="gest-tb-btn gest-tb-strong" title="Grassetto" x-bind:class="formats.bold && 'gest-tb-pressed'" x-bind:aria-pressed="formats.bold" x-on:click="exec('bold')">B</button>
+                <button type="button" class="gest-tb-btn gest-tb-em" title="Corsivo" x-bind:class="formats.italic && 'gest-tb-pressed'" x-bind:aria-pressed="formats.italic" x-on:click="exec('italic')">I</button>
+                <button type="button" class="gest-tb-btn gest-tb-u" title="Sottolineato" x-bind:class="formats.underline && 'gest-tb-pressed'" x-bind:aria-pressed="formats.underline" x-on:click="exec('underline')">U</button>
                 <label class="gest-tb-btn gest-tb-color" title="Colore del testo">
                     <span class="gest-tb-color-a" x-bind:style="'border-color:' + color">A</span>
                     <x-filament::icon icon="heroicon-m-chevron-down" class="gest-icon-xs" />

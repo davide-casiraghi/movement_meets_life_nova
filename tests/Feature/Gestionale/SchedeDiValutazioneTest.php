@@ -75,6 +75,7 @@ class SchedeDiValutazioneTest extends TestCase
 
         // "Linea orizzontale" only in the evaluation sheets; the <hr> survives saving.
         Livewire::test(EvaluationTemplateEditor::class)->assertSeeHtml('title="Linea orizzontale"');
+        Livewire::test(EvaluationTemplateEditor::class)->assertSeeHtml(['title="Grassetto"', 'title="Corsivo"', 'title="Sottolineato"', 'formats.underline']);
         Livewire::test(\App\Filament\Resources\FormTemplates\Pages\FormTemplateEditor::class)->assertDontSeeHtml('title="Linea orizzontale"');
         $this->assertSame('<p>a</p><hr /><p>b</p>', \App\Support\TemplateHtml::sanitize('<p>a</p><hr><p>b</p>', true));
 

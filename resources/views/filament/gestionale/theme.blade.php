@@ -757,6 +757,8 @@
     .gest-icon-xs { width: 0.9rem; height: 0.9rem; color: #6b7280; }
     .gest-tb-strong { font-weight: 800; font-size: 1.05rem; }
     .gest-tb-em { font-style: italic; font-family: Georgia, serif; font-size: 1.05rem; }
+    .gest-tb-u { font-weight: 600; font-size: 0.95rem; text-decoration: underline; text-underline-offset: 2px; }
+    .gest-tb-btn.gest-tb-pressed, .gest-tb-btn.gest-tb-pressed:hover { background: #e5e7eb; box-shadow: inset 0 0 0 1px #d1d5db; color: #111827; }
     .gest-tb-text { padding: 0 0.3rem; white-space: nowrap; }
     .gest-tb-color { position: relative; }
     .gest-tb-color-a { font-weight: 700; border-bottom: 3px solid; line-height: 1.1; }
