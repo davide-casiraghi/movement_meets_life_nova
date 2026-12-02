@@ -88,7 +88,9 @@
                         <div class="flex-1" wire:key="slots-{{ $date }}">
                             <div class="mb-5 text-[15px] text-[#1a1a1a]">{{ $dayLabel }}</div>
                             {{-- The chosen time shrinks to the left (its right edge slides) while "Avanti" grows in its place. --}}
-                            <div class="max-h-[420px] space-y-2.5 overflow-y-auto pr-1" x-data="{ selected: @js($time) }">
+                            {{-- "selected" is read from $wire once: an x-data written with the server value changed at
+                                 every response, and the update reset it, losing the next click. --}}
+                            <div class="max-h-[420px] space-y-2.5 overflow-y-auto pr-1" x-data="{ selected: $wire.time }">
                                 @foreach ($daySlots as $slot)
                                     <div class="flex h-[52px]" wire:key="slot-{{ $slot }}">
                                         <button type="button"
