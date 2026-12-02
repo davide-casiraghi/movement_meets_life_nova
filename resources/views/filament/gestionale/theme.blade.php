@@ -243,6 +243,21 @@
 
     /* ---------- Modulistica ---------- */
     .gest-forms { display: flex; flex-direction: column; gap: 1rem; }
+    /* Prenotazioni online: search and filter as separate boxes above the list, like the mockup. */
+    .gest-bookings { display: flex; flex-direction: column; gap: 0.75rem; }
+    .gest-bookings .fi-ta-ctn { background: transparent; box-shadow: none; --tw-ring-shadow: 0 0 #0000; border: 0; }
+    .gest-bookings .fi-ta-header-ctn, .gest-bookings .fi-ta-header-toolbar { padding: 0; border: 0; background: transparent; }
+    .gest-bookings .fi-ta-header-toolbar { display: block; }
+    .gest-bookings .fi-ta-header-toolbar > .fi-ta-actions { display: none; }
+    .gest-bookings .fi-ta-header-toolbar > :last-child { display: flex; align-items: stretch; gap: 0.6rem; width: 100%; margin: 0 0 0.75rem; padding: 0; }
+    .gest-bookings .fi-ta-search-field, .gest-bookings .fi-ta-filters-dropdown { margin: 0; padding: 0; }
+    .gest-bookings .fi-ta-filters-dropdown { flex: 0 0 2.75rem; }
+    .gest-bookings .fi-ta-filters-dropdown .fi-icon-btn-badge-ctn { display: none; }
+    .gest-bookings .fi-ta-search-field { flex: 1; max-width: none; }
+    .gest-bookings .fi-ta-search-field .fi-input-wrp { background: #fff; height: 100%; }
+    .gest-bookings .fi-ta-filters-dropdown .fi-dropdown-trigger > .fi-icon-btn { width: 2.75rem; height: 2.75rem; background: #fff; border: 1px solid #e5e7eb; border-radius: 0.5rem; color: #111827; }
+    .gest-bookings .fi-ta-content-ctn, .gest-bookings .fi-ta-empty-state { background: #fff; border: 1px solid #e5e7eb; border-radius: 0.75rem; overflow: hidden; }
+    .gest-bookings .fi-ta-main:has(.fi-ta-empty-state) .fi-ta-content-ctn { display: none; }
 
     /* Patient page tabs */
     /* Patient page header: "Paziente", status, labels, name, birth date; actions on the right */

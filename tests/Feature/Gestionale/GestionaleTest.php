@@ -227,7 +227,7 @@ class GestionaleTest extends TestCase
     }
 
     #[Test]
-    public function navigationFollowsTheRequestedOrderAndWorkInProgressPagesRender(): void
+    public function navigationFollowsTheRequestedOrder(): void
     {
         $this->actingAs($this->physiotherapist());
         $panel = Filament::getPanel('gestionale');
@@ -244,11 +244,6 @@ class GestionaleTest extends TestCase
             'Registro accessi',
         ], $labels);
 
-        foreach ([
-            \App\Filament\Pages\PrenotazioniOnline::class,
-        ] as $page) {
-            Livewire::test($page)->assertOk()->assertSee('Work in progress');
-        }
     }
 
     #[Test]

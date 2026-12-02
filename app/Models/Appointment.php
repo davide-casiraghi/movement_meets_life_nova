@@ -30,6 +30,7 @@ class Appointment extends Model implements ContainsHealthData
         'service_id',
         'session_package_item_id',
         'user_id',
+        'source',
         'title',
         'price',
         'paid',

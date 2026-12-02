@@ -141,6 +141,7 @@ class OnlineBooking
                 'patient_id' => $patient->id,
                 'service_id' => $service?->id,
                 'user_id' => $professional?->id,
+                'source' => self::SOURCE,
                 'title' => $service?->name ?? (string) self::config('title'),
                 'price' => $service?->price,
                 'starts_at' => $start->utc(),
