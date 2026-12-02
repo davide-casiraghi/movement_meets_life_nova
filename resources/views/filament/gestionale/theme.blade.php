@@ -256,6 +256,8 @@
         /* Filter and column buttons next to the search. */
         & .fi-ta-header-toolbar > :last-child > .fi-dropdown { margin: 0; padding: 0; flex: 0 0 2.75rem; }
         & .fi-ta-search-field { margin: 0; padding: 0; }
+        /* "Filtri attivi": same space below as above. */
+        & .fi-ta-filter-indicators { margin-bottom: 0.75rem; border-radius: 0.5rem; }
         & .fi-ta-search-field { flex: 1; max-width: none; }
         & .fi-ta-search-field .fi-input-wrp { background: #fff; min-height: 2.75rem; align-items: center; }
         & .fi-ta-filters-dropdown .fi-icon-btn-badge-ctn { display: none; }
