@@ -68,13 +68,13 @@
                                             'bg-primary-50 font-semibold text-primary-700 hover:bg-primary-100' => $date !== $cell['date'],
                                         ])>
                                             {{ $cell['day'] }}
-                                            @if ($cell['today'])<span class="absolute bottom-1 h-1 w-1 rounded-full {{ $date === $cell['date'] ? 'bg-white' : 'bg-primary-700' }}"></span>@endif
+                                            @if ($cell['today'])<span class="absolute bottom-1 h-1 w-1 rounded-full bg-current"></span>@endif
                                         </button>
                                     </div>
                                 @else
                                     <div class="relative flex h-11 items-center justify-center text-[14px] text-[#1a1a1a]">
                                         {{ $cell['day'] }}
-                                        @if ($cell['today'])<span class="absolute bottom-1 h-1 w-1 rounded-full bg-gray-400"></span>@endif
+                                        @if ($cell['today'])<span class="absolute bottom-1 h-1 w-1 rounded-full bg-primary-700"></span>@endif
                                     </div>
                                 @endif
                             @endforeach
