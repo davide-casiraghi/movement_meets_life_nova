@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Enums\AppointmentStatus;
+use App\Filament\Resources\Patients\PatientResource;
 use App\Models\Appointment;
 use App\Services\Gestionale\OnlineBooking;
 use BackedEnum;
@@ -67,11 +68,17 @@ class PrenotazioniOnline extends Page implements HasTable
                 TextColumn::make('starts_at')
                     ->label('Appuntamento')
                     ->formatStateUsing(fn (CarbonInterface $state) => $state->copy()->setTimezone($tz)->locale('it')->translatedFormat('D j M Y, H:i'))
+                    ->url(fn (Appointment $record) => Calendario::getUrl(['evento' => $record->id]))
+                    ->tooltip('Apri nel calendario')
+                    ->extraAttributes(['class' => 'gest-cell-link'])
                     ->sortable(),
                 TextColumn::make('patient.last_name')
                     ->label('Paziente')
                     ->weight('bold')
                     ->formatStateUsing(fn (Appointment $record) => $record->patient?->full_name ?? '—')
+                    ->url(fn (Appointment $record) => $record->patient ? PatientResource::getUrl('view', ['record' => $record->patient]) : null)
+                    ->tooltip('Apri la scheda del paziente')
+                    ->extraAttributes(['class' => 'gest-cell-link'])
                     ->searchable(query: fn (Builder $query, string $search) => $query->whereHas('patient', fn (Builder $q) => $q
                         ->where('first_name', 'like', "%{$search}%")
                         ->orWhere('last_name', 'like', "%{$search}%")

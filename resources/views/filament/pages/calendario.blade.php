@@ -7,7 +7,7 @@
 
     <div
         class="gest-calendar"
-        x-data="gestionaleCalendar({ $wire, initialView: 'timeGridWeek' })"
+        x-data="gestionaleCalendar({ $wire, initialView: 'timeGridWeek', initialDate: @js($this->initialDate) })"
     >
         <div class="gest-calendar-toolbar">
             <div class="gest-calendar-toolbar-left">

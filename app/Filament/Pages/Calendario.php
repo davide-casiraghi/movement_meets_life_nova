@@ -41,6 +41,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Url;
 
 /**
  * Calendar of the practice: day / week / month / agenda views (FullCalendar),
@@ -69,6 +70,24 @@ class Calendario extends Page
     public static function canAccess(): bool
     {
         return (bool) auth()->user()?->can('viewAny', Appointment::class);
+    }
+
+    /** ?evento={id}: the calendar opens on the day of that event, with "Modifica evento" open (link from Prenotazioni online). */
+    #[Url(as: 'evento')]
+    public ?int $event = null;
+
+    /** First day shown by the calendar (Y-m-d), null for today. */
+    public ?string $initialDate = null;
+
+    public function mount(): void
+    {
+        $appointment = $this->event ? Appointment::find($this->event) : null;
+
+        if ($appointment && auth()->user()->can('update', $appointment)) {
+            $this->initialDate = $appointment->starts_at->copy()->setTimezone(config('gestionale.timezone'))->toDateString();
+            $this->defaultAction = 'editEvent';
+            $this->defaultActionArguments = ['id' => $appointment->id];
+        }
     }
 
     public function getHeading(): string

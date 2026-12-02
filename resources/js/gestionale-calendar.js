@@ -7,7 +7,7 @@ import timeGridPlugin from '@fullcalendar/timegrid';
 import listPlugin from '@fullcalendar/list';
 import interactionPlugin from '@fullcalendar/interaction';
 
-window.gestionaleCalendar = ({ $wire, initialView = 'timeGridWeek' }) => ({
+window.gestionaleCalendar = ({ $wire, initialView = 'timeGridWeek', initialDate = null }) => ({
     calendar: null,
     title: '',
     view: initialView,
@@ -31,6 +31,7 @@ window.gestionaleCalendar = ({ $wire, initialView = 'timeGridWeek' }) => ({
             plugins: [dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin],
             locale: itLocale,
             initialView,
+            initialDate: initialDate || undefined,
             headerToolbar: false,
             height: '100%',
             firstDay: 1,

@@ -258,6 +258,7 @@
     .gest-bookings .fi-ta-filters-dropdown .fi-dropdown-trigger > .fi-icon-btn { width: 2.75rem; height: 2.75rem; background: #fff; border: 1px solid #e5e7eb; border-radius: 0.5rem; color: #111827; }
     .gest-bookings .fi-ta-content-ctn, .gest-bookings .fi-ta-empty-state { background: #fff; border: 1px solid #e5e7eb; border-radius: 0.75rem; overflow: hidden; }
     .gest-bookings .fi-ta-main:has(.fi-ta-empty-state) .fi-ta-content-ctn { display: none; }
+    .gest-bookings .gest-cell-link:hover { text-decoration: underline; text-underline-offset: 3px; color: var(--primary-600); }
 
     /* Patient page tabs */
     /* Patient page header: "Paziente", status, labels, name, birth date; actions on the right */
