@@ -100,6 +100,13 @@ return [
             'updated_on' => '2026-11-30',
             'file' => 'gdpr.html',
         ],
+        // Bodywork / massage by the physiotherapist: still a health professional (L. 4/2013 does not
+        // apply to health professions), so a specific informed consent like the clinical one.
+        'bodywork_consent' => [
+            'name' => 'Consenso informato al trattamento di bodywork e massaggio',
+            'updated_on' => '2026-12-02',
+            'file' => 'bodywork_consent.html',
+        ],
     ],
 
     // "Libreria Standard" of the Schede di valutazione: content in resources/evaluations/<file>

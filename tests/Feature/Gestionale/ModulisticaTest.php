@@ -115,6 +115,14 @@ class ModulisticaTest extends TestCase
         $this->assertStringContainsString('Signor/a <strong>____', FormDocuments::fill($form['html'], FormDocuments::values(blank: true)));
         $this->assertSame('<p>&lt;b&gt;</p>', FormDocuments::fill('<p>{{paziente.nome}}</p>', ['paziente.nome' => '<b>']));
 
+        // Bodywork and massage: its own consent, filled the same way.
+        $bodywork = FormDocuments::find('lib:bodywork_consent');
+        $this->assertStringContainsString('finalità di benessere', $bodywork['html']);
+        $bodyworkHtml = FormDocuments::fill($bodywork['html'], FormDocuments::values($patient));
+        $this->assertStringContainsString('Signor/a <strong>Casiraghi Fiorenzo</strong>', $bodyworkHtml);
+        $this->assertStringNotContainsString('{{', $bodyworkHtml);
+        $this->assertNotEmpty(FormDocuments::generate(['lib:bodywork_consent'], $patient, 'patient'));
+
         $this->assertSame(
             ['patient' => 'Casiraghi Fiorenzo - 07/08/1949 — Paziente', "rep:{$representative->id}" => 'Anna Bianchi — Genitore'],
             FormDocuments::signerOptions($patient),
