@@ -34,6 +34,17 @@
     }
     .fi-main-ctn { overflow-x: clip; }
 
+    /* ---------- Calendar: hover tooltip of an event (resources/js/gestionale-calendar.js) ---------- */
+    .gest-event-tooltip { position: fixed; z-index: 60; display: none; max-width: 20rem; padding: 0.6rem 0.85rem; border-radius: 0.5rem; background: #f0f0fe; box-shadow: 0 4px 14px rgb(17 24 39 / .12); color: #374151; font-size: 0.875rem; line-height: 1.45; pointer-events: none; }
+    .gest-event-tooltip-open { display: block; }
+    .gest-event-tooltip::before { content: ""; position: absolute; top: var(--arrow-top, 22px); left: -7px; translate: 0 -50%; border: 7px solid transparent; border-left: 0; border-right-color: #1f2937; }
+    .gest-event-tooltip-left::before { left: auto; right: -7px; border-right: 0; border-left: 7px solid #1f2937; }
+    .gest-event-tooltip-heading { font-weight: 700; color: #111827; }
+    .gest-event-tooltip-time { font-size: 0.95rem; color: #1f2937; }
+    .gest-event-tooltip-calendar { display: flex; align-items: center; gap: 0.35rem; margin-top: 0.15rem; }
+    .gest-event-tooltip-calendar svg { width: 1rem; height: 1rem; flex: none; }
+    .gest-event-tooltip-meta { margin-top: 0.15rem; color: #4b5563; }
+
     /* ---------- Sidebar ---------- */
     .fi-sidebar,
     .fi-sidebar.fi-sidebar-open { background-color: var(--gest-sidebar-bg) !important; }

@@ -124,6 +124,15 @@ class Calendario extends Page
                 'borderColor' => self::eventColor($a),
                 'textColor' => '#111827',
                 'classNames' => ['gest-event-'.$a->status->value],
+                // Hover tooltip (resources/js/gestionale-calendar.js): no notes or health data.
+                'extendedProps' => ['tooltip' => [
+                    'heading' => $a->patient?->full_name ?? $a->title,
+                    'time' => $a->starts_at->copy()->setTimezone($tz)->format('H:i').'-'.$a->ends_at->copy()->setTimezone($tz)->format('H:i'),
+                    'title' => $a->title,
+                    'calendar' => (string) config('gestionale.calendar_name'),
+                    'professional' => $a->professional?->email,
+                    'status' => mb_strtolower($a->status->getLabel()),
+                ]],
             ])
             ->all();
     }

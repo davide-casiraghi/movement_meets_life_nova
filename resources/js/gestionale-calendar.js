@@ -66,8 +66,14 @@ window.gestionaleCalendar = ({ $wire, initialView = 'timeGridWeek', initialDate 
 
             eventClick: (info) => {
                 info.jsEvent.preventDefault();
+                this.hideTooltip();
                 this.openDetail(Number(info.event.id), info.el);
             },
+
+            eventMouseEnter: (info) => this.showTooltip(info.event, info.el),
+            eventMouseLeave: () => this.hideTooltip(),
+            eventDragStart: () => this.hideTooltip(),
+            eventResizeStart: () => this.hideTooltip(),
 
             eventDrop: (info) => this.move(info),
             eventResize: (info) => this.move(info),
@@ -82,6 +88,52 @@ window.gestionaleCalendar = ({ $wire, initialView = 'timeGridWeek', initialDate 
         this.calendar.render();
 
         window.addEventListener('gestionale-calendar-refresh', () => this.calendar.refetchEvents());
+    },
+
+    // ---- Hover tooltip --------------------------------------------------
+
+    showTooltip(event, el) {
+        const data = event.extendedProps.tooltip;
+        if (! data || this.detail) { return; }
+
+        if (! this.tooltipEl) {
+            this.tooltipEl = document.createElement('div');
+            this.tooltipEl.className = 'gest-event-tooltip';
+            this.tooltipEl.setAttribute('role', 'tooltip');
+            document.body.appendChild(this.tooltipEl);
+        }
+
+        const tip = this.tooltipEl;
+        const line = (text, cls) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; return d; };
+        const calendar = line(data.calendar, 'gest-event-tooltip-calendar');
+        calendar.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2.5v3M13 2.5v3"/></svg>');
+        tip.replaceChildren(
+            line(data.heading, 'gest-event-tooltip-heading'),
+            line(`${data.time} ${data.title}`, 'gest-event-tooltip-time'),
+            calendar,
+            line([data.professional, data.status].filter(Boolean).join(' - '), 'gest-event-tooltip-meta'),
+        );
+
+        // To the right of the event, or to its left when there is no room.
+        tip.classList.remove('gest-event-tooltip-left');
+        tip.style.visibility = 'hidden';
+        tip.classList.add('gest-event-tooltip-open');
+        const box = el.getBoundingClientRect();
+        const { width, height } = tip.getBoundingClientRect();
+        let left = box.right + 12;
+        if (left + width > window.innerWidth - 12) {
+            left = box.left - width - 12;
+            tip.classList.add('gest-event-tooltip-left');
+        }
+        const top = Math.max(12, Math.min(window.innerHeight - height - 12, box.top + Math.min(box.height, 40) / 2 - 22));
+        tip.style.left = `${Math.max(12, left)}px`;
+        tip.style.top = `${top}px`;
+        tip.style.setProperty('--arrow-top', `${Math.max(12, Math.min(height - 12, box.top + Math.min(box.height, 40) / 2 - top))}px`);
+        tip.style.visibility = '';
+    },
+
+    hideTooltip() {
+        this.tooltipEl?.classList.remove('gest-event-tooltip-open');
     },
 
     // ---- Popover --------------------------------------------------------

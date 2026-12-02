@@ -231,6 +231,8 @@ class CalendarioTest extends TestCase
         Appointment::factory()->create([
             'patient_id' => $patient->id,
             'title' => 'Terapia manuale',
+            'user_id' => $this->pro->id,
+            'status' => AppointmentStatus::Scheduled,
             'starts_at' => CarbonImmutable::parse('2026-12-01 10:00', 'Europe/Rome')->utc(),
             'ends_at' => CarbonImmutable::parse('2026-12-01 10:30', 'Europe/Rome')->utc(),
         ]);
@@ -243,6 +245,16 @@ class CalendarioTest extends TestCase
         $this->assertCount(1, $events);
         $this->assertSame('Rossi Maria · Terapia manuale', $events[0]['title']);
         $this->assertSame('2026-12-01T10:00:00+01:00', $events[0]['start']);
+
+        // Hover tooltip
+        $this->assertSame([
+            'heading' => 'Rossi Maria',
+            'time' => '10:00-10:30',
+            'title' => 'Terapia manuale',
+            'calendar' => config('gestionale.calendar_name'),
+            'professional' => 'fisio@example.test',
+            'status' => 'programmato',
+        ], $events[0]['extendedProps']['tooltip']);
     }
 
     #[Test]
