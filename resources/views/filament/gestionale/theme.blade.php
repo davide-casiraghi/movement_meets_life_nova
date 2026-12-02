@@ -37,9 +37,9 @@
     /* ---------- Sidebar ---------- */
     .fi-sidebar,
     .fi-sidebar.fi-sidebar-open { background-color: var(--gest-sidebar-bg) !important; }
-    .fi-sidebar-header { background-color: var(--gest-sidebar-bg); box-shadow: none; border-bottom: 1px solid rgb(255 255 255 / .06); }
+    .fi-sidebar-header { background-color: var(--gest-sidebar-bg); box-shadow: none; border-bottom: 0; }
     .fi-sidebar .fi-logo { color: #fff; }
-    .fi-sidebar-nav { padding-inline: 0; }
+    .fi-sidebar-nav { padding-inline: 0; padding-top: calc(var(--spacing) * 2); }
     .fi-sidebar-group-label { color: var(--gest-sidebar-muted); }
 
     .fi-sidebar-item-btn { border-radius: 0; padding-inline: calc(var(--spacing) * 5); padding-block: calc(var(--spacing) * 3); }
