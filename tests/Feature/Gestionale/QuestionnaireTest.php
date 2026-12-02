@@ -2,10 +2,10 @@
 
 namespace Tests\Feature\Gestionale;
 
-use App\Filament\Pages\SchedeDiValutazione;
 use App\Filament\Resources\Patients\Pages\ViewPatient;
 use App\Mail\QuestionnaireMail;
 use App\Models\AccessLog;
+use App\Models\EvaluationTemplate;
 use App\Models\Patient;
 use App\Models\PatientEvaluation;
 use App\Models\QuestionnaireRequest;
@@ -50,7 +50,7 @@ class QuestionnaireTest extends TestCase
     private function sendByEmail(string $sheet = 'roland_morris'): string
     {
         Mail::fake();
-        $this->page()->call('sendQuestionnaire', $sheet, 'email')->assertNotified('Questionario inviato per email');
+        $this->page()->call('sendQuestionnaire', (string) EvaluationTemplate::standard($sheet)->id, 'email')->assertNotified('Questionario inviato per email');
 
         $url = null;
         Mail::assertSent(QuestionnaireMail::class, function (QuestionnaireMail $mail) use (&$url) {
@@ -68,7 +68,7 @@ class QuestionnaireTest extends TestCase
         $token = $this->sendByEmail();
 
         $request = QuestionnaireRequest::sole();
-        $this->assertSame(['roland_morris', 'email'], [$request->sheet_key, $request->channel]);
+        $this->assertSame([EvaluationTemplate::standard('roland_morris')->id, 'email'], [$request->evaluation_template_id, $request->channel]);
         $this->assertSame(hash('sha256', $token), $request->token_hash);
         $this->assertTrue($request->expires_at->isSameDay(now()->addDays(QuestionnaireRequest::DAYS)));
         $this->assertTrue(AccessLog::where('event', 'questionnaire_sent')->where('subject_id', $this->patient->id)->exists());
@@ -81,7 +81,7 @@ class QuestionnaireTest extends TestCase
     #[Test]
     public function whatsappReturnsTheMessageWithTheLink(): void
     {
-        $url = $this->page()->instance()->sendQuestionnaire('roland_morris', 'whatsapp');
+        $url = $this->page()->instance()->sendQuestionnaire((string) EvaluationTemplate::standard('roland_morris')->id, 'whatsapp');
 
         $this->assertStringStartsWith('https://wa.me/393331234567?text=', $url);
         $text = rawurldecode(substr($url, strpos($url, '=') + 1));
@@ -95,14 +95,14 @@ class QuestionnaireTest extends TestCase
     public function itCannotBeSentWithoutBirthDateOrContacts(): void
     {
         $this->patient->update(['birth_date' => null]);
-        $this->page()->call('sendQuestionnaire', 'roland_morris', 'email')
+        $this->page()->call('sendQuestionnaire', (string) EvaluationTemplate::standard('roland_morris')->id, 'email')
             ->assertNotified('Inserisci la data di nascita del paziente: serve per aprire il questionario');
 
         $this->patient->update(['birth_date' => '1980-01-15', 'email' => null, 'mobile' => null]);
-        $this->page()->call('sendQuestionnaire', 'roland_morris', 'email')->assertNotified('Il paziente non ha un indirizzo email');
-        $this->page()->call('sendQuestionnaire', 'roland_morris', 'whatsapp')->assertNotified('Il paziente non ha un cellulare valido');
+        $this->page()->call('sendQuestionnaire', (string) EvaluationTemplate::standard('roland_morris')->id, 'email')->assertNotified('Il paziente non ha un indirizzo email');
+        $this->page()->call('sendQuestionnaire', (string) EvaluationTemplate::standard('roland_morris')->id, 'whatsapp')->assertNotified('Il paziente non ha un cellulare valido');
         // A sheet that is not "Compilabile dal paziente".
-        $this->page()->call('sendQuestionnaire', 'aifi', 'whatsapp')->assertNotified('Scheda non trovata');
+        $this->page()->call('sendQuestionnaire', (string) EvaluationTemplate::standard('aifi')->id, 'whatsapp')->assertNotified('Scheda non trovata');
 
         $this->assertSame(0, QuestionnaireRequest::count());
     }
@@ -128,7 +128,7 @@ class QuestionnaireTest extends TestCase
             ->assertSee(['Roland and Morris Disability Questionnaire', 'Sto a casa la maggior parte del tempo'])
             ->assertDontSee(['Rossi', 'Lattice']);
 
-        $count = count(Questionnaires::fields(SchedeDiValutazione::libraryContent('roland_morris')));
+        $count = count(Questionnaires::fields(EvaluationTemplate::standard('roland_morris')->content));
         $this->assertSame(24, $count);
 
         // All the answers are required, and must be among the options.
@@ -197,7 +197,7 @@ class QuestionnaireTest extends TestCase
     #[Test]
     public function fillChecksTheAnswersAndComputesTheTotals(): void
     {
-        $html = SchedeDiValutazione::libraryContent('barthel');
+        $html = EvaluationTemplate::standard('barthel')->content;
         $fields = Questionnaires::fields($html);
         $this->assertSame('choice', $fields[0]['kind']);
 

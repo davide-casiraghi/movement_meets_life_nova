@@ -2,9 +2,9 @@
 
 namespace App\Services\Gestionale;
 
-use App\Filament\Pages\SchedeDiValutazione;
 use App\Mail\QuestionnaireMail;
 use App\Models\AccessLog;
+use App\Models\EvaluationTemplate;
 use App\Models\Patient;
 use App\Models\PatientEvaluation;
 use App\Models\QuestionnaireRequest;
@@ -12,12 +12,13 @@ use App\Support\Gestionale\Studio;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use InvalidArgumentException;
 
 /**
- * "Invia questionario": a sheet of the Libreria standard marked "Compilabile dal paziente",
+ * "Invia questionario": a sheet of the Scale di valutazione marked "Compilabile dal paziente",
  * sent by email or WhatsApp and filled in by the patient on the public page.
  *
  * The patient sends only the chosen value of each question: the answers are written into
@@ -33,21 +34,25 @@ class Questionnaires
         'choice' => ['gest-mc-option', 'gest-mc-default'],
     ];
 
-    /** The sheets that can be sent: key => name. */
-    public static function sheets(): array
+    /** The sheets that can be sent: the Scale di valutazione ones marked "Compilabile dal paziente". */
+    public static function sheets(): Collection
     {
-        return collect(config('gestionale.evaluation_library'))
-            ->only(Studio::patientFillableSheets())
-            ->map(fn (array $sheet) => $sheet['name'])
-            ->all();
+        return EvaluationTemplate::query()->library()->where('patient_fillable', true)->orderBy('name')->get();
+    }
+
+    public static function sheet(int|string $id): ?EvaluationTemplate
+    {
+        return is_numeric($id) ? EvaluationTemplate::query()->library()->where('patient_fillable', true)->find((int) $id) : null;
     }
 
     /** Why the questionnaire cannot be sent to this patient by this channel, or null. */
-    public static function problem(Patient $patient, string $sheetKey, string $channel): ?string
+    public static function problem(Patient $patient, int|string $sheetId, string $channel): ?string
     {
+        $sheet = self::sheet($sheetId);
+
         return match (true) {
-            ! array_key_exists($sheetKey, self::sheets()) => 'Scheda non trovata',
-            self::fields(SchedeDiValutazione::libraryContent($sheetKey)) === [] => 'La scheda non ha domande da compilare',
+            ! $sheet => 'Scheda non trovata',
+            self::fields((string) $sheet->content) === [] => 'La scheda non ha domande da compilare',
             ! in_array($channel, QuestionnaireRequest::CHANNELS, true) => 'Canale non valido',
             $patient->birth_date === null => 'Inserisci la data di nascita del paziente: serve per aprire il questionario',
             $channel === 'email' && blank($patient->email) => 'Il paziente non ha un indirizzo email',
@@ -60,17 +65,18 @@ class Questionnaires
      * Creates the link and sends it: by email right away, for WhatsApp returns the wa.me URL
      * with the message ready (sent from WhatsApp by the physiotherapist).
      */
-    public static function send(Patient $patient, string $sheetKey, string $channel): ?string
+    public static function send(Patient $patient, int|string $sheetId, string $channel): ?string
     {
-        if ($problem = self::problem($patient, $sheetKey, $channel)) {
+        if ($problem = self::problem($patient, $sheetId, $channel)) {
             throw new InvalidArgumentException($problem);
         }
 
-        [$request, $token] = QuestionnaireRequest::issue($patient, $sheetKey, $channel);
+        $sheet = self::sheet($sheetId);
+        [$request, $token] = QuestionnaireRequest::issue($patient, $sheet, $channel);
         $url = $request->url($token);
         $studio = self::studioName();
 
-        AccessLog::record('questionnaire_sent', $patient, ['sheet' => $sheetKey, 'channel' => $channel]);
+        AccessLog::record('questionnaire_sent', $patient, ['sheet' => $sheet->name, 'channel' => $channel]);
 
         if ($channel === 'email') {
             Mail::to($patient->email)->send(new QuestionnaireMail(
@@ -152,14 +158,15 @@ class Questionnaires
      */
     public static function complete(QuestionnaireRequest $request, array $answers): PatientEvaluation
     {
-        $name = (string) config("gestionale.evaluation_library.{$request->sheet_key}.name");
-        $content = self::fill(SchedeDiValutazione::libraryContent($request->sheet_key), $answers);
+        $sheet = $request->sheet;
+        $name = $sheet->name;
+        $content = self::fill((string) $sheet->content, $answers);
 
-        return DB::transaction(function () use ($request, $name, $content) {
+        return DB::transaction(function () use ($request, $sheet, $name, $content) {
             $evaluation = PatientEvaluation::create([
                 'patient_id' => $request->patient_id,
                 'title' => $name.' (compilato dal paziente)',
-                'source' => 'lib:'.$request->sheet_key,
+                'source' => 'tpl:'.$sheet->id,
                 'content' => $content,
                 'created_by' => null,
             ]);
@@ -170,7 +177,7 @@ class Questionnaires
                 'patient_evaluation_id' => $evaluation->id,
             ])->save();
 
-            AccessLog::record('questionnaire_completed', $request->patient, ['sheet' => $request->sheet_key]);
+            AccessLog::record('questionnaire_completed', $request->patient, ['sheet' => $name]);
 
             return $evaluation;
         });

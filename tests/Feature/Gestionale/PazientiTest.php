@@ -574,10 +574,11 @@ class PazientiTest extends TestCase
             ->test(ViewPatient::class, ['record' => $patient->getRouteKey()])
             ->assertSee(['Prima Valutazione', 'Osservazione', 'Motivo della visita?', 'Modifica', 'Body chart'])
             ->assertDontSee('Cerca valutazioni...')
-            ->assertSee(['Schede di valutazione', 'Scegli la scheda per la nuova valutazione.', 'Scheda vuota', 'Tutte', 'I miei', 'Libreria', 'Più recenti']);
+            ->assertSee(['Schede di valutazione', 'Scegli la scheda per la nuova valutazione.', 'Scheda vuota', 'Tutte', 'I miei', 'Scale di valutazione', 'Più recenti']);
         $sheets = collect($page->instance()->evaluationSheets());
         $this->assertTrue($sheets->firstWhere('key', 'tpl:'.$default->id)['default']);
-        $this->assertNotNull($sheets->firstWhere('key', 'lib:barthel'));
+        $barthelSheet = \App\Models\EvaluationTemplate::standard('barthel');
+        $this->assertSame('library', $sheets->firstWhere('key', 'tpl:'.$barthelSheet->id)['group']);
 
         // "Modifica" opens the editor on a copy of the default sheet.
         $editor = Livewire::test(\App\Filament\Resources\Patients\Pages\PatientEvaluationEditor::class, ['record' => $patient->id])
@@ -600,17 +601,19 @@ class PazientiTest extends TestCase
             ->assertNotified('Invio della valutazione disponibile a breve')
             // "Invia questionario" next to "Nuova" (not implemented yet).
             ->assertSeeInOrder(['Invia questionario', 'Nuova'])
-            // Its popup lists the Libreria standard of the Schede di valutazione.
-            ->assertSee(['Scegli una scheda della Libreria standard da inviare al paziente.', 'Roland and Morris Disability Questionnaire', 'Invia per email', 'Invia su WhatsApp'])
+            // Its popup lists the Scale di valutazione.
+            ->assertSee(['Scegli una scheda delle Scale di valutazione da inviare al paziente.', 'Roland and Morris Disability Questionnaire', 'Invia per email', 'Invia su WhatsApp'])
             ->call('sendQuestionnaire', 'inesistente', 'email')
             ->assertNotified('Scheda non trovata');
         $this->assertTrue(AccessLog::where('event', 'viewed')->where('subject_type', $evaluation->getMorphClass())->exists());
 
         // A second one from the library or blank.
-        Livewire::withQueryParams(['scheda' => 'lib:barthel'])
+        // (An old "lib:<key>" link still opens the same sheet.)
+        $this->assertSame(['tpl:'.$barthelSheet->id, 'Indice di Barthel'], array_slice(\App\Filament\Resources\Patients\Pages\PatientEvaluationEditor::startingSheet('lib:barthel'), 0, 2));
+        Livewire::withQueryParams(['scheda' => 'tpl:'.$barthelSheet->id])
             ->test(\App\Filament\Resources\Patients\Pages\PatientEvaluationEditor::class, ['record' => $patient->id])
             ->assertSet('name', 'Indice di Barthel')
-            ->assertSet('source', 'lib:barthel')
+            ->assertSet('source', 'tpl:'.$barthelSheet->id)
             ->call('save', '<p>Barthel 80</p>');
         Livewire::withQueryParams(['scheda' => 'vuota'])
             ->test(\App\Filament\Resources\Patients\Pages\PatientEvaluationEditor::class, ['record' => $patient->id])

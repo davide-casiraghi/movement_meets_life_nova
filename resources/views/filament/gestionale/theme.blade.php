@@ -498,7 +498,10 @@
     .gest-ev-chooser-head p { font-size: 0.85rem; color: #6b7280; }
     .gest-ev-chooser-head button { color: #4b5563; }
     .gest-ev-chooser-head .gest-icon { width: 22px; height: 22px; }
-    .gest-ev-chooser-tools { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.5rem 1.5rem; }
+    .gest-ev-chooser-tools { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.5rem 1.5rem; }
+    .gest-ev-chooser-tools .gest-pa-switch button { white-space: nowrap; }
+    .gest-ev-chooser-tools .gest-ev-sort { white-space: nowrap; }
+    .gest-ev-chooser-tools .gest-ev-sort select { max-width: 8rem; }
     .gest-ev-chooser-search { display: flex; align-items: center; gap: 0.5rem; flex: 1; padding: 0 0.8rem; border: 1px solid #d1d5db; border-radius: 0.5rem; color: #6b7280; }
     .gest-ev-chooser-search input { flex: 1; height: 2.6rem; border: 0; padding: 0; font-size: 0.9rem; background: transparent; }
     .gest-ev-chooser-search input:focus { outline: none; box-shadow: none; }

@@ -10,7 +10,6 @@ use App\Models\QuestionnaireRequest;
 use App\Services\Gestionale\Questionnaires;
 use Filament\Notifications\Notification;
 use App\Support\Gestionale\Studio;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Url;
 
@@ -78,35 +77,23 @@ trait ManagesEvaluationsTab
 
     /**
      * The sheets of "Schede di valutazione" for "Nuova valutazione": "I miei" (Le mie schede,
-     * the default one first) and "Libreria" (Libreria Standard).
+     * the default one first) and "Scale di valutazione" (the library).
      *
      * @return list<array{key: string, name: string, group: string, date: ?string, time: int, default: bool, url: string}>
      */
     public function evaluationSheets(): array
     {
-        $mine = EvaluationTemplate::query()->orderByDesc('is_default')->latest('updated_at')->get()
+        return EvaluationTemplate::query()->orderBy('library')->orderByDesc('is_default')->latest('updated_at')
+            ->get(['id', 'name', 'is_default', 'library', 'updated_at'])
             ->map(fn (EvaluationTemplate $sheet) => [
                 'key' => 'tpl:'.$sheet->id,
                 'name' => $sheet->name,
-                'group' => 'mine',
+                'group' => $sheet->library ? 'library' : 'mine',
                 'date' => $sheet->updated_at?->locale('it')->translatedFormat('j M Y'),
                 'time' => $sheet->updated_at?->timestamp ?? 0,
                 'default' => $sheet->is_default,
-            ]);
-
-        $library = collect(config('gestionale.evaluation_library'))
-            ->map(fn (array $sheet, string $key) => [
-                'key' => 'lib:'.$key,
-                'name' => $sheet['name'],
-                'group' => 'library',
-                'date' => Carbon::parse($sheet['updated_on'])->locale('it')->translatedFormat('j M Y'),
-                'time' => Carbon::parse($sheet['updated_on'])->timestamp,
-                'default' => false,
-            ])->values();
-
-        return $mine->concat($library)
-            ->map(fn (array $sheet) => $sheet + ['url' => $this->evaluationEditUrl(sheet: $sheet['key'])])
-            ->values()->all();
+                'url' => $this->evaluationEditUrl(sheet: 'tpl:'.$sheet->id),
+            ])->values()->all();
     }
 
     /** The "invia" button of an evaluation: not built yet. */
@@ -115,16 +102,15 @@ trait ManagesEvaluationsTab
         Notification::make()->title('Invio della valutazione disponibile a breve')->info()->send();
     }
 
-    /** The sheets that "Invia questionario" can send: the Libreria standard ones marked "Compilabile dal paziente". */
+    /** The sheets that "Invia questionario" can send: the Scale di valutazione ones marked "Compilabile dal paziente". */
     public function questionnaireSheets(): array
     {
-        return collect(config('gestionale.evaluation_library'))
-            ->only(array_keys(Questionnaires::sheets()))
-            ->map(fn (array $sheet, string $key) => [
-                'key' => $key,
-                'name' => $sheet['name'],
-                'date' => 'Libreria standard · '.Carbon::parse($sheet['updated_on'])->locale('it')->translatedFormat('j M Y'),
-                'time' => Carbon::parse($sheet['updated_on'])->timestamp,
+        return Questionnaires::sheets()
+            ->map(fn (EvaluationTemplate $sheet) => [
+                'key' => (string) $sheet->id,
+                'name' => $sheet->name,
+                'date' => 'Scale di valutazione · '.$sheet->updated_at?->locale('it')->translatedFormat('j M Y'),
+                'time' => $sheet->updated_at?->timestamp ?? 0,
             ])->values()->all();
     }
 

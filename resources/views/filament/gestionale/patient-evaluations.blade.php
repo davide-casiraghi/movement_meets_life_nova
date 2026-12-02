@@ -116,7 +116,7 @@
                 </div>
                 <div class="gest-ev-chooser-tools">
                     <div class="gest-pa-switch" role="tablist">
-                        @foreach (['all' => 'Tutte', 'mine' => 'I miei', 'library' => 'Libreria'] as $key => $label)
+                        @foreach (['all' => 'Tutte', 'mine' => 'I miei', 'library' => 'Scale di valutazione'] as $key => $label)
                             <button type="button" role="tab" x-on:click="group = '{{ $key }}'; page = 0" x-bind:class="group === '{{ $key }}' && 'gest-pa-switch-on'">{{ $label }}</button>
                         @endforeach
                     </div>
@@ -157,7 +157,7 @@
             </div>
         </div>
 
-        {{-- "Invia questionario": a sheet of the Libreria standard of the Schede di valutazione --}}
+        {{-- "Invia questionario": a sheet of the Scale di valutazione --}}
         <div class="gest-pa-dialog-backdrop" x-show="questionnaire" x-cloak>
             <div class="gest-ev-chooser" role="dialog" aria-modal="true" aria-labelledby="gest-ev-questionnaire-title" x-on:click.outside="questionnaire = false"
                  x-data="{
@@ -186,7 +186,7 @@
                 <header class="gest-ev-chooser-head">
                     <div>
                         <h2 id="gest-ev-questionnaire-title">Invia questionario</h2>
-                        <p>Scegli una scheda della Libreria standard da inviare al paziente.</p>
+                        <p>Scegli una scheda delle Scale di valutazione da inviare al paziente.</p>
                     </div>
                     <button type="button" x-on:click="questionnaire = false" aria-label="Chiudi"><x-filament::icon icon="heroicon-m-x-mark" class="gest-icon" /></button>
                 </header>
@@ -202,7 +202,7 @@
                         </select>
                     </label>
                 </div>
-                <div class="gest-ev-sheets" role="radiogroup" aria-label="Schede della Libreria standard">
+                <div class="gest-ev-sheets" role="radiogroup" aria-label="Scale di valutazione">
                     <template x-for="sheet in visible" x-bind:key="sheet.key">
                         <button type="button" role="radio" class="gest-ev-sheet" x-bind:aria-checked="selected === sheet.key" x-bind:class="selected === sheet.key && 'gest-ev-sheet-default'" x-on:click="selected = sheet.key">
                             <span class="gest-ev-sheet-icon"><x-filament::icon icon="heroicon-s-document-text" class="gest-icon" /></span>

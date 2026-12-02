@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Patients\Pages;
 
-use App\Filament\Pages\SchedeDiValutazione;
 use App\Filament\Resources\FormTemplates\Pages\FormTemplateEditor;
 use App\Filament\Resources\Patients\PatientResource;
 use App\Models\EvaluationTemplate;
@@ -106,13 +105,12 @@ class PatientEvaluationEditor extends FormTemplateEditor
             return [null, null, ''];
         }
 
-        if (preg_match('/^lib:([a-z0-9_]+)$/', $choice, $match) && config("gestionale.evaluation_library.{$match[1]}")) {
-            return [$choice, config("gestionale.evaluation_library.{$match[1]}.name"), SchedeDiValutazione::libraryContent($match[1])];
-        }
-
-        $sheet = preg_match('/^tpl:(\d+)$/', $choice, $match)
-            ? EvaluationTemplate::find((int) $match[1])
-            : EvaluationTemplate::query()->where('is_default', true)->first();
+        // "lib:<key>": the old links to a sheet shipped with the Scale di valutazione.
+        $sheet = match (true) {
+            (bool) preg_match('/^tpl:(\d+)$/', $choice, $match) => EvaluationTemplate::find((int) $match[1]),
+            (bool) preg_match('/^lib:([a-z0-9_]+)$/', $choice, $match) => EvaluationTemplate::standard($match[1]),
+            default => EvaluationTemplate::query()->where('is_default', true)->first(),
+        };
 
         return $sheet ? ['tpl:'.$sheet->id, $sheet->name, (string) $sheet->content] : [null, null, ''];
     }

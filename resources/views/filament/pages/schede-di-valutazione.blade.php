@@ -5,7 +5,7 @@
                 Le mie schede <span class="gest-tab-count">{{ $this->mySheetsCount() }}</span>
             </button>
             <button type="button" role="tab" wire:click="$set('tab', 'library')" @class(['gest-underline-tab', 'gest-underline-tab-active' => $tab === 'library'])>
-                Libreria Standard <span class="gest-tab-count">{{ count(config('gestionale.evaluation_library')) }}</span>
+                Scale di valutazione <span class="gest-tab-count">{{ $this->librarySheetsCount() }}</span>
             </button>
         </div>
 

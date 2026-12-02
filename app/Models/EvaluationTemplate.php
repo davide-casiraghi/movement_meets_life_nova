@@ -3,21 +3,48 @@
 namespace App\Models;
 
 use App\Support\TemplateHtml;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An evaluation sheet of "Le mie schede" (Schede di valutazione); `content` is
- * always sanitized HTML. The default sheet is marked "Default" in the list.
+ * An evaluation sheet (Schede di valutazione): of "Le mie schede", or of the "Scale di
+ * valutazione" (the library) (`library`). The library sheets shipped with the app have a `library_key` and
+ * cannot be deleted; `patient_fillable` ones can be sent with "Invia questionario".
+ * The default sheet is marked "Default" in the list.
  */
 class EvaluationTemplate extends Model
 {
-    protected $fillable = ['name', 'content', 'is_default'];
+    protected $fillable = ['name', 'content', 'is_default', 'library', 'patient_fillable'];
 
-    protected $attributes = ['is_default' => false];
+    protected $attributes = ['is_default' => false, 'library' => false, 'patient_fillable' => false];
 
     protected function casts(): array
     {
-        return ['is_default' => 'boolean'];
+        return ['is_default' => 'boolean', 'library' => 'boolean', 'patient_fillable' => 'boolean'];
+    }
+
+    /** "Le mie schede". */
+    public function scopeMine(Builder $query): Builder
+    {
+        return $query->where('library', false);
+    }
+
+    /** The "Scale di valutazione". */
+    public function scopeLibrary(Builder $query): Builder
+    {
+        return $query->where('library', true);
+    }
+
+    /** A sheet shipped with the app (by its key, e.g. "roland_morris"). */
+    public static function standard(string $key): ?self
+    {
+        return static::query()->library()->where('library_key', $key)->first();
+    }
+
+    /** The sheets shipped with the app stay in the library. */
+    public function isStandard(): bool
+    {
+        return $this->library && filled($this->library_key);
     }
 
     protected static function booted(): void

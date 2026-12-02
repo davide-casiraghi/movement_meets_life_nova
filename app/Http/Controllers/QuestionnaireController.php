@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Filament\Pages\SchedeDiValutazione;
 use App\Models\AccessLog;
 use App\Models\QuestionnaireRequest;
 use App\Services\Gestionale\Questionnaires;
@@ -31,14 +30,14 @@ class QuestionnaireController extends Controller
             return $this->page(['state' => 'verify', 'questionnaire' => $questionnaire, 'token' => $token]);
         }
 
-        $html = SchedeDiValutazione::libraryContent($questionnaire->sheet_key);
+        $html = (string) $questionnaire->sheet->content;
         $old = (array) $request->old('answers', []);
 
         return $this->page([
             'state' => 'fill',
             'questionnaire' => $questionnaire,
             'token' => $token,
-            'title' => config("gestionale.evaluation_library.{$questionnaire->sheet_key}.name"),
+            'title' => $questionnaire->sheet->name,
             'sheet' => TemplateHtml::sanitize($old ? $this->safeFill($html, $old) : $html, images: true),
         ]);
     }
@@ -69,7 +68,7 @@ class QuestionnaireController extends Controller
 
         $request->session()->put($this->sessionKey($questionnaire), true);
         $questionnaire->forceFill(['verified_at' => $questionnaire->verified_at ?? now()])->save();
-        AccessLog::record('questionnaire_opened', $questionnaire->patient, ['sheet' => $questionnaire->sheet_key]);
+        AccessLog::record('questionnaire_opened', $questionnaire->patient, ['sheet' => $questionnaire->sheet->name]);
 
         return redirect()->route('questionnaire.show', ['token' => $token]);
     }
@@ -82,7 +81,7 @@ class QuestionnaireController extends Controller
         }
 
         $answers = array_values(array_map(fn ($value) => is_string($value) ? $value : '', (array) $request->input('answers', [])));
-        $fields = Questionnaires::fields(SchedeDiValutazione::libraryContent($questionnaire->sheet_key));
+        $fields = Questionnaires::fields((string) $questionnaire->sheet->content);
 
         if (count($answers) !== count($fields) || in_array('', $answers, true)) {
             return back()->withInput()->withErrors(['answers' => 'Rispondi a tutte le domande.']);

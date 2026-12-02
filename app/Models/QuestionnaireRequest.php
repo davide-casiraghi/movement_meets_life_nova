@@ -8,7 +8,7 @@ use Illuminate\Support\Str;
 
 /**
  * A questionnaire sent to a patient ("Invia questionario" of the patient page): a link to
- * fill in a sheet of the Libreria standard without logging in. The link is the only key,
+ * fill in a sheet of the Scale di valutazione without logging in. The link is the only key,
  * so only its hash is stored, it expires, it works once, and it asks for the patient's
  * date of birth first (MAX_ATTEMPTS mistakes and it stops working).
  */
@@ -20,7 +20,7 @@ class QuestionnaireRequest extends Model
 
     public const CHANNELS = ['email', 'whatsapp'];
 
-    protected $fillable = ['patient_id', 'sheet_key', 'channel', 'expires_at', 'sent_by'];
+    protected $fillable = ['patient_id', 'evaluation_template_id', 'channel', 'expires_at', 'sent_by'];
 
     protected $hidden = ['token_hash'];
 
@@ -39,6 +39,12 @@ class QuestionnaireRequest extends Model
         return $this->belongsTo(Patient::class);
     }
 
+    /** The sheet to fill in (a sheet of the Scale di valutazione). */
+    public function sheet(): BelongsTo
+    {
+        return $this->belongsTo(EvaluationTemplate::class, 'evaluation_template_id');
+    }
+
     public function evaluation(): BelongsTo
     {
         return $this->belongsTo(PatientEvaluation::class, 'patient_evaluation_id');
@@ -50,13 +56,13 @@ class QuestionnaireRequest extends Model
     }
 
     /** New request with its link token (only the hash is stored): [request, token]. */
-    public static function issue(Patient $patient, string $sheetKey, string $channel): array
+    public static function issue(Patient $patient, EvaluationTemplate $sheet, string $channel): array
     {
         $token = Str::random(64);
 
         $request = new self([
             'patient_id' => $patient->getKey(),
-            'sheet_key' => $sheetKey,
+            'evaluation_template_id' => $sheet->getKey(),
             'channel' => $channel,
             'expires_at' => now()->addDays(self::DAYS),
             'sent_by' => auth()->id(),
@@ -76,6 +82,7 @@ class QuestionnaireRequest extends Model
             ->whereNull('completed_at')
             ->where('failed_attempts', '<', self::MAX_ATTEMPTS)
             ->whereHas('patient')
+            ->whereHas('sheet')
             ->first();
     }
 
