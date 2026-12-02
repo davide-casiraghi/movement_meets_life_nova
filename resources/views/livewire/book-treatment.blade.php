@@ -138,7 +138,7 @@
                                 <span class="inline-flex h-3.5 w-5 overflow-hidden rounded-sm"><span class="w-1/3 bg-[#009246]"></span><span class="w-1/3 bg-white"></span><span class="w-1/3 bg-[#ce2b37]"></span></span>
                                 +39
                             </span>
-                            <input type="tel" wire:model="phone" autocomplete="tel-national" class="booking-input mt-0 pl-[5.5rem]">
+                            <input type="tel" wire:model="phone" autocomplete="tel-national" class="booking-input booking-input-phone mt-0">
                         </span>
                         @error('phone')<span class="booking-error">{{ $message }}</span>@enderror
                     </label>

@@ -7,6 +7,11 @@
     @apply mt-1.5 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 shadow-none focus:border-primary-600 focus:ring-primary-600;
 }
 
+/* Phone: room for the flag and "+39" on the left (a pl-* utility would lose against the px-3 above). */
+.booking-input.booking-input-phone {
+    padding-left: 5.5rem;
+}
+
 .booking-error {
     @apply mt-1 block text-xs text-red-600;
 }
