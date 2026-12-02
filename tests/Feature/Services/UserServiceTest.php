@@ -9,6 +9,7 @@ use App\Services\UserService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 class UserServiceTest extends TestCase
 {
@@ -28,8 +29,6 @@ class UserServiceTest extends TestCase
     {
         parent::setUp();
 
-        // Write to log file
-        file_put_contents(storage_path('logs/laravel.log'), "");
 
         // Seeders - /database/seeds
         $this->seed();
@@ -49,7 +48,7 @@ class UserServiceTest extends TestCase
         $this->user3 = User::factory()->create();
     }
 
-    /** @test */
+    #[Test]
     public function itShouldCreateAUser()
     {
         $request = new UserStoreRequest();
@@ -69,7 +68,7 @@ class UserServiceTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $user->id]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldUpdateAUser()
     {
         $request = new UserStoreRequest();
@@ -90,7 +89,7 @@ class UserServiceTest extends TestCase
         $this->assertDatabaseHas('user_profiles', ['name' => "test name updated"]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnAUserById()
     {
         $user = $this->userService->getById($this->user1->id);
@@ -98,14 +97,14 @@ class UserServiceTest extends TestCase
         $this->assertEquals($this->user1->id, $user->id);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnAllUsers()
     {
         $users = $this->userService->getUsers(20);
         $this->assertCount(3, $users);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDeleteAUser()
     {
         $this->userService->deleteuser($this->user1->id);

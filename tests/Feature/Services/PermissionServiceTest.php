@@ -12,6 +12,7 @@ use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 use Illuminate\Database\Eloquent\Collection;
 use Spatie\Permission\Models\Permission;
+use PHPUnit\Framework\Attributes\Test;
 
 class PermissionServiceTest extends TestCase
 {
@@ -32,8 +33,6 @@ class PermissionServiceTest extends TestCase
     {
         parent::setUp();
 
-        // Write to log file
-        file_put_contents(storage_path('logs/laravel.log'), "");
 
         // Seeders - /database/seeds
         $this->seed();
@@ -51,7 +50,7 @@ class PermissionServiceTest extends TestCase
         //$this->permission3 = Permission::factory()->create()->setStatus('published');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldUpdateTeamPermissions()
     {
         $request = new PermissionStoreRequest();
@@ -84,7 +83,7 @@ class PermissionServiceTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function itGetsAllPermissionsByRoleAndProperty()
     {
         $permissionsByRoleAndProperty = $this->permissionService->getAllPermissionsByRoleAndProperty();
@@ -100,7 +99,7 @@ class PermissionServiceTest extends TestCase
         $this->assertContains('edit', $permissionsByRoleAndProperty['insights']);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldUpdateUserPermissions()
     {
         $data = [
@@ -124,7 +123,7 @@ class PermissionServiceTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldGetUserPermissions()
     {
         $permissions = $this->permissionService->getUserPermissions($this->user1->id);

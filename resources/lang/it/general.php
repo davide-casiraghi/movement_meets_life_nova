@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'and' => 'e',
     'submit' => 'Salva',
     'close' => 'Chiudi',
     'search' => 'Cerca',

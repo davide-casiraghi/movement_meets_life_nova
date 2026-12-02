@@ -2,15 +2,17 @@
 
 namespace App\Repositories;
 
+use App\Repositories\Concerns\AssignsTranslations;
 use App\Http\Requests\PostStoreRequest;
 use App\Models\Post;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Config;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 
 class PostRepository implements PostRepositoryInterface
 {
+    use AssignsTranslations;
+
 
     /**
      * Get all Posts.
@@ -189,11 +191,7 @@ class PostRepository implements PostRepositoryInterface
      */
     public function assignDataAttributes(Post $post, array $data): Post
     {
-        $post->title = $data['title'] ?? null;
         $post->category_id = $data['category_id'] ?? null;
-        $post->intro_text = $data['intro_text'] ?? null;
-
-        $post->body = $data['body'] ?? null;
         $post->before_content = $data['before_content'] ?? null;
         $post->after_content = $data['after_content'] ?? null;
 
@@ -205,13 +203,8 @@ class PostRepository implements PostRepositoryInterface
             $post->created_at = Carbon::createFromFormat('d/m/Y', $data['created_at']);
         }
 
-        // Translations
-        foreach (LaravelLocalization::getSupportedLocales() as $countryCode => $countryAvTrans) {
-            if ($countryCode != Config::get('app.fallback_locale')) {
-                $post->setTranslation('title', $countryCode, $data['title_' . $countryCode] ?? null);
-                $post->setTranslation('intro_text', $countryCode, $data['intro_text_' . $countryCode] ?? null);
-                $post->setTranslation('body', $countryCode, $data['body_' . $countryCode] ?? null);
-            }
+        foreach (['title', 'intro_text', 'body'] as $field) {
+            $this->assignTranslatable($post, $field, $data);
         }
 
         return $post;

@@ -7,6 +7,7 @@ use App\Services\GlossaryVariantService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 class GlossaryVariantServiceTest extends TestCase
 {
@@ -24,8 +25,6 @@ class GlossaryVariantServiceTest extends TestCase
     {
         parent::setUp();
 
-        // Write to log file
-        file_put_contents(storage_path('logs/laravel.log'), "");
 
         // Seeders - /database/seeds
         $this->seed();
@@ -44,7 +43,7 @@ class GlossaryVariantServiceTest extends TestCase
 
     }
 
-    /** @test */
+    #[Test]
     public function itShouldCreateAGlossaryVariant()
     {
         $glossaryVariant = $this->glossaryVariantService->createGlossaryVariant($this->glossary1);

@@ -2,13 +2,13 @@
 
 namespace App\Repositories;
 
+use App\Repositories\Concerns\AssignsTranslations;
 use App\Models\Tag;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Config;
-use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 
 class TagRepository implements TagRepositoryInterface
 {
+    use AssignsTranslations;
 
     /**
      * Get all Tags.
@@ -73,7 +73,7 @@ class TagRepository implements TagRepositoryInterface
     public function store(array $data): Tag
     {
         $tag = new Tag();
-        $tag->tag = $data['tag'];
+        $this->assignTranslatable($tag, 'tag', $data);
 
         $tag->save();
 
@@ -90,14 +90,7 @@ class TagRepository implements TagRepositoryInterface
     public function update(array $data, int $id): Tag
     {
         $tag = $this->getById($id);
-        $tag->tag = $data['tag'];
-
-        // Translations
-        foreach (LaravelLocalization::getSupportedLocales() as $countryCode => $countryAvTrans) {
-            if ($countryCode != Config::get('app.fallback_locale')) {
-                $tag->setTranslation('tag', $countryCode, $data['tag_' . $countryCode] ?? null);
-            }
-        }
+        $this->assignTranslatable($tag, 'tag', $data);
 
         $tag->update();
 

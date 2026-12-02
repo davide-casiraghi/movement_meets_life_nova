@@ -20,6 +20,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 class NotificationServiceTest extends TestCase
 {
@@ -38,8 +39,6 @@ class NotificationServiceTest extends TestCase
     {
         parent::setUp();
 
-        // Write to log file
-        file_put_contents(storage_path('logs/laravel.log'), "");
 
         // Seeders - /database/seeds
         $this->seed();
@@ -56,7 +55,7 @@ class NotificationServiceTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldSendContactMeEmailNotification()
     {
         Notification::fake();
@@ -77,7 +76,7 @@ class NotificationServiceTest extends TestCase
         $this->assertEquals(true, $sent);
     }
 
-    /** @test  */
+    #[Test]
     public function itShouldSendGetATreatmentEmailNotification()
     {
         Notification::fake();
@@ -104,7 +103,7 @@ class NotificationServiceTest extends TestCase
         $this->assertEquals(true, $sent);
     }
 
-    /** @test  */
+    #[Test]
     public function itShouldSendNewTestimonialEmailNotification()
     {
         Notification::fake();
@@ -128,7 +127,7 @@ class NotificationServiceTest extends TestCase
         $this->assertEquals(true, $sent);
     }
 
-    /** @test  */
+    #[Test]
     public function itShouldSendExpiringEventEmailNotification()
     {
         Notification::fake();

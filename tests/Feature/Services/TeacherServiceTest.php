@@ -10,6 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
 use Illuminate\Database\Eloquent\Collection;
+use PHPUnit\Framework\Attributes\Test;
 
 class TeacherServiceTest extends TestCase
 {
@@ -28,8 +29,6 @@ class TeacherServiceTest extends TestCase
     {
         parent::setUp();
 
-        // Write to log file
-        file_put_contents(storage_path('logs/laravel.log'), "");
 
         // Seeders - /database/seeds
         $this->seed();
@@ -43,7 +42,7 @@ class TeacherServiceTest extends TestCase
         $this->teachers = Teacher::factory()->count(3)->create();
     }
 
-    /** @test */
+    #[Test]
     public function itShouldCreateATeacher()
     {
         $user = $this->authenticateAsUser();
@@ -67,7 +66,7 @@ class TeacherServiceTest extends TestCase
         $this->assertDatabaseHas('teachers', ['name' => 'test new name']);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldUpdateATeacher()
     {
         $request = new TeacherStoreRequest();
@@ -89,7 +88,7 @@ class TeacherServiceTest extends TestCase
         $this->assertDatabaseHas('teachers', ['name' => 'name updated']);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnTeacherById()
     {
         $teacher = $this->teacherService->getById($this->teachers[1]->id);
@@ -97,36 +96,35 @@ class TeacherServiceTest extends TestCase
         $this->assertEquals($this->teachers[1]->id, $teacher->id);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnTeacherBySlug()
     {
         $teacher = $this->teacherService->getBySlug($this->teachers[1]->slug);
         $this->assertEquals($this->teachers[1]->slug, $teacher->slug);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnAllTeachers()
     {
         $teachers = $this->teacherService->getTeachers(20);
         $this->assertCount(3, $teachers);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDeleteATeacher()
     {
         $this->teacherService->deleteTeacher($this->teachers[1]->id);
         $this->assertDatabaseMissing('teachers', ['id' => $this->teachers[1]->id]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldGetNumberTeachersCreatedLastThirtyDays()
     {
         $numberTeachersCreatedLastThirtyDays = $this->teacherService->getNumberTeachersCreatedLastThirtyDays();
         $this->assertEquals($numberTeachersCreatedLastThirtyDays, 3);
     }
 
-//    /** @test  */
-//    public function itShouldReturnSeoStructuredDataScript()
+//    //    public function itShouldReturnSeoStructuredDataScript()
 //    {
 //        $script = $this->teachers[1]->toJsonLdScript();
 //        dd($script);

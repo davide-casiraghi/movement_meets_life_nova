@@ -10,6 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 class TeamServiceTest extends TestCase
 {
@@ -30,8 +31,6 @@ class TeamServiceTest extends TestCase
     {
         parent::setUp();
 
-        // Write to log file
-        file_put_contents(storage_path('logs/laravel.log'), "");
 
         // Seeders - /database/seeds
         $this->seed();
@@ -47,7 +46,7 @@ class TeamServiceTest extends TestCase
         $this->team3 = Role::create(['name' => 'third team']);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldCreateATeam()
     {
         $request = new TeamStoreRequest();
@@ -61,7 +60,7 @@ class TeamServiceTest extends TestCase
         $this->assertDatabaseHas('roles', ['name' => $team->name]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldUpdateATeam()
     {
         $request = new TeamStoreRequest();
@@ -76,7 +75,7 @@ class TeamServiceTest extends TestCase
         $this->assertDatabaseHas('roles', ['name' => "test name updated"]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnATeamById()
     {
         $team = $this->teamService->getById($this->team1->id);
@@ -84,38 +83,38 @@ class TeamServiceTest extends TestCase
         $this->assertEquals($this->team1->id, $team->id);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnAllTeams()
     {
         $teams = $this->teamService->getAll();
-        $this->assertCount(6, $teams); // We have 2 more since Admin and Super Admin are seeded
+        $this->assertCount(7, $teams); // The seeded roles too, and the "Fisioterapista" role of the gestionale (access_logs migration)
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDeleteATeam()
     {
         $this->teamService->deleteteam($this->team1->id);
         $this->assertDatabaseMissing('roles', ['id' => $this->team1->id]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldGetAllAdminRoles()
     {
         $adminRoles = $this->teamService->getAllAdminRoles();
         $this->assertCount(2, $adminRoles); // Admin and Super Admin are seeded
     }
 
-    /** @test */
+    #[Test]
     public function itShouldGetAllTeamRoles()
     {
         $teamRoles = $this->teamService->getAllTeamRoles();
-        $this->assertCount(5, $teamRoles); // All except Admin and Super Admin
+        $this->assertCount(6, $teamRoles); // All except Admin and Super Admin, "Fisioterapista" included
     }
 
-    /** @test */
+    #[Test]
     public function itShouldGetAllUserRoles()
     {
         $userRoles = $this->teamService->getAllUserRoles();
-        $this->assertCount(8, $userRoles); // All Roles: Admin and Team roles
+        $this->assertCount(9, $userRoles); // All Roles: Admin, Team roles and "Fisioterapista"
     }
 }

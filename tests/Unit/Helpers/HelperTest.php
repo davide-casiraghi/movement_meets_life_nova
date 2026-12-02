@@ -6,6 +6,7 @@ use App\Helpers\Helper;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Http\Request;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 class HelperTest extends TestCase
 {
@@ -23,7 +24,7 @@ class HelperTest extends TestCase
         $this->helper = $this->app->make('App\Helpers\Helper');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldGetSearchParameters()
     {
         $request = new Request();

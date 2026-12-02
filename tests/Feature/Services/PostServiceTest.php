@@ -11,6 +11,7 @@ use App\Services\PostService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 class PostServiceTest extends TestCase
 {
@@ -31,8 +32,6 @@ class PostServiceTest extends TestCase
     {
         parent::setUp();
 
-        // Write to log file
-        file_put_contents(storage_path('logs/laravel.log'), "");
 
         // Seeders - /database/seeds
         $this->seed();
@@ -53,7 +52,7 @@ class PostServiceTest extends TestCase
         $this->post3 = Post::factory()->create(['category_id' => 2])->setStatus('unpublished');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldCreateAPost()
     {
         $request = new PostStoreRequest();
@@ -70,7 +69,7 @@ class PostServiceTest extends TestCase
         $this->assertDatabaseHas('posts', ['id' => $post->id]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldUpdateAPost()
     {
         $request = new PostStoreRequest();
@@ -78,7 +77,6 @@ class PostServiceTest extends TestCase
         $data = [
             'title' => 'title updated',
             'title_it' => 'test title it',
-            'title_sl' => 'test title sl',
             'intro_text' => 'test intro text',
             'body' => 'test body',
             'category_id' => 1,
@@ -87,10 +85,14 @@ class PostServiceTest extends TestCase
 
         $this->postService->updatePost($request, $this->post1->id);
 
-        $this->assertDatabaseHas('posts', ['title' => "{\"en\":\"title updated\",\"it\":\"test title it\",\"sl\":\"test title sl\"}"]);
+        $this->assertDatabaseHas('posts', [
+            'id' => $this->post1->id,
+            'title->en' => 'title updated',
+            'title->it' => 'test title it',
+        ]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnAPostById()
     {
         $post = $this->postService->getById($this->post1->id);
@@ -98,7 +100,7 @@ class PostServiceTest extends TestCase
         $this->assertEquals($this->post1->id, $post->id);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnAPostBySlug()
     {
         $post = $this->postService->getBySlug($this->post1->slug);
@@ -106,14 +108,14 @@ class PostServiceTest extends TestCase
         $this->assertEquals($this->post1->slug, $post->slug);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnAllPosts()
     {
         $posts = $this->postService->getPosts(20);
         $this->assertCount(3, $posts);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnAllThePublishedPostsOfASpecificCategory()
     {
       $posts = $this->postService->getPosts(5, [
@@ -123,21 +125,21 @@ class PostServiceTest extends TestCase
       $this->assertCount(2, $posts);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnAllPublishedPosts()
     {
         $posts = $this->postService->getPosts(20, ['status' => 'published']);
         $this->assertCount(2, $posts);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDeleteAPost()
     {
         $this->postService->deletePost($this->post1->id);
         $this->assertDatabaseMissing('posts', ['id' => $this->post1->id]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldGetPostBody()
     {
         $this->post1->body = 'test body';
@@ -148,15 +150,14 @@ class PostServiceTest extends TestCase
         $this->assertEquals($body, 'test body');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldGetNumberPostsCreatedLastThirtyDays()
     {
         $numberPostsCreatedLastThirtyDays = $this->postService->getNumberPostsCreatedLastThirtyDays();
         $this->assertEquals($numberPostsCreatedLastThirtyDays, 3);
     }
 
-    /** @test  */
-//    public function itShouldReturnSeoStructuredDataScript()
+    //    public function itShouldReturnSeoStructuredDataScript()
 //    {
 //        $script = $this->post2->toJsonLdScript();
 //        dd($script);

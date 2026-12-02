@@ -299,7 +299,7 @@ class EventService
                     $repetitonWeekdayNamesArray[] = DateHelpers::decodeRepeatWeeklyOn($repetitonWeekdayNumber);
                 }
                 // create from an array a string with all the values divided by " and "
-                $nameOfTheRepetitionWeekDays = implode(' and ', $repetitonWeekdayNamesArray);
+                $nameOfTheRepetitionWeekDays = implode(' '.__('general.and').' ', $repetitonWeekdayNamesArray);
 
                 //$ret = 'The event happens every '.$nameOfTheRepetitionWeekDays.' until '.$repeatUntil->format('d/m/Y');
                 $format = __('event.the_event_happens_every_x_until_x');

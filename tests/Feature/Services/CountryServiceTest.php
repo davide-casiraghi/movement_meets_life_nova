@@ -9,6 +9,7 @@ use App\Services\CountryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 class CountryServiceTest extends TestCase
 {
@@ -29,8 +30,6 @@ class CountryServiceTest extends TestCase
     {
         parent::setUp();
 
-        // Write to log file
-        file_put_contents(storage_path('logs/laravel.log'), "");
 
         // Seeders - /database/seeds
         $this->seed();
@@ -45,7 +44,7 @@ class CountryServiceTest extends TestCase
         $this->country1 = Country::find(1);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldCreateACountry()
     {
         $request = new countryStoreRequest();
@@ -61,7 +60,7 @@ class CountryServiceTest extends TestCase
         $this->assertDatabaseHas('countries', ['id' => $country->id]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldUpdateACountry()
     {
         $request = new countryStoreRequest();
@@ -78,7 +77,7 @@ class CountryServiceTest extends TestCase
         $this->assertDatabaseHas('countries', ['name' => "test country updated"]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnACountryById()
     {
         $country = $this->countryService->getById($this->country1->id);
@@ -86,14 +85,14 @@ class CountryServiceTest extends TestCase
         $this->assertEquals($this->country1->id, $country->id);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnAllCountries()
     {
         $countrys = $this->countryService->getCountries();
         $this->assertCount(250, $countrys);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDeleteACountry()
     {
         $this->countryService->deletecountry($this->country1->id);

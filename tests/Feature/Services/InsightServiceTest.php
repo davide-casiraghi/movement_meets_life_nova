@@ -9,6 +9,7 @@ use App\Services\InsightService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 class InsightServiceTest extends TestCase
 {
@@ -29,8 +30,6 @@ class InsightServiceTest extends TestCase
     {
         parent::setUp();
 
-        // Write to log file
-        file_put_contents(storage_path('logs/laravel.log'), "");
 
         // Seeders - /database/seeds
         $this->seed();
@@ -46,7 +45,7 @@ class InsightServiceTest extends TestCase
         $this->insight3 = Insight::factory()->create();
     }
 
-    /** @test */
+    #[Test]
     public function itShouldCreateAInsight()
     {
         $request = new insightStoreRequest();
@@ -61,7 +60,7 @@ class InsightServiceTest extends TestCase
         $this->assertDatabaseHas('insights', ['id' => $insight->id]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldUpdateAInsight()
     {
         $request = new insightStoreRequest();
@@ -77,7 +76,7 @@ class InsightServiceTest extends TestCase
         $this->assertDatabaseHas('insights', ['body' => 'test body updated']);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnAInsightById()
     {
         $insight = $this->insightService->getInsightById($this->insight1->id);
@@ -85,14 +84,14 @@ class InsightServiceTest extends TestCase
         $this->assertEquals($this->insight1->id, $insight->id);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnAllInsights()
     {
         $insights = $this->insightService->getInsights(20);
         $this->assertCount(3, $insights);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDeleteAInsight()
     {
         $this->insightService->deleteinsight($this->insight1->id);

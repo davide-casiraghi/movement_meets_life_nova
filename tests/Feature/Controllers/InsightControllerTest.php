@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Symfony\Component\Finder\Exception\AccessDeniedException;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 class InsightControllerTest extends TestCase
 {
@@ -22,8 +23,6 @@ class InsightControllerTest extends TestCase
     {
         parent::setUp();
 
-        // Write to log file
-        file_put_contents(storage_path('logs/laravel.log'), "");
 
         // Seeders - /database/seeds
         $this->seed();
@@ -31,7 +30,7 @@ class InsightControllerTest extends TestCase
         $this->insight1 = Insight::factory()->create();
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDisplayTheInsightsIndexViewToSuperAdmin()
     {
         $user = $this->authenticateAsSuperAdmin();
@@ -42,7 +41,7 @@ class InsightControllerTest extends TestCase
         $response->assertViewIs('insights.index');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDisplayTheInsightsIndexViewToAdminWithInsightIndexPermission()
     {
         $user = $this->authenticateAsAdmin();
@@ -54,7 +53,7 @@ class InsightControllerTest extends TestCase
         $response->assertViewIs('insights.index');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldBlockTheAdminAccessingTheIndexViewWithoutInsightIndexPermission()
     {
         $user = $this->authenticateAsAdmin();
@@ -66,14 +65,14 @@ class InsightControllerTest extends TestCase
         $response->assertStatus(500);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldRedirectTheGuestUserAccessingTheInsightsIndexPageToLoginPage()
     {
         $response = $this->get('insights');
         $response->assertRedirect('/login');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldBlockTheAdminAccessingTheInsightCreatePageWithoutInsightCreatePermission()
     {
         $user = $this->authenticateAsAdmin();
@@ -85,7 +84,7 @@ class InsightControllerTest extends TestCase
         $response->assertStatus(500);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDisplayTheInsightsCreateViewToAdminWithInsightCreatePermission()
     {
         $user = $this->authenticateAsAdmin();
@@ -96,14 +95,14 @@ class InsightControllerTest extends TestCase
         $response->assertViewIs('insights.create');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldRedirectTheGuestUserAccessingTheInsightsCreatePageToLoginPage()
     {
         $response = $this->get('/insights/create');
         $response->assertRedirect('/login');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldShowTheInsightsCreateViewToTheSuperAdmin()
     {
         $user = $this->authenticateAsSuperAdmin();
@@ -113,7 +112,7 @@ class InsightControllerTest extends TestCase
         $response->assertViewIs('insights.create');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldAllowASuperAdminToStoreAValidInsight()
     {
         $superAdmin = $this->authenticateAsSuperAdmin();
@@ -130,7 +129,7 @@ class InsightControllerTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldNotAllowASuperAdminToStoreAnInvalidInsight()
     {
         $superAdmin = $this->authenticateAsSuperAdmin();
@@ -141,7 +140,7 @@ class InsightControllerTest extends TestCase
         $response->assertSessionHasErrors();
     }
 
-    /** @test */
+    #[Test]
     public function itShouldBlockTheAdminAccessingTheInsightEditPageWithoutInsightEditPermission()
     {
         $user = $this->authenticateAsAdmin();
@@ -153,7 +152,7 @@ class InsightControllerTest extends TestCase
         $response->assertStatus(500);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDisplayTheInsightEditViewToAdminWithInsightEditPermission()
     {
         $user = $this->authenticateAsAdmin();
@@ -165,14 +164,14 @@ class InsightControllerTest extends TestCase
         $response->assertViewIs('insights.edit');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldRedirectTheGuestUserAccessingTheInsightsEditPageToLoginPage()
     {
         $response = $this->get("/insights/{$this->insight1->slug}/edit");
         $response->assertRedirect('/login');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldShowTheInsightsEditViewToTheSuperAdmin()
     {
         $user = $this->authenticateAsSuperAdmin();
@@ -182,7 +181,7 @@ class InsightControllerTest extends TestCase
         $response->assertViewIs('insights.edit');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldAllowASuperAdminToUpdateAValidInsight()
     {
         $this->authenticateAsSuperAdmin();
@@ -199,7 +198,7 @@ class InsightControllerTest extends TestCase
         $response->assertRedirect('/insights');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldAllowSuperAdminToDeleteInsights()
     {
         $this->authenticateAsSuperAdmin();
@@ -210,7 +209,7 @@ class InsightControllerTest extends TestCase
         $this->assertModelMissing($this->insight1);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldAllowTheAdminToDeleteAnInsightWithInsightDeletePermission()
     {
         $user = $this->authenticateAsAdmin();
@@ -223,7 +222,7 @@ class InsightControllerTest extends TestCase
         $this->assertNull($this->insight1->fresh());
     }
 
-    /** @test */
+    #[Test]
     public function itShouldNotAllowTheAdminToDeleteAnInsightWithoutInsightDeletePermission()
     {
         $user = $this->authenticateAsAdmin();
@@ -237,7 +236,7 @@ class InsightControllerTest extends TestCase
     }
 
     /** ------------------------------------------------------------------------------------- */
-    /** @test */
+    #[Test]
     public function itShouldDisplayTheInsightShowViewToSuperAdmin()
     {
         $user = $this->authenticateAsSuperAdmin();
@@ -248,7 +247,7 @@ class InsightControllerTest extends TestCase
         $response->assertViewIs('insights.show');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDisplayTheInsightShowViewToAdminWithInsightViewPermission()
     {
         $user = $this->authenticateAsAdmin();
@@ -260,22 +259,24 @@ class InsightControllerTest extends TestCase
         $response->assertViewIs('insights.show');
     }
 
-    /** @test */
-    public function itShouldBlockTheAdminAccessingTheInsightShowViewWithoutInsightViewPermission()
+    #[Test]
+    public function itShouldDisplayTheInsightShowViewToAdminWithoutInsightViewPermission()
     {
-        $user = $this->authenticateAsAdmin();
-
-        $this->withoutExceptionHandling();
-        $this->expectException(AccessDeniedException::class);
+        // The insights are public pages of the website.
+        $this->authenticateAsAdmin();
 
         $response = $this->get("/insights/{$this->insight1->slug}");
-        $response->assertStatus(500);
+
+        $response->assertStatus(200);
+        $response->assertViewIs('insights.show');
     }
 
-    /** @test */
-    public function itShouldRedirectTheGuestUserAccessingTheInsightsShowPageToLoginPage()
+    #[Test]
+    public function itShouldDisplayTheInsightShowViewToGuestUser()
     {
         $response = $this->get("/insights/{$this->insight1->slug}");
-        $response->assertRedirect('/login');
+
+        $response->assertStatus(200);
+        $response->assertViewIs('insights.show');
     }
 }

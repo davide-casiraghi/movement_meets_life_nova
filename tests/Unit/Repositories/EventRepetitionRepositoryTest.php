@@ -16,6 +16,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
 use Illuminate\Database\Eloquent\Collection;
+use PHPUnit\Framework\Attributes\Test;
 
 class EventRepetitionRepositoryTest extends TestCase
 {
@@ -39,8 +40,6 @@ class EventRepetitionRepositoryTest extends TestCase
     {
         parent::setUp();
 
-        // Write to log file
-        file_put_contents(storage_path('logs/laravel.log'), "");
 
         // Seeders - /database/seeds
         $this->seed();
@@ -66,7 +65,7 @@ class EventRepetitionRepositoryTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function it_should_save_weekly_repeat_dates()
     {
         $eventId = 2;
@@ -115,7 +114,7 @@ class EventRepetitionRepositoryTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function it_should_save_monthly_repeat_dates_same_day_number_of_month()
     {
         $eventId = 3;
@@ -146,7 +145,7 @@ class EventRepetitionRepositoryTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function it_should_save_monthly_repeat_dates_same_weekday_of_month()
     {
         $eventId = 3;
@@ -183,7 +182,7 @@ class EventRepetitionRepositoryTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function it_should_save_monthly_repeat_dates_same_day_of_month_from_end()
     {
         $eventId = 3;
@@ -214,7 +213,7 @@ class EventRepetitionRepositoryTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function it_should_save_monthly_repeat_dates_same_weekday_of_month_from_end()
     {
         $eventId = 3;

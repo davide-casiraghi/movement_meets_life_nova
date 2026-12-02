@@ -9,6 +9,7 @@ use App\Services\VenueService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 //use VCR\VCR;
 
 class VenueServiceTest extends TestCase
@@ -30,8 +31,6 @@ class VenueServiceTest extends TestCase
     {
         parent::setUp();
 
-        // Write to log file
-        file_put_contents(storage_path('logs/laravel.log'), "");
 
         // Seeders - /database/seeds
         $this->seed();
@@ -47,7 +46,7 @@ class VenueServiceTest extends TestCase
         $this->venue3 = Venue::factory()->create();
     }
 
-    /** @test */
+    #[Test]
     public function itShouldCreateAVenue()
     {
         $request = new venueStoreRequest();
@@ -67,7 +66,7 @@ class VenueServiceTest extends TestCase
         $this->assertDatabaseHas('venues', ['id' => $venue->id]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldUpdateAVenue()
     {
         $request = new venueStoreRequest();
@@ -88,7 +87,7 @@ class VenueServiceTest extends TestCase
         $this->assertDatabaseHas('venues', ['name' => "test name updated"]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnAVenueById()
     {
         $venue = $this->venueService->getById($this->venue1->id);
@@ -96,29 +95,28 @@ class VenueServiceTest extends TestCase
         $this->assertEquals($this->venue1->id, $venue->id);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnAllVenues()
     {
         $venues = $this->venueService->getVenues(20);
         $this->assertCount(3, $venues);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDeleteAVenue()
     {
         $this->venueService->deletevenue($this->venue1->id);
         $this->assertDatabaseMissing('venues', ['id' => $this->venue1->id]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldGetNumberVenuesCreatedLastThirtyDays()
     {
         $numberVenuesCreatedLastThirtyDays = $this->venueService->getNumberVenuesCreatedLastThirtyDays();
         $this->assertEquals($numberVenuesCreatedLastThirtyDays, 3);
     }
 
-    /** @test */
-   /* public function itShouldGetVenueGpsCoordinates()
+       /* public function itShouldGetVenueGpsCoordinates()
     {
         // Tutorial for this test: https://laracasts.com/lessons/testing-http-requests
         // the output of the API request is saved in the tests/fixtures directory.

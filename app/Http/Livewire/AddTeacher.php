@@ -25,7 +25,7 @@ class AddTeacher extends Component
     public $teachers;
     public $selected;
     public $showModal = false;
-    public $newTeacher;
+    public array $newTeacher = [];
     public $profilePicture;
 
     protected $rules = [

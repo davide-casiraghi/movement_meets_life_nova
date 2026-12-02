@@ -5,6 +5,7 @@ namespace Tests\Unit\Helpers;
 use App\Helpers\TextHelpers;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 class TextHelpersTest extends TestCase
 {
@@ -22,7 +23,7 @@ class TextHelpersTest extends TestCase
         $this->textHelpers = $this->app->make('App\Helpers\TextHelpers');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnTwoAsEstimateReadingTimeInMinutes()
     {
         $content = $this->faker->words(400, true);
@@ -33,18 +34,19 @@ class TextHelpersTest extends TestCase
         $this->assertEquals('2', $estimateReadingTime);
     }
 
-    /** @test */
-    public function itShouldReturnLessThenOneAsEstimateReadingTimeInMinutes()
+    #[Test]
+    public function itShouldCountAShortTextAsOneMinuteOfReading()
     {
         $content = $this->faker->words(100, true);
         $wpm = 200;
         $format = 'minutes';
         $estimateReadingTime = $this->textHelpers->estimateReadingTime($content, $wpm, $format);
 
-        $this->assertEquals('Less then one minute', $estimateReadingTime);
+        // Just the number: the views add the translated unit ("1 min di lettura").
+        $this->assertEquals('1', $estimateReadingTime);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnThirtySecondsAsEstimateReadingTimeInMinutesAndSeconds()
     {
         $content = $this->faker->words(100, true);
@@ -55,7 +57,7 @@ class TextHelpersTest extends TestCase
         $this->assertEquals('30 seconds', $estimateReadingTime);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnOneMinuteAndThirtySecondsAsEstimateReadingTimeInMinutesAndSeconds()
     {
         $content = $this->faker->words(300, true);

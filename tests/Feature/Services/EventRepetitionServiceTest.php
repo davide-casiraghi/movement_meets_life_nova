@@ -10,6 +10,7 @@ use App\Models\Organizer;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Models\Venue;
+use PHPUnit\Framework\Attributes\Test;
 
 use App\Services\EventRepetitionService;
 use App\Services\EventService;
@@ -42,8 +43,6 @@ class EventRepetitionServiceTest extends TestCase
     {
         parent::setUp();
 
-        // Write to log file
-        file_put_contents(storage_path('logs/laravel.log'), "");
 
         // Seeders - /database/seeds
         $this->seed();
@@ -71,7 +70,7 @@ class EventRepetitionServiceTest extends TestCase
         //$this->eventRepetition3 = EventRepetition::factory()->create();
     }
 
-    /** @test */
+    #[Test]
     public function itShouldCreateAnEventRepetition()
     {
         $request = new EventStoreRequest();
@@ -105,7 +104,7 @@ class EventRepetitionServiceTest extends TestCase
         $this->assertDatabaseHas('event_repetitions', ['id' => $event->repetitions->toArray()[0]['id']]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldGetEventRepetitionById()
     {
         $eventRepetition = $this->eventRepetitionService->getById(1);
@@ -113,15 +112,14 @@ class EventRepetitionServiceTest extends TestCase
         $this->assertSame($this->eventRepetition1->id, $eventRepetition->id);
     }
 
-    /** @test */
-    /*public function itShouldDeleteEventRepetitionById()
+        /*public function itShouldDeleteEventRepetitionById()
     {
         $this->eventRepetitionService->deleteEventRepetition(1);
 
         $this->assertDatabaseMissing('event_repetitions', ['id' => 1]);
     }*/
 
-    /** @test */
+    #[Test]
     public function itShouldGetFirstByEventId()
     {
         $firstEventRepetition = $this->eventRepetitionService->getFirstByEventId($this->event1->id);

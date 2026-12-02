@@ -11,6 +11,7 @@ use App\Services\CommentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 class CommentServiceTest extends TestCase
 {
@@ -32,8 +33,6 @@ class CommentServiceTest extends TestCase
     {
         parent::setUp();
 
-        // Write to log file
-        file_put_contents(storage_path('logs/laravel.log'), "");
 
         // Seeders - /database/seeds
         $this->seed();
@@ -52,7 +51,7 @@ class CommentServiceTest extends TestCase
         $this->post1 = Post::factory()->create(['category_id' => 1])->setStatus('published');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldCreateAComment()
     {
         $request = new CommentStoreRequest();

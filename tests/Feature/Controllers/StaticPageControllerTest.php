@@ -2,50 +2,54 @@
 
 namespace Tests\Feature\Controllers;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 class StaticPageControllerTest extends TestCase
 {
-    /** @test */
+    use RefreshDatabase;
+
+    #[Test]
     public function itShouldDisplayTheAboutMePageToGuestUser()
     {
-        $response = $this->get('/about-me');
+        $response = $this->get(route('staticPages.aboutMe'));
 
         $response->assertStatus(200);
         $response->assertViewIs('pages.aboutMe');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDisplayTheTreatmentsPageToGuestUser()
     {
-        $response = $this->get('/treatments-ilan-lev-method');
+        $response = $this->get(route('staticPages.treatments'));
 
         $response->assertStatus(200);
         $response->assertViewIs('pages.treatments');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDisplayTheTreatmentsLearnMorePageToGuestUser()
     {
-        $response = $this->get('/learn-more-ilan-lev-method');
+        $response = $this->get(route('staticPages.treatmentsLearnMore'));
 
         $response->assertStatus(200);
         $response->assertViewIs('pages.treatmentsLearnMore');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDisplayTheContactImprovisationPageToGuestUser()
     {
-        $response = $this->get('/contact-improvisation');
+        $response = $this->get(route('staticPages.contactImprovisation'));
 
         $response->assertStatus(200);
         $response->assertViewIs('pages.contactImprovisation');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDisplayTheWaterContactPageToGuestUser()
     {
-        $response = $this->get('/water-contact');
+        $response = $this->get(route('staticPages.waterContact'));
 
         $response->assertStatus(200);
         $response->assertViewIs('pages.waterContact');

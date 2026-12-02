@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 class QuoteServiceTest extends TestCase
 {
@@ -31,8 +32,6 @@ class QuoteServiceTest extends TestCase
     {
         parent::setUp();
 
-        // Write to log file
-        file_put_contents(storage_path('logs/laravel.log'), "");
 
         // Seeders - /database/seeds
         $this->seed();
@@ -48,7 +47,7 @@ class QuoteServiceTest extends TestCase
         $this->quote3 = Quote::factory()->create(['show_where' => 'both', 'is_published' => true]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldCreateAQuote()
     {
         $request = new quoteStoreRequest();
@@ -64,7 +63,7 @@ class QuoteServiceTest extends TestCase
         $this->assertDatabaseHas('quotes', ['id' => $quote->id]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldUpdateAQuote()
     {
         $request = new quoteStoreRequest();
@@ -81,7 +80,7 @@ class QuoteServiceTest extends TestCase
         $this->assertDatabaseHas('quotes', ['author' => "test author updated"]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnAQuoteById()
     {
         $quote = $this->quoteService->getById($this->quote1->id);
@@ -89,21 +88,21 @@ class QuoteServiceTest extends TestCase
         $this->assertEquals($this->quote1->id, $quote->id);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnAllQuotes()
     {
         $quotes = $this->quoteService->getQuotes(20);
         $this->assertCount(3, $quotes);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDeleteAQuote()
     {
         $this->quoteService->deletequote($this->quote1->id);
         $this->assertDatabaseMissing('quotes', ['id' => $this->quote1->id]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnTheQuoteOfTheDay()
     {
         $quote = $this->quoteService->getQuoteOfTheDay('backend');
@@ -112,7 +111,7 @@ class QuoteServiceTest extends TestCase
         $this->assertSame(2, $quote->id);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldResetQuotesShownAttributeAndReturnTheQuoteOfTheDay()
     {
         // Set all the frontend quotes as shown

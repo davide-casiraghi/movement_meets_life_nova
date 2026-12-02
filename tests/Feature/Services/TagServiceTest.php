@@ -9,6 +9,7 @@ use App\Services\TagService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 class TagServiceTest extends TestCase
 {
@@ -29,8 +30,6 @@ class TagServiceTest extends TestCase
     {
         parent::setUp();
 
-        // Write to log file
-        file_put_contents(storage_path('logs/laravel.log'), "");
 
         // Seeders - /database/seeds
         $this->seed();
@@ -46,7 +45,7 @@ class TagServiceTest extends TestCase
         $this->tag3 = Tag::factory()->create();
     }
 
-    /** @test */
+    #[Test]
     public function itShouldCreateATag()
     {
         $request = new TagStoreRequest();
@@ -60,22 +59,27 @@ class TagServiceTest extends TestCase
         $this->assertDatabaseHas('tags', ['id' => $tag->id]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldUpdateATag()
     {
         $request = new TagStoreRequest();
 
         $data = [
             'tag' => 'test tag updated',
+            'tag_it' => 'tag di prova aggiornato',
         ];
         $request->merge($data);
 
         $this->tagService->updatetag($request, $this->tag1->id);
 
-        $this->assertDatabaseHas('tags', ['tag' => "{\"en\":\"test tag updated\",\"sl\":null}"]);
+        $this->assertDatabaseHas('tags', [
+            'id' => $this->tag1->id,
+            'tag->en' => 'test tag updated',
+            'tag->it' => 'tag di prova aggiornato',
+        ]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnATagById()
     {
         $tag = $this->tagService->getById($this->tag1->id);
@@ -83,7 +87,7 @@ class TagServiceTest extends TestCase
         $this->assertEquals($this->tag1->id, $tag->id);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnATagBySlug()
     {
         $tag = $this->tagService->getBySlug($this->tag1->slug);
@@ -91,14 +95,14 @@ class TagServiceTest extends TestCase
         $this->assertEquals($this->tag1->slug, $tag->slug);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnAllTags()
     {
         $tags = $this->tagService->getTags(20);
         $this->assertCount(3, $tags);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDeleteATag()
     {
         $this->tagService->deletetag($this->tag1->id);

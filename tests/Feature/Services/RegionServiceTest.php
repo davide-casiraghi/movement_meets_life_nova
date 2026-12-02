@@ -9,6 +9,7 @@ use App\Services\RegionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 class RegionServiceTest extends TestCase
 {
@@ -29,8 +30,6 @@ class RegionServiceTest extends TestCase
     {
         parent::setUp();
 
-        // Write to log file
-        file_put_contents(storage_path('logs/laravel.log'), "");
 
         // Seeders - /database/seeds
         $this->seed();
@@ -46,7 +45,7 @@ class RegionServiceTest extends TestCase
         $this->region3 = Region::factory()->create(['country_id' => 1]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldCreateARegion()
     {
         $request = new regionStoreRequest();
@@ -62,7 +61,7 @@ class RegionServiceTest extends TestCase
         $this->assertDatabaseHas('regions', ['id' => $region->id]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldUpdateARegion()
     {
         $request = new regionStoreRequest();
@@ -79,7 +78,7 @@ class RegionServiceTest extends TestCase
         $this->assertDatabaseHas('regions', ['timezone' => '+3:00']);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnARegionById()
     {
         $region = $this->regionService->getById($this->region1->id);
@@ -87,14 +86,14 @@ class RegionServiceTest extends TestCase
         $this->assertEquals($this->region1->id, $region->id);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnAllRegions()
     {
         $regions = $this->regionService->getRegions();
         $this->assertCount(3, $regions);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDeleteARegion()
     {
         $this->regionService->deleteregion($this->region1->id);

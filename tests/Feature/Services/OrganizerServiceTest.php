@@ -10,6 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
 use Illuminate\Database\Eloquent\Collection;
+use PHPUnit\Framework\Attributes\Test;
 
 class OrganizerServiceTest extends TestCase
 {
@@ -30,8 +31,6 @@ class OrganizerServiceTest extends TestCase
     {
         parent::setUp();
 
-        // Write to log file
-        file_put_contents(storage_path('logs/laravel.log'), "");
 
         // Seeders - /database/seeds
         $this->seed();
@@ -47,7 +46,7 @@ class OrganizerServiceTest extends TestCase
         $this->organizer3 = Organizer::factory()->create();
     }
 
-    /** @test */
+    #[Test]
     public function itShouldCreateAnOrganizer()
     {
         $user = $this->authenticateAsUser();
@@ -70,7 +69,7 @@ class OrganizerServiceTest extends TestCase
         $this->assertDatabaseHas('organizers', ['name' => 'test new name']);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldUpdateAnOrganizer()
     {
         $request = new OrganizerStoreRequest();
@@ -91,7 +90,7 @@ class OrganizerServiceTest extends TestCase
         $this->assertDatabaseHas('organizers', ['name' => 'name updated']);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnAnOrganizerById()
     {
         $organizer = $this->organizerService->getById($this->organizer1->id);
@@ -99,28 +98,28 @@ class OrganizerServiceTest extends TestCase
         $this->assertEquals($this->organizer1->id, $organizer->id);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnAnOrganizerBySlug()
     {
         $organizer = $this->organizerService->getBySlug($this->organizer1->slug);
         $this->assertEquals($this->organizer1->slug, $organizer->slug);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnAllOrganizers()
     {
         $organizers = $this->organizerService->getOrganizers(20);
         $this->assertCount(3, $organizers);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDeleteAnOrganizer()
     {
         $this->organizerService->deleteOrganizer($this->organizer1->id);
         $this->assertDatabaseMissing('organizers', ['id' => $this->organizer1->id]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnNumberOrganizersCreatedLastThirtyDays()
     {
         $number = $this->organizerService->getNumberOrganizersCreatedLastThirtyDays();

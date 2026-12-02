@@ -9,6 +9,7 @@ use App\Services\EventCategoryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 class EventCategoryServiceTest extends TestCase
 {
@@ -29,8 +30,6 @@ class EventCategoryServiceTest extends TestCase
     {
         parent::setUp();
 
-        // Write to log file
-        file_put_contents(storage_path('logs/laravel.log'), "");
 
         // Seeders - /database/seeds
         $this->seed();
@@ -46,7 +45,7 @@ class EventCategoryServiceTest extends TestCase
         $this->eventCategory3 = EventCategory::factory()->create();
     }
 
-    /** @test */
+    #[Test]
     public function itShouldCreateAEventCategory()
     {
         $request = new EventCategoryStoreRequest();
@@ -61,7 +60,7 @@ class EventCategoryServiceTest extends TestCase
         $this->assertDatabaseHas('event_categories', ['id' => $eventCategory->id]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldUpdateAEventCategory()
     {
         $request = new EventCategoryStoreRequest();
@@ -77,7 +76,7 @@ class EventCategoryServiceTest extends TestCase
         $this->assertDatabaseHas('event_categories', ['name' => 'test name updated']);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnAEventCategoryById()
     {
         $eventCategory = $this->eventCategoryService->getById($this->eventCategory1->id);
@@ -85,14 +84,14 @@ class EventCategoryServiceTest extends TestCase
         $this->assertEquals($this->eventCategory1->id, $eventCategory->id);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnAllEventCategories()
     {
         $eventCategories = $this->eventCategoryService->getEventCategories();
         $this->assertCount(15, $eventCategories); // 12 are created by the seeder
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDeleteAEventCategory()
     {
         $this->eventCategoryService->deleteEventCategory($this->eventCategory1->id);

@@ -2,12 +2,13 @@
 
 namespace App\Repositories;
 
+use App\Repositories\Concerns\AssignsTranslations;
 use App\Models\Quote;
-use Illuminate\Support\Facades\Config;
-use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 
 class QuoteRepository implements QuoteRepositoryInterface
 {
+    use AssignsTranslations;
+
 
     /**
      * Get all Quote terms.
@@ -119,16 +120,10 @@ class QuoteRepository implements QuoteRepositoryInterface
     public function assignDataAttributes(Quote $quote, array $data): Quote
     {
         $quote->author = $data['author'];
-        $quote->description = $data['description'];
         $quote->is_published = (isset($data['is_published'])) ? 1 : 0;
         $quote->show_where = $data['show_where'];
 
-        // Translations
-        foreach (LaravelLocalization::getSupportedLocales() as $countryCode => $countryAvTrans) {
-            if ($countryCode != Config::get('app.fallback_locale')) {
-                $quote->setTranslation('description', $countryCode, $data['description_' . $countryCode] ?? null);
-            }
-        }
+        $this->assignTranslatable($quote, 'description', $data);
 
         return $quote;
     }

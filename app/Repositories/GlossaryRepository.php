@@ -2,12 +2,13 @@
 
 namespace App\Repositories;
 
+use App\Repositories\Concerns\AssignsTranslations;
 use App\Models\Glossary;
-use Illuminate\Support\Facades\Config;
-use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 
 class GlossaryRepository implements GlossaryRepositoryInterface
 {
+    use AssignsTranslations;
+
 
     /**
      * Get all Glossary terms.
@@ -134,19 +135,11 @@ class GlossaryRepository implements GlossaryRepositoryInterface
      */
     public function assignDataAttributes(Glossary $glossary, array $data): Glossary
     {
-        $glossary->term = $data['term'];
-        $glossary->definition = $data['definition'];
-        $glossary->body = $data['body'];
         $glossary->question_type = $data['question_type'];
         $glossary->is_published = (isset($data['is_published'])) ? 1 : 0;
 
-        // Translations
-        foreach (LaravelLocalization::getSupportedLocales() as $countryCode => $countryAvTrans) {
-            if ($countryCode != Config::get('app.fallback_locale')) {
-                $glossary->setTranslation('term', $countryCode, $data['term_' . $countryCode] ?? null);
-                $glossary->setTranslation('definition', $countryCode, $data['definition_' . $countryCode] ?? null);
-                $glossary->setTranslation('body', $countryCode, $data['body_' . $countryCode] ?? null);
-            }
+        foreach (['term', 'definition', 'body'] as $field) {
+            $this->assignTranslatable($glossary, $field, $data);
         }
 
         return $glossary;

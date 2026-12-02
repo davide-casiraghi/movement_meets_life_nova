@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 use Livewire\Livewire;
 use Tests\TestCase;
 use App\Http\Livewire\AddTeacher;
+use PHPUnit\Framework\Attributes\Test;
 
 class AddTeacherTest extends TestCase
 {
@@ -22,26 +23,25 @@ class AddTeacherTest extends TestCase
     {
         parent::setUp();
 
-        // Write to log file
-        file_put_contents(storage_path('logs/laravel.log'), "");
 
         // Seeders - /database/seeds
         $this->seed();
     }
 
-    /** @test */
+    #[Test]
     public function itShouldShowTheAddTeacherModal()
     {
         $teachers = [];
         $selected = [];
 
+        // The title of the modal is in the language of the page.
         Livewire::test(AddTeacher::class, [$teachers, $selected])
-            ->assertDontSee('Create new teacher')
+            ->assertDontSee(__('teacher.create_new_teacher'))
             ->set('showModal', true)
-            ->assertSee('Create new teacher');
+            ->assertSee(__('teacher.create_new_teacher'));
     }
 
-    /** @test */
+    #[Test]
     public function itShouldStoreTheNewTeacherOnDb()
     {
         $user = $this->authenticateAsSuperAdmin();
@@ -66,7 +66,7 @@ class AddTeacherTest extends TestCase
         $this->assertTrue(Teacher::where('name', 'test name')->exists());
     }
 
-    /** @test  */
+    #[Test]
     public function eventCreatePageShouldContainAddTeacherComponent()
     {
         $user = $this->authenticateAsSuperAdmin();
@@ -74,7 +74,7 @@ class AddTeacherTest extends TestCase
         $this->get('/events/create')->assertSeeLivewire('add-teacher');
     }
 
-    /** @test  */
+    #[Test]
     public function teacherNameShouldBeRequired()
     {
         $user = $this->authenticateAsSuperAdmin();

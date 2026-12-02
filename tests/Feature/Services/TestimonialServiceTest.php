@@ -9,6 +9,7 @@ use App\Services\TestimonialService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 class TestimonialServiceTest extends TestCase
 {
@@ -29,8 +30,6 @@ class TestimonialServiceTest extends TestCase
     {
         parent::setUp();
 
-        // Write to log file
-        file_put_contents(storage_path('logs/laravel.log'), "");
 
         // Seeders - /database/seeds
         $this->seed();
@@ -46,7 +45,7 @@ class TestimonialServiceTest extends TestCase
         $this->testimonial3 = Testimonial::factory()->create()->setStatus('published');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldCreateATestimonial()
     {
         $request = new testimonialStoreRequest();
@@ -65,7 +64,7 @@ class TestimonialServiceTest extends TestCase
         $this->assertDatabaseHas('testimonials', ['id' => $testimonial->id]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldUpdateATestimonial()
     {
         $request = new testimonialStoreRequest();
@@ -76,6 +75,7 @@ class TestimonialServiceTest extends TestCase
             'email' => 'test@test.com',
             'profession' => 'test profession updated',
             'feedback' => 'test feedback updated',
+            'feedback_it' => 'feedback di prova aggiornato',
             'feedback_short' => 'test feedback short',
             'country_id' => 1,
         ];
@@ -83,10 +83,35 @@ class TestimonialServiceTest extends TestCase
 
         $this->testimonialService->updatetestimonial($request, $this->testimonial1->id);
 
-        $this->assertDatabaseHas('testimonials', ['feedback' => "{\"en\":\"test feedback updated\",\"sl\":null}"]);
+        $this->assertDatabaseHas('testimonials', [
+            'id' => $this->testimonial1->id,
+            'feedback->en' => 'test feedback updated',
+            'feedback->it' => 'feedback di prova aggiornato',
+        ]);
     }
 
-    /** @test */
+    #[Test]
+    public function aTestimonialFromThePublicFormIsSavedInTheLanguageOfThePage()
+    {
+        // The public form has no translation tabs: the visitor writes in the language of the page.
+        app()->setLocale('it');
+        $request = new testimonialStoreRequest();
+        $request->merge([
+            'name' => 'Maria',
+            'surname' => 'Bianchi',
+            'email' => 'maria@example.test',
+            'profession' => 'Insegnante',
+            'feedback' => 'Mi sono trovata benissimo',
+            'country_id' => 1,
+        ]);
+
+        $testimonial = $this->testimonialService->createTestimonial($request);
+
+        $this->assertSame('Mi sono trovata benissimo', $testimonial->getTranslation('feedback', 'it', false));
+        $this->assertSame('Insegnante', $testimonial->getTranslation('profession', 'it', false));
+    }
+
+    #[Test]
     public function itShouldReturnATestimonialById()
     {
         $testimonial = $this->testimonialService->getById($this->testimonial1->id);
@@ -94,14 +119,14 @@ class TestimonialServiceTest extends TestCase
         $this->assertEquals($this->testimonial1->id, $testimonial->id);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnAllTestimonials()
     {
         $testimonials = $this->testimonialService->getTestimonials(20);
         $this->assertCount(3, $testimonials);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDeleteATestimonial()
     {
         $this->testimonialService->deletetestimonial($this->testimonial1->id);

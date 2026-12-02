@@ -10,6 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Symfony\Component\Finder\Exception\AccessDeniedException;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 class PostControllerTest extends TestCase
 {
@@ -27,8 +28,6 @@ class PostControllerTest extends TestCase
     {
         parent::setUp();
 
-        // Write to log file
-        file_put_contents(storage_path('logs/laravel.log'), "");
 
         // Seeders - /database/seeds
         $this->seed();
@@ -43,14 +42,14 @@ class PostControllerTest extends TestCase
         //$this->post3 = Post::factory()->create(['category_id' => 1, 'user_id' => 1])->setStatus('published');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldRedirectTheGuestUserAccessingThePostsIndexPageToLoginPage()
     {
         $response = $this->get('posts');
         $response->assertRedirect('/login');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDisplayThePostsIndexViewToSuperAdmin()
     {
         $user = $this->authenticateAsSuperAdmin();
@@ -61,7 +60,7 @@ class PostControllerTest extends TestCase
         $response->assertViewIs('posts.index');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldBlockTheAdminAccessingTheIndexViewWithoutPostIndexPermission()
     {
         $user = $this->authenticateAsAdmin();
@@ -73,7 +72,7 @@ class PostControllerTest extends TestCase
         $response->assertStatus(500);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDisplayThePostsIndexViewToAdminWithPostIndexPermission()
     {
         $user = $this->authenticateAsAdmin();
@@ -85,7 +84,7 @@ class PostControllerTest extends TestCase
         $response->assertViewIs('posts.index');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDisplayThePostsShowViewToGuestUser()
     {
         $response = $this->get("/posts/{$this->post1->slug}");
@@ -94,7 +93,7 @@ class PostControllerTest extends TestCase
         $response->assertViewIs('posts.show');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldGenerateATranslatedSlugForEachLanguageOfTheTitle()
     {
         $post = Post::factory()->create([
@@ -107,7 +106,7 @@ class PostControllerTest extends TestCase
         $this->assertEquals('spalla-congelata', $post->getTranslation('slug', 'it'));
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDisplayThePostFromItsSlugInTheCurrentLanguage()
     {
         Post::factory()->create([
@@ -122,7 +121,7 @@ class PostControllerTest extends TestCase
         $response->assertViewIs('posts.show');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldPermanentlyRedirectTheOldAddressToTheTranslatedSlug()
     {
         $post = Post::factory()->create([
@@ -139,7 +138,7 @@ class PostControllerTest extends TestCase
         $response->assertRedirect(route('posts.show', 'spalla-congelata'));
     }
 
-    /** @test */
+    #[Test]
     public function itShouldPermanentlyRedirectTheSlugOfAnotherLanguageToTheTranslatedSlug()
     {
         Post::factory()->create([
@@ -154,7 +153,7 @@ class PostControllerTest extends TestCase
         $response->assertRedirect(route('posts.show', 'spalla-congelata'));
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDisplayAPostNotTranslatedInTheCurrentLanguageWithoutRedirecting()
     {
         Post::factory()->create([
@@ -169,14 +168,14 @@ class PostControllerTest extends TestCase
         $response->assertViewIs('posts.show');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldRedirectTheGuestUserAccessingThePostsCreatePageToLoginPage()
     {
         $response = $this->get('/posts/create');
         $response->assertRedirect('/login');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldShowThePostsCreateViewToTheSuperAdmin()
     {
         $user = $this->authenticateAsSuperAdmin();
@@ -186,7 +185,7 @@ class PostControllerTest extends TestCase
         $response->assertViewIs('posts.create');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldBlockTheAdminAccessingThePostCreatePageWithoutPostCreatePermission()
     {
         $user = $this->authenticateAsAdmin();
@@ -198,7 +197,7 @@ class PostControllerTest extends TestCase
         $response->assertStatus(500);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDisplayThePostsCreateViewToAdminWithPostCreatePermission()
     {
         $user = $this->authenticateAsAdmin();
@@ -210,14 +209,14 @@ class PostControllerTest extends TestCase
         $response->assertViewIs('posts.create');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldRedirectTheGuestUserAccessingThePostsEditPageToLoginPage()
     {
         $response = $this->get("/posts/{$this->post1->id}/edit");
         $response->assertRedirect('/login');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldShowThePostsEditViewToTheSuperAdmin()
     {
         $user = $this->authenticateAsSuperAdmin();
@@ -227,7 +226,7 @@ class PostControllerTest extends TestCase
         $response->assertViewIs('posts.edit');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldBlockTheAdminAccessingThePostEditPageWithoutPostEditPermission()
     {
         $user = $this->authenticateAsAdmin();
@@ -239,7 +238,7 @@ class PostControllerTest extends TestCase
         $response->assertStatus(500);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDisplayThePostEditViewToAdminWithPostEditPermission()
     {
         $user = $this->authenticateAsAdmin();
@@ -251,7 +250,7 @@ class PostControllerTest extends TestCase
         $response->assertViewIs('posts.edit');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldAllowSuperAdminToDeletePosts()
     {
         $this->authenticateAsSuperAdmin();
@@ -262,7 +261,7 @@ class PostControllerTest extends TestCase
         $this->assertModelMissing($this->post1);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldNotAllowTheAdminToDeleteAPostWithoutPostDeletePermission()
     {
         $user = $this->authenticateAsAdmin();
@@ -275,7 +274,7 @@ class PostControllerTest extends TestCase
         $response->assertStatus(500);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldAllowTheAdminToDeleteAPostWithPostDeletePermission()
     {
         $user = $this->authenticateAsAdmin();
@@ -288,13 +287,14 @@ class PostControllerTest extends TestCase
         $this->assertNull($this->post1->fresh());
     }
 
-    /** @test */
+    #[Test]
     public function itShouldAllowASuperAdminToStoreAValidPost()
     {
         $superAdmin = $this->authenticateAsSuperAdmin();
 
         $parameters = [
             'title' => 'test title',
+            'title_it' => 'titolo di prova',
             'intro_text' => 'test intro text',
             'body' => 'test body',
             'category_id' => 1,
@@ -303,12 +303,14 @@ class PostControllerTest extends TestCase
         $response = $this->post('/posts', $parameters);
 
         $response->assertRedirect('/posts');
+        // Admin form: the main title is English, the tab the Italian one; each has its slug.
         $this->assertDatabaseHas('posts', [
-            'slug' => 'test-title',
+            'slug->en' => 'test-title',
+            'slug->it' => 'titolo-di-prova',
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldNotAllowASuperAdminToStoreAnInvalidPost()
     {
         $superAdmin = $this->authenticateAsSuperAdmin();
@@ -319,13 +321,14 @@ class PostControllerTest extends TestCase
         $response->assertSessionHasErrors();
     }
 
-    /** @test */
+    #[Test]
     public function itShouldAllowASuperAdminToUpdateAValidPost()
     {
         $this->authenticateAsSuperAdmin();
 
         $parameters = [
             'title' => 'test title updated',
+            'title_it' => 'titolo di prova aggiornato',
             'intro_text' => 'test intro text',
             'body' => 'test body',
             'category_id' => 1,
@@ -334,15 +337,17 @@ class PostControllerTest extends TestCase
         $response = $this->put("/posts/{$this->post1->id}", $parameters);
 
         $this->assertDatabaseHas('posts', [
-            'slug' => 'test-title-updated',
+            'id' => $this->post1->id,
+            'slug->en' => 'test-title-updated',
+            'slug->it' => 'titolo-di-prova-aggiornato',
         ]);
         $response->assertRedirect('/posts');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDisplayTheBlogToGuestUser()
     {
-        $response = $this->get("/blog");
+        $response = $this->get(route('posts.blog'));
 
         $response->assertStatus(200);
         $response->assertViewIs('posts.blog');

@@ -9,6 +9,7 @@ use App\Services\PostCategoryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 class PostCategoryServiceTest extends TestCase
 {
@@ -29,8 +30,6 @@ class PostCategoryServiceTest extends TestCase
     {
         parent::setUp();
 
-        // Write to log file
-        file_put_contents(storage_path('logs/laravel.log'), "");
 
         // Seeders - /database/seeds
         $this->seed();
@@ -46,7 +45,7 @@ class PostCategoryServiceTest extends TestCase
         $this->postCategory3 = PostCategory::factory()->create();
     }
 
-    /** @test */
+    #[Test]
     public function itShouldCreateAPostCategory()
     {
         $request = new PostCategoryStoreRequest();
@@ -61,7 +60,7 @@ class PostCategoryServiceTest extends TestCase
         $this->assertDatabaseHas('post_categories', ['id' => $postCategory->id]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldUpdateAPostCategory()
     {
         $request = new PostCategoryStoreRequest();
@@ -77,7 +76,7 @@ class PostCategoryServiceTest extends TestCase
         $this->assertDatabaseHas('post_categories', ['name' => 'test name updated']);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnAPostCategoryById()
     {
         $postCategory = $this->postCategoryService->getById($this->postCategory1->id);
@@ -85,14 +84,14 @@ class PostCategoryServiceTest extends TestCase
         $this->assertEquals($this->postCategory1->id, $postCategory->id);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnAllPostCategories()
     {
         $postCategories = $this->postCategoryService->getPostCategories(20);
         $this->assertCount(5, $postCategories);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDeleteAPostCategory()
     {
         $this->postCategoryService->deletePostCategory($this->postCategory1->id);

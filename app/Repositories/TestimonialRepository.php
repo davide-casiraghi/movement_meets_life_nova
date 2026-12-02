@@ -2,13 +2,14 @@
 
 namespace App\Repositories;
 
+use App\Repositories\Concerns\AssignsTranslations;
 use App\Models\Testimonial;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Config;
-use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 
 class TestimonialRepository implements TestimonialRepositoryInterface
 {
+    use AssignsTranslations;
+
     /**
      * Get all Testimonials.
      *
@@ -127,11 +128,8 @@ class TestimonialRepository implements TestimonialRepositoryInterface
      */
     public function assignDataAttributes(Testimonial $testimonial, array $data): Testimonial
     {
-        $testimonial->feedback = $data['feedback'] ?? null;
-        $testimonial->feedback_short = $data['feedback_short'] ?? null;
         $testimonial->name = $data['name'] ?? null;
         $testimonial->surname = $data['surname'] ?? null;
-        $testimonial->profession = $data['profession'] ?? null;
         $testimonial->country_id = $data['country_id'] ?? null;
         $testimonial->email = $data['email'] ?? null;
 
@@ -141,13 +139,8 @@ class TestimonialRepository implements TestimonialRepositoryInterface
         //$testimonial->publish_agreement =  ($data['publish_agreement'] == 'on') ? 1 : 0;
         //$testimonial->personal_data_agreement =  ($data['personal_data_agreement'] == 'on') ? 1 : 0;
 
-        // Translations
-        foreach (LaravelLocalization::getSupportedLocales() as $countryCode => $countryAvTrans) {
-            if ($countryCode != Config::get('app.fallback_locale')) {
-                $testimonial->setTranslation('feedback', $countryCode, $data['feedback_' . $countryCode] ?? null);
-                $testimonial->setTranslation('feedback_short', $countryCode, $data['feedback_short_' . $countryCode] ?? null);
-                $testimonial->setTranslation('profession', $countryCode, $data['profession_' . $countryCode] ?? null);
-            }
+        foreach (['feedback', 'feedback_short', 'profession'] as $field) {
+            $this->assignTranslatable($testimonial, $field, $data);
         }
 
         return $testimonial;

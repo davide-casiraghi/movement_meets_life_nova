@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
 use Illuminate\Database\Eloquent\Collection;
+use PHPUnit\Framework\Attributes\Test;
 
 class GlossaryServiceTest extends TestCase
 {
@@ -35,8 +36,6 @@ class GlossaryServiceTest extends TestCase
     {
         parent::setUp();
 
-        // Write to log file
-        file_put_contents(storage_path('logs/laravel.log'), "");
 
         // Seeders - /database/seeds
         $this->seed();
@@ -77,7 +76,7 @@ class GlossaryServiceTest extends TestCase
 
     }
 
-    /** @test */
+    #[Test]
     public function itShouldCreateAGlossary()
     {
         $request = new GlossaryStoreRequest();
@@ -96,13 +95,14 @@ class GlossaryServiceTest extends TestCase
         $this->assertDatabaseHas('glossary_variants', ['glossary_id' => $glossaryTerm->id]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldUpdateAGlossary()
     {
         $request = new GlossaryStoreRequest();
 
         $data = [
             'term' => 'term updated',
+            'term_it' => 'termine aggiornato',
             'definition' => 'test term definition updated',
             'body' => 'test term body updated',
             'question_type' => 1,
@@ -111,10 +111,15 @@ class GlossaryServiceTest extends TestCase
 
         $this->glossaryService->updateGlossary($request, $this->glossary1->id);
 
-        $this->assertDatabaseHas('glossaries', ['term' => "{\"en\":\"term updated\",\"sl\":null}"]);
+        // Admin form: the main field is English, the tab the Italian translation.
+        $this->assertDatabaseHas('glossaries', [
+            'id' => $this->glossary1->id,
+            'term->en' => 'term updated',
+            'term->it' => 'termine aggiornato',
+        ]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnGlossaryById()
     {
         $glossary = $this->glossaryService->getById($this->glossary1->id);
@@ -122,28 +127,28 @@ class GlossaryServiceTest extends TestCase
         $this->assertEquals($this->glossary1->id, $glossary->id);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnGlossaryBySlug()
     {
         $glossary = $this->glossaryService->getBySlug($this->glossary1->slug);
         $this->assertEquals($this->glossary1->slug, $glossary->slug);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnAllGlossariess()
     {
         $glossarys = $this->glossaryService->getGlossaries(20);
         $this->assertCount(3, $glossarys);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDeleteAGlossary()
     {
         $this->glossaryService->deleteGlossary($this->glossary1->id);
         $this->assertDatabaseMissing('glossaries', ['id' => $this->glossary1->id]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnThatTheTermIsPresent()
     {
         $text = "In velit sapien, viverra at felis molestie, placerat egestas nunc.";
@@ -153,7 +158,7 @@ class GlossaryServiceTest extends TestCase
         $this->assertSame(true, $termPresent);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnThatTheTermIsNotPresent()
     {
         $text = "In velit sapien, viverra at felis molestie, placerat egestas nunc.";
@@ -163,17 +168,20 @@ class GlossaryServiceTest extends TestCase
         $this->assertSame(false, $termPresent);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldMarkGlossaryTerms()
     {
+        // The terms are marked in the language of the page.
+        app()->setLocale('en');
         $text = "In velit kinesphere, viverra at felis molestie, placerat egestas nunc.";
+        $this->assertStringContainsString("<a href='/glossaries/", $this->glossaryService->markGlossaryTerms($text));
 
-        $textWithHoverableTerm = $this->glossaryService->markGlossaryTerms($text);
-
-        $this->assertStringContainsString("<a href='/glossaries/", $textWithHoverableTerm);
+        app()->setLocale('it');
+        $text = "Nella kinesfera, viverra at felis molestie, placerat egestas nunc.";
+        $this->assertStringContainsString("<a href='/glossaries/", $this->glossaryService->markGlossaryTerms($text));
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReplaceGlossaryVariant()
     {
         $text = "In velit kinesphere, viverra at felis molestie, placerat egestas nunc.";
@@ -186,7 +194,7 @@ class GlossaryServiceTest extends TestCase
         $this->assertStringContainsString("<a href='/glossaries/", $textWithTermReplaced);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldAttachTermDescription()
     {
         $text = "In velit kinesphere, viverra at felis molestie, placerat egestas nunc.";
@@ -197,8 +205,7 @@ class GlossaryServiceTest extends TestCase
     }
 
     // TODO
-//    /** @test  */
-//    public function itShouldReturnSeoStructuredDataScript()
+//    //    public function itShouldReturnSeoStructuredDataScript()
 //    {
 //        $script = $this->glossary1->toJsonLdScript();
 //        dd($script);

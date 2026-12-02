@@ -18,6 +18,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 use Illuminate\Database\Eloquent\Collection;
+use PHPUnit\Framework\Attributes\Test;
 
 class EventServiceTest extends TestCase
 {
@@ -41,8 +42,9 @@ class EventServiceTest extends TestCase
     {
         parent::setUp();
 
-        // Write to log file
-        file_put_contents(storage_path('logs/laravel.log'), "");
+        // The repetition strings are checked in English (see itShouldDescribeTheRepetitionInItalian for Italian).
+        app()->setLocale('en');
+
 
         // Seeders - /database/seeds
         $this->seed();
@@ -81,7 +83,7 @@ class EventServiceTest extends TestCase
 
     }
 
-    /** @test */
+    #[Test]
     public function itShouldCreateAnEvent()
     {
         $request = new EventStoreRequest();
@@ -107,7 +109,7 @@ class EventServiceTest extends TestCase
         $this->assertDatabaseHas('events', ['title' => 'test title']);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldUpdateAnEvent()
     {
         $request = new EventStoreRequest();
@@ -133,7 +135,7 @@ class EventServiceTest extends TestCase
         $this->assertDatabaseHas('events', ['title' => 'test title updated']);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldCreateAWeeklyEvent()
     {
         $user = $this->authenticateAsUser();
@@ -193,7 +195,7 @@ class EventServiceTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldCreateAMonthlyEvent()
     {
         $user = $this->authenticateAsUser();
@@ -245,7 +247,7 @@ class EventServiceTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnEventById()
     {
         $event = $this->eventService->getById($this->event1->id);
@@ -253,22 +255,21 @@ class EventServiceTest extends TestCase
         $this->assertEquals($this->event1->id, $event->id);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnEventBySlug()
     {
         $event = $this->eventService->getBySlug($this->event1->slug);
         $this->assertEquals($this->event1->slug, $event->slug);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnAllEvents()
     {
         $events = $this->eventService->getEvents(20);
         $this->assertCount(3, $events);
     }
 
-    /** @test */
-    /*public function it_should_search_members_by_email()
+        /*public function it_should_search_members_by_email()
     {
         $searchParameters = ['email' => 'info@aaa.com'];
         $users = $this->memberService->getMembers(20, $searchParameters);
@@ -276,23 +277,21 @@ class EventServiceTest extends TestCase
     }*/
 
 
-    /** @test */
-    /*public function it_should_search_members_by_region()
+        /*public function it_should_search_members_by_region()
     {
         $searchParameters = ['regionId' => 5];
         $users = $this->memberService->getMembers(20, $searchParameters);
         $this->assertCount(1, $users);
     }*/
 
-    /** @test */
-    /*public function it_should_return_number_of_pending_members()
+        /*public function it_should_return_number_of_pending_members()
     {
         $numberPendingMembers = $this->memberService->countAllPendingMembers();
 
         $this->assertEquals(2, $numberPendingMembers);
     }*/
 
-    /** @test */
+    #[Test]
     public function itShouldReturnEventDateTimeParameters()
     {
         $event = $this->event1;
@@ -309,7 +308,7 @@ class EventServiceTest extends TestCase
         $this->assertArrayHasKey('multipleDates', $eventDateTimeParameters);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnEventMonthlySelectOptions()
     {
         $date = '16/11/2020';
@@ -324,7 +323,7 @@ class EventServiceTest extends TestCase
 
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnEventRepetitionStringForOneTimeEvent()
     {
         $event = Event::factory()->create([
@@ -341,7 +340,7 @@ class EventServiceTest extends TestCase
         $this->assertEquals("From 14/01/2020 to 16/01/2020", $repetitionTextString);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnEventRepetitionWeeklyStringForWeeklyRepeatEvent()
     {
         $event = Event::factory()->create([
@@ -359,7 +358,24 @@ class EventServiceTest extends TestCase
         $this->assertEquals("The event happens every Monday and Wednesday until 16/12/2025", $repetitionTextString);
     }
 
-    /** @test */
+    #[Test]
+    public function itShouldDescribeTheRepetitionInItalian()
+    {
+        app()->setLocale('it');
+        $event = Event::factory()->create([
+            'repeat_type' => 2,
+            'repeat_weekly_on' => '1,3',
+            'repeat_until' => Carbon::createFromFormat('d/m/Y', "16/12/2025"),
+        ]);
+        $eventRepetition = EventRepetition::factory()->create(['event_id' => $event->id]);
+
+        $this->assertEquals(
+            "L'evento si verifica ogni lunedì e mercoledì fino al 16/12/2025",
+            $this->eventService->getRepetitionTextString($event, $eventRepetition)
+        );
+    }
+
+    #[Test]
     public function itShouldReturnEventRepetitionMonthlyStringForMonthlyRepeatEvent()
     {
         $event = Event::factory()->create([
@@ -377,7 +393,7 @@ class EventServiceTest extends TestCase
         $this->assertEquals("The event happens the 4th Monday of the month until 16/12/2025", $repetitionTextString);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnEventRepetitionMultipleDatesStringForMultipleDatesRepeatEvent()
     {
         $event = Event::factory()->create([
@@ -395,7 +411,7 @@ class EventServiceTest extends TestCase
         $this->assertEquals("The event happens on this dates: 14/01/2020, 1/3/2020, 15/5/2020, 7/6/2020", $repetitionTextString);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnTheReportMisuseReasonDescription()
     {
         $reportMisuseReasonDescription = $this->eventService->getReportMisuseReasonDescription(1);
@@ -403,7 +419,7 @@ class EventServiceTest extends TestCase
         $this->assertEquals("Not about Contact Improvisation", $reportMisuseReasonDescription);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnDayOfTheMonthFromMonthBeginningString()
     {
         $onMonthlyKindCode = '0|7';
@@ -412,7 +428,7 @@ class EventServiceTest extends TestCase
         $this->assertEquals("the 7th day of the month", $onMonthlyKind);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnWeekdayOfTheMonthFromMonthBeginningString()
     {
         $onMonthlyKindCode = '1|2|4';
@@ -421,7 +437,7 @@ class EventServiceTest extends TestCase
         $this->assertEquals("the 2nd Thursday of the month", $onMonthlyKind);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnsDayOfTheMonthFromMonthEndString()
     {
         $onMonthlyKindCode = '2|20';
@@ -430,7 +446,7 @@ class EventServiceTest extends TestCase
         $this->assertEquals("the 21st to last day of the month", $onMonthlyKind);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnWeekdayOfTheMonthFromMonthEndString()
     {
         $onMonthlyKindCode = '3|3|4';
@@ -439,21 +455,21 @@ class EventServiceTest extends TestCase
         $this->assertEquals("the 4th to last Thursday of the month", $onMonthlyKind);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldDeleteAnEvent()
     {
         $this->eventService->deleteEvent($this->event1->id);
         $this->assertDatabaseMissing('events', ['id' => $this->event1->id]);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldGetNumberTeachersCreatedLastThirtyDays()
     {
         $numberEventsCreatedLastThirtyDays = $this->eventService->getNumberEventsCreatedLastThirtyDays();
         $this->assertEquals($numberEventsCreatedLastThirtyDays, 3);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnRepetitiveEventsExpiringInOneWeek()
     {
         $this->event1->repeat_type = 2; // One time event(1), Weekly(2), Monthly(3)
@@ -469,7 +485,7 @@ class EventServiceTest extends TestCase
         $this->assertCount(1, $events);
     }
 
-    /** @test  */
+    #[Test]
     public function itShouldSendEmailToExpiringEventsOrganizers()
     {
         $this->event1->repeat_type = 2; // One time event(1), Weekly(2), Monthly(3)
@@ -501,16 +517,14 @@ class EventServiceTest extends TestCase
     }
 
     // TODO
-//    /** @test  */
-//    public function itShouldReturnSeoStructuredDataScript()
+//    //    public function itShouldReturnSeoStructuredDataScript()
 //    {
 //        $script = $this->event2->toJsonLdScript();
 //        dd($script);
 //    }
 
     // TODO
-//    /** @test */
-//    public function itShouldReturnGoogleCalendarLink()
+//    //    public function itShouldReturnGoogleCalendarLink()
 //    {
 //        $link = $this->eventService->getCalendarLink($this->event2);
 //        dd($link->google());

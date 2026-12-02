@@ -10,6 +10,16 @@ abstract class TestCase extends BaseTestCase
 {
     use CreatesApplication;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // An Italian visitor: the test requests would otherwise send "Accept-Language: en"
+        // and the website would redirect them to "/en", whose routes the tests don't register
+        // (the routes of the default locale are registered, without prefix: phpunit.xml).
+        $this->withHeader('Accept-Language', 'it');
+    }
+
     /**
      * Create user and authenticate
      */

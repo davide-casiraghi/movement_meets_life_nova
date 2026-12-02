@@ -7,6 +7,7 @@ use App\Helpers\Helper;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Http\Request;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 class DateHelpersTest extends TestCase
 {
@@ -24,7 +25,7 @@ class DateHelpersTest extends TestCase
         $this->dateHelpers = $this->app->make('App\Helpers\DateHelpers');
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnTrueSinceSpecifiedDateIsAWednesday()
     {
         $date = "2021-02-24";
@@ -34,7 +35,7 @@ class DateHelpersTest extends TestCase
         $this->assertEquals(true, $isSpecifiedWeekDay);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnFalseSinceSpecifiedDateIsAFriday()
     {
         $date = "2021-02-26";
@@ -44,7 +45,7 @@ class DateHelpersTest extends TestCase
         $this->assertEquals(false, $isSpecifiedWeekDay);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnThreeSinceTheSpecifiedDayIsInTheThirdWeek()
     {
         $date = "2021-12-16"; // the 3rd Thursday of the month
@@ -56,7 +57,7 @@ class DateHelpersTest extends TestCase
         $this->assertEquals(3, $isSpecifiedWeekDay);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnOneSinceTheSpecifiedDayIsInTheLastWeekOfTheMonth()
     {
         $date = "2019-10-30"; // Last week of the month
@@ -67,7 +68,7 @@ class DateHelpersTest extends TestCase
         $this->assertEquals(1, $numberOfWeekFromEndOfMonth);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnTwoSinceTheSpecifiedDayIsInTheSecondToLastWeekOfTheMonth()
     {
         $date = "2019-10-23"; // Second to last week of the month
@@ -78,7 +79,7 @@ class DateHelpersTest extends TestCase
         $this->assertEquals(2, $numberOfWeekFromEndOfMonth);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnThreeSinceTheSpecifiedDayIsInTheThirdToLastWeekOfTheMonth()
     {
         $date = "2019-10-16"; // Third to last week of the month
@@ -89,7 +90,7 @@ class DateHelpersTest extends TestCase
         $this->assertEquals(3, $numberOfWeekFromEndOfMonth);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnFourSinceTheSpecifiedDayIsInTheFourToLastWeekOfTheMonth()
     {
         $date = "2019-10-9"; // Fourth to last week of the month
@@ -100,7 +101,7 @@ class DateHelpersTest extends TestCase
         $this->assertEquals(4, $numberOfWeekFromEndOfMonth);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnFiveSinceTheSpecifiedDayIsInTheFifthToLastWeekOfTheMonth()
     {
         $date = "2019-10-2"; // Fifth to last week of the month
@@ -111,7 +112,7 @@ class DateHelpersTest extends TestCase
         $this->assertEquals(5, $numberOfWeekFromEndOfMonth);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnTheDayOfTheMonthFromTheEnd()
     {
         $date = "2010-10-26"; // the 5th to last day of the month
@@ -121,20 +122,25 @@ class DateHelpersTest extends TestCase
         $this->assertEquals($dayOfMonthFromTheEnd, 5);
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnMonday()
     {
-        $repeatWeeklyOn = '1';
-        $repeatWeeklyDecoded = $this->dateHelpers->decodeRepeatWeeklyOn($repeatWeeklyOn);
-        $this->assertEquals($repeatWeeklyDecoded, 'Monday');
+        // The day is in the language of the page.
+        app()->setLocale('en');
+        $this->assertEquals('Monday', $this->dateHelpers->decodeRepeatWeeklyOn('1'));
+
+        app()->setLocale('it');
+        $this->assertEquals('lunedì', $this->dateHelpers->decodeRepeatWeeklyOn('1'));
     }
 
-    /** @test */
+    #[Test]
     public function itShouldReturnWednesday()
     {
-        $repeatWeeklyOn = '3';
-        $repeatWeeklyDecoded = $this->dateHelpers->decodeRepeatWeeklyOn($repeatWeeklyOn);
-        $this->assertEquals($repeatWeeklyDecoded, 'Wednesday');
+        app()->setLocale('en');
+        $this->assertEquals('Wednesday', $this->dateHelpers->decodeRepeatWeeklyOn('3'));
+
+        app()->setLocale('it');
+        $this->assertEquals('mercoledì', $this->dateHelpers->decodeRepeatWeeklyOn('3'));
     }
 
 
