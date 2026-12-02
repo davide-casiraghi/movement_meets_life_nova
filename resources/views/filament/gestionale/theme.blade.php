@@ -1064,7 +1064,12 @@
     /* ---------- "Nuovo evento" modal: dark header ---------- */
     .fi-modal-window.gest-event-modal > .fi-modal-header { background-color: #1f2937; }
     .fi-modal-window.gest-event-modal .fi-modal-footer { border-top: 1px solid #e5e7eb; background: #f9fafb; padding-top: 1rem; border-bottom-left-radius: var(--radius-xl); border-bottom-right-radius: var(--radius-xl); }
-    .fi-modal-window.gest-event-modal .fi-modal-footer-actions { flex-direction: row-reverse; justify-content: space-between; width: 100%; }
+    /* Footer: "Elimina" on the left, "Annulla" and "Salva evento" on the right (DOM order: Salva, Elimina, Annulla). */
+    .fi-modal-window.gest-event-modal .fi-modal-footer-actions { display: flex; align-items: center; gap: 0.75rem; width: 100%; }
+    .fi-modal-window.gest-event-modal .fi-modal-footer-actions > .fi-link { order: 0; margin-right: auto; }
+    .fi-modal-window.gest-event-modal .fi-modal-footer-actions > :last-child { order: 1; }
+    .fi-modal-window.gest-event-modal .fi-modal-footer-actions:not(:has(> .fi-link)) > :last-child { margin-left: auto; }
+    .fi-modal-window.gest-event-modal .fi-modal-footer-actions > :first-child { order: 2; }
     .fi-modal-window.gest-event-modal .fi-sc-tabs { box-shadow: none; --tw-ring-shadow: 0 0 #0000; }
     .fi-modal-window.gest-event-modal .fi-section-header-heading { color: #6b7280; }
 
