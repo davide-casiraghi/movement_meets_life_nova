@@ -217,22 +217,22 @@ class ViewPatient extends ViewRecord
         return new HtmlString(view('filament.gestionale.patient-heading', [
             'patient' => $this->getRecord(),
             'missing' => $this->missingInvoiceData(),
+            'missingConsents' => $this->missingRequiredConsents()->isNotEmpty(),
         ])->render());
     }
 
+    /** Under the name: the date of birth and the age ("10-04-1979 - 47 anni"). */
     public function getSubheading(): ?Htmlable
     {
-        $patient = $this->getRecord();
-        $parts = array_filter([
-            $patient->birth_date ? ['heroicon-s-cake', $patient->birth_date->format('d-m-Y')] : null,
-            filled($patient->mobile) ? ['heroicon-s-phone', $patient->mobile] : null,
-            filled($patient->email) ? ['heroicon-s-envelope', $patient->email] : null,
-        ]);
+        $birthDate = $this->getRecord()->birth_date;
+        if (! $birthDate) {
+            return null;
+        }
 
-        return $parts ? new HtmlString(implode('', array_map(
-            fn (array $part) => '<span class="gest-patient-birth">'.svg($part[0], 'gest-icon')->toHtml().e($part[1]).'</span>',
-            $parts,
-        ))) : null;
+        $age = (int) $birthDate->diffInYears(today());
+
+        return new HtmlString('<span class="gest-patient-birth">'.svg('heroicon-s-cake', 'gest-icon')->toHtml()
+            .e($birthDate->format('d-m-Y').' - '.$age.' '.($age === 1 ? 'anno' : 'anni')).'</span>');
     }
 
     public function getBreadcrumbs(): array

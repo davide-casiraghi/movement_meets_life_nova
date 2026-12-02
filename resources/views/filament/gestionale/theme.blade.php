@@ -285,7 +285,7 @@
 
     /* Patient page tabs */
     /* Patient page header: "Paziente", status, labels, name, birth date; actions on the right */
-    .gest-patient-eyebrow { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.15rem; font-size: 0.8rem; font-weight: 400; color: #374151; }
+    .gest-patient-eyebrow { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.4rem; font-size: 0.8rem; font-weight: 400; color: #374151; }
     .gest-patient-pill-wrap { position: relative; display: inline-flex; }
     .gest-patient-status, .gest-patient-tags { display: inline-flex; align-items: center; gap: 0.15rem; padding: 0 0.35rem; border-radius: 0.25rem; font-size: 0.7rem; line-height: 1.25rem; }
     .gest-patient-status { background: #dcfce7; color: #15803d; }
@@ -297,11 +297,12 @@
     .gest-patient-pill-current { color: var(--gest-accent) !important; font-weight: 600; }
     .gest-patient-pill-note { min-width: 14rem; padding: 0.5rem 0.6rem; font-size: 0.8rem; color: #4b5563; }
     .gest-patient-name { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; }
-    .gest-patient-warning { display: inline-flex; color: #ca8a04; }
+    .gest-patient-warning { position: relative; display: inline-flex; color: #ca8a04; cursor: pointer; outline: none; }
+    .gest-patient-warning::after { content: attr(data-tip); position: absolute; top: calc(100% + 0.45rem); left: 50%; z-index: 30; transform: translateX(-50%); width: max-content; max-width: 22rem; padding: 0.4rem 0.65rem; border-radius: 0.35rem; background: #374151; color: #fff; font-size: 0.8rem; font-weight: 500; line-height: 1.4; white-space: pre-line; text-align: left; box-shadow: 0 4px 12px #00000033; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.12s; }
+    .gest-patient-warning:hover::after, .gest-patient-warning:focus-visible::after { opacity: 1; visibility: visible; }
     .gest-patient-warning .gest-icon { width: 1.2rem; height: 1.2rem; }
     .gest-patient-birth { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; color: #4b5563; }
     .gest-patient-birth .gest-icon { width: 0.9rem; height: 0.9rem; }
-    .gest-patient-birth + .gest-patient-birth { margin-left: 1.1rem; }
     .fi-resource-pazienti.fi-resource-view-record-page .fi-header-heading { font-size: 1.5rem; font-weight: 700; }
     .fi-resource-pazienti.fi-resource-view-record-page .fi-header-actions-ctn .fi-ac { flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem; max-width: 22rem; }
     .fi-resource-pazienti.fi-resource-view-record-page .fi-header-actions-ctn .gest-patient-back { order: 10; flex-basis: 100%; justify-content: flex-end; }

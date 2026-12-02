@@ -279,18 +279,37 @@ class PazientiTest extends TestCase
         $patient = Patient::factory()->create([
             'last_name' => 'Bianchi', 'first_name' => 'Luca', 'birth_date' => '1979-04-10',
             'fiscal_code' => null, 'vat_number' => null, 'address' => 'Via Roma 1', 'postal_code' => '10100', 'city' => 'Torino',
+            'mobile' => '333 7654321', 'email' => 'luca@example.test',
         ]);
+        $this->travelTo('2026-12-02 10:00');
 
         foreach (array_keys(ViewPatient::TABS) as $tab) {
             Livewire::withQueryParams(['tab' => $tab])
                 ->test(ViewPatient::class, ['record' => $patient->getRouteKey()])
-                ->assertSee(['Paziente', 'In carico', '0 etichette', 'Bianchi Luca', '10-04-1979', 'Crea Fattura', 'Indietro'])
-                ->assertSeeHtml('title="Per la fattura mancano: codice fiscale"')
+                ->assertSee(['Paziente', 'In carico', '0 etichette', 'Bianchi Luca', '10-04-1979 - 47 anni', 'Crea Fattura', 'Indietro'])
+                ->assertSeeHtml('data-tip="Consensi obbligatori mancanti'."\n".'Per la fattura mancano: codice fiscale"')
                 ->assertActionVisible('createInvoice')
                 ->assertActionExists('createProforma')
                 ->assertActionExists('generateForms')
                 ->assertActionExists('deletePatient');
         }
+
+        // With the required consents and the invoice data the warning goes away.
+        foreach (\App\Models\ConsentType::where('is_active', true)->where('is_required', true)->get() as $type) {
+            \App\Models\PatientConsent::create(['patient_id' => $patient->id, 'consent_type_id' => $type->id, 'granted_at' => now()]);
+        }
+        Livewire::test(ViewPatient::class, ['record' => $patient->getRouteKey()])
+            ->assertSeeHtml('data-tip="Per la fattura mancano: codice fiscale"')
+            ->assertDontSee('Consensi obbligatori mancanti');
+        $patient->update(['fiscal_code' => 'BNCLCU79D10L219X']);
+        Livewire::test(ViewPatient::class, ['record' => $patient->getRouteKey()])
+            ->assertDontSeeHtml('gest-patient-warning');
+
+        // Under the name only the date of birth and the age, not the contacts (they are in "Generali").
+        $heading = Livewire::withQueryParams(['tab' => 'valutazioni'])->test(ViewPatient::class, ['record' => $patient->getRouteKey()])->instance()->getSubheading()->toHtml();
+        $this->assertStringContainsString('10-04-1979 - 47 anni', $heading);
+        $this->assertStringNotContainsString('333 7654321', $heading);
+        $this->assertStringNotContainsString('luca@example.test', $heading);
 
         // Prefilled links.
         $page = Livewire::withQueryParams(['tab' => 'fatture'])->test(ViewPatient::class, ['record' => $patient->getRouteKey()]);

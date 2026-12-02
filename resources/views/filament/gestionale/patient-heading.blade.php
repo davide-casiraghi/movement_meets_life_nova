@@ -28,8 +28,14 @@
 </span>
 <span class="gest-patient-name">
     {{ $patient->full_name }}
-    @if ($missing)
-        <span class="gest-patient-warning" title="Per la fattura mancano: {{ implode(', ', $missing) }}" aria-label="Per la fattura mancano: {{ implode(', ', $missing) }}">
+    {{-- One warning for what is missing: the required consents, the data for the invoice (one line each). --}}
+    @php($warnings = array_filter([
+        $missingConsents ? 'Consensi obbligatori mancanti' : null,
+        $missing ? 'Per la fattura mancano: '.implode(', ', $missing) : null,
+    ]))
+    @if ($warnings)
+        {{-- Own tooltip (data-tip, theme.blade.php): the native one of "title" comes late or not at all. --}}
+        <span class="gest-patient-warning" tabindex="0" data-tip="{{ implode("\n", $warnings) }}" aria-label="{{ implode('. ', $warnings) }}">
             <x-filament::icon icon="heroicon-s-exclamation-triangle" class="gest-icon" />
         </span>
     @endif
