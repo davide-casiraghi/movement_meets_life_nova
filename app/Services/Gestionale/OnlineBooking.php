@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /**
- * Online booking of the website ("Prenota un trattamento - New").
+ * Online booking of the website ("Prenota un trattamento").
  *
  * The free hours are those of the professional's working hours not taken by
  * their calendar, whole hours only, from min_notice_hours to days_ahead.

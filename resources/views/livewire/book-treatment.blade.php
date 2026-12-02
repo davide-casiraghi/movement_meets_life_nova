@@ -1,4 +1,4 @@
-{{-- "Prenota un trattamento - New": App\Http\Livewire\BookTreatment. --}}
+{{-- "Prenota un trattamento": App\Http\Livewire\BookTreatment. --}}
 @php($cfg = config('gestionale.online_booking'))
 @php($hours = intdiv((int) $cfg['duration_minutes'], 60))
 @php($minutes = (int) $cfg['duration_minutes'] % 60)

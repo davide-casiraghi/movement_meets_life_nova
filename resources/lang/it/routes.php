@@ -8,6 +8,6 @@ return [
     'past-events' => 'classi-passate',
     'event' => 'classi/{event}',
     'book-a-treatment' => 'prenota-un-trattamento',
-    'book-a-treatment-new' => 'prenota-un-trattamento-new',
+    'book-a-treatment-old' => 'prenota-un-trattamento-old',
     'blog' => 'approfondimenti',
 ];

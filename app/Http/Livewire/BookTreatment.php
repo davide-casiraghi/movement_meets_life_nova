@@ -13,7 +13,7 @@ use Spatie\Honeypot\Http\Livewire\Concerns\HoneypotData;
 use Spatie\Honeypot\Http\Livewire\Concerns\UsesSpamProtection;
 
 /**
- * "Prenota un trattamento - New": month calendar with the free days, the free
+ * "Prenota un trattamento": month calendar with the free days, the free
  * hours of the chosen day, then the patient's details (see OnlineBooking).
  */
 class BookTreatment extends Component

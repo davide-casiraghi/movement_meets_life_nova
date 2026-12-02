@@ -30,7 +30,7 @@ return [
     'slot_step_minutes' => 30,
 
     /*
-     * Online booking of the website ("Prenota un trattamento - New").
+     * Online booking of the website ("Prenota un trattamento").
      * The free hours come from the working hours of the professional
      * (Impostazioni > Collaboratori > Orario Lavorativo) and their calendar.
      */

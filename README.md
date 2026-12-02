@@ -5,7 +5,8 @@
 The website of the physiotherapy practice and, inside it, the practice management app ("gestionale").
 
 - **Public website** (Italian and English): posts, events, glossary, testimonials, quotes and the
-  online booking page "Prenota un trattamento - New".
+  online booking page "Prenota un trattamento" (the previous booking page is still at
+  `/it/prenota-un-trattamento-old`, hidden from the menu and the sitemap).
 - **Site admin** (`/dashboard`): the content of the website, for the Super Admin and Admin roles.
 - **Gestionale** (`/gestionale`): calendar, patients and evaluations, accounting and invoices,
   Sistema TS, forms and consents, evaluation sheets, price list, online bookings, settings

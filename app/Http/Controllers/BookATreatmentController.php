@@ -6,16 +6,16 @@ use Illuminate\Http\Request;
 
 class BookATreatmentController extends Controller
 {
-    // Show booking calendar
+    // "Prenota un trattamento": online booking with the free hours of the gestionale calendar (Livewire BookTreatment)
     public function create(Request $request)
     {
-        return view('forms.bookATreatment');
+        return view('forms.bookATreatmentNew');
     }
 
-    // Online booking with the free hours of the gestionale calendar (Livewire BookTreatment)
-    public function createNew(Request $request)
+    // "Prenota un trattamento - old": the previous booking page, kept but hidden from the menu and the sitemap
+    public function createOld(Request $request)
     {
-        return view('forms.bookATreatmentNew');
+        return view('forms.bookATreatment');
     }
 
     // Show the confirmation message

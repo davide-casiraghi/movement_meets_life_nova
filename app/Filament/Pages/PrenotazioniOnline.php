@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Prenotazioni online: the appointments booked from the public page
- * "Prenota un trattamento - New" (appointments.source = online_booking).
+ * "Prenota un trattamento" (appointments.source = online_booking).
  */
 class PrenotazioniOnline extends Page implements HasTable
 {

@@ -50,7 +50,7 @@ use Spatie\Honeypot\ProtectAgainstSpam;
 
 // Admin panel: only the editorial roles (users with other roles or no role get 403)
 /*
- * Livewire updates of the public pages ("Prenota un trattamento - New") must be sent
+ * Livewire updates of the public pages ("Prenota un trattamento") must be sent
  * under the same locale prefix of the page ("/it/livewire/update"): the translated
  * routes exist only when the URL starts with the locale, and Livewire looks for the
  * route of the page on every update. Pages without a locale (the gestionale) keep
@@ -231,6 +231,9 @@ Route::group(['middleware' => ['auth:sanctum', 'verified', 'role:Super Admin|Adm
 
 // The old Italian URL of the booking page now redirects to the translated one.
 Route::redirect('/it/book-a-treatment', '/it/prenota-un-trattamento', 301);
+// "Prenota un trattamento - New" became "Prenota un trattamento".
+Route::redirect('/it/prenota-un-trattamento-new', '/it/prenota-un-trattamento', 301);
+Route::redirect('/en/book-a-treatment-new', '/en/book-a-treatment', 301);
 // Events renamed to classes: the old addresses redirect to the new ones
 Route::redirect('/it/next-events', '/it/classi', 301);
 Route::redirect('/it/past-events', '/it/classi-passate', 301);
@@ -294,7 +297,7 @@ Route::group(
 
     // Book a treatment
     Route::get(LaravelLocalization::transRoute('routes.book-a-treatment'), [BookATreatmentController::class, 'create'])->name('bookATreatment.create');
-    Route::get(LaravelLocalization::transRoute('routes.book-a-treatment-new'), [BookATreatmentController::class, 'createNew'])->name('bookATreatment.createNew');
+    Route::get(LaravelLocalization::transRoute('routes.book-a-treatment-old'), [BookATreatmentController::class, 'createOld'])->name('bookATreatment.createOld');
     Route::get('/book-a-treatment-confirmation', [BookATreatmentController::class, 'confirmed'])->name('bookATreatment.confirmed');
 
 

@@ -307,7 +307,7 @@ Un bodywork Ilan Lev, invece, consente a chi lo riceve di: ripristinare la capac
         'whatsapp_unavailable_text' => 'La chat WhatsApp non è ancora attiva. Nel frattempo puoi scrivermi dal modulo di contatto.',
         'services' => 'Servizi',
         'get_a_treatment' => 'Prenota un trattamento',
-        'get_a_treatment_new' => 'Prenota un trattamento - New',
+        'get_a_treatment_old' => 'Prenota un trattamento - old',
         'book_a_treatment' => 'Prenota un trattamento',
         'pages' => 'Pagine',
         'other' => 'Altro',

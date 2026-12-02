@@ -3,6 +3,7 @@
 namespace Tests\Feature\Gestionale;
 
 use App\Enums\ContactPreference;
+use App\Http\Controllers\BookATreatmentController;
 use App\Http\Livewire\BookTreatment;
 use App\Mail\OnlineBookingMail;
 use App\Models\Appointment;
@@ -83,8 +84,24 @@ class OnlineBookingTest extends TestCase
         $html = view('forms.bookATreatmentNew')->render();
 
         $this->assertStringContainsString('Seleziona data e ora', $html);
-        $this->assertStringContainsString('Prenota un trattamento - New', $html);
-        $this->assertStringContainsString('prenota-un-trattamento-new', $html);
+        // The footer links "Prenota un trattamento" (this page); the old page is hidden.
+        $this->assertStringContainsString('href="'.route('bookATreatment.create').'"', $html);
+        $this->assertStringContainsString('prenota-un-trattamento"', route('bookATreatment.create').'"');
+        $this->assertStringNotContainsString('Prenota un trattamento - old', $html);
+        $this->assertStringNotContainsString('prenota-un-trattamento-old', $html);
+        $this->assertStringNotContainsString(' - New', $html);
+    }
+
+    #[Test]
+    public function theNewPageIsNowTheBookingPageAndTheOldOneIsStillReachable(): void
+    {
+        app()->setLocale('it');
+        $controller = app(BookATreatmentController::class);
+        $this->assertSame('forms.bookATreatmentNew', $controller->create(request())->name());
+        $this->assertSame('forms.bookATreatment', $controller->createOld(request())->name());
+        $this->assertStringEndsWith('prenota-un-trattamento-old', route('bookATreatment.createOld'));
+        $this->get('/it/prenota-un-trattamento-new')->assertRedirect('/it/prenota-un-trattamento')->assertStatus(301);
+        $this->get('/en/book-a-treatment-new')->assertRedirect('/en/book-a-treatment')->assertStatus(301);
     }
 
     #[Test]
@@ -96,7 +113,8 @@ class OnlineBookingTest extends TestCase
         $this->assertStringContainsString('Select a date and time', $html);
         $this->assertStringContainsString('December 2026', $html);
         $this->assertStringContainsString('60-minute session', $html);
-        $this->assertStringContainsString('Get a treatment - New', $html);
+        $this->assertStringContainsString('Get a treatment', $html);
+        $this->assertStringNotContainsString('Get a treatment - old', $html);
         $this->assertStringNotContainsString('Seleziona data e ora', $html);
 
         Livewire::test(BookTreatment::class)

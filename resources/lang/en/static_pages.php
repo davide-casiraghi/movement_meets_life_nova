@@ -312,7 +312,7 @@ An Ilan Lev bodywork instead, allows the receiver to: restore the ability to get
         'whatsapp_unavailable_text' => 'The WhatsApp chat is not active yet. In the meantime you can write to me through the contact form.',
         'services' => 'Services',
         'get_a_treatment' => 'Get a treatment',
-        'get_a_treatment_new' => 'Get a treatment - New',
+        'get_a_treatment_old' => 'Get a treatment - old',
         'intake_form' => 'Intake form',
         'book_a_treatment' => 'Book a treatment',
         'pages' => 'Pages',
