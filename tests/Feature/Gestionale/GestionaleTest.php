@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Gestionale;
 
+use App\Filament\Resources\AccessLogs\AccessLogResource;
 use App\Filament\Resources\AccessLogs\Pages\ListAccessLogs;
 use App\Filament\Resources\Patients\Pages\CreatePatient;
 use App\Filament\Resources\Patients\Pages\EditPatient;
@@ -9,6 +10,7 @@ use App\Filament\Resources\Patients\Pages\ListPatients;
 use App\Filament\Resources\Patients\Pages\ViewPatient;
 use App\Filament\Resources\Patients\PatientResource;
 use App\Models\AccessLog;
+use App\Models\Appointment;
 use App\Models\Patient;
 use App\Models\User;
 use App\Models\UserProfile;
@@ -188,6 +190,34 @@ class GestionaleTest extends TestCase
         $this->assertDatabaseHas('access_logs', ['event' => 'two_factor_reset', 'subject_id' => $user->id]);
 
         $this->assertSame(1, Artisan::call('gestionale:reset-2fa', ['email' => 'nessuno@example.com', '--force' => true]));
+    }
+
+    #[Test]
+    public function theDatoColumnShowsTheMainDetailsInATooltip(): void
+    {
+        $this->actingAs($this->physiotherapist());
+        $patient = Patient::factory()->create(['first_name' => 'Mario', 'last_name' => 'Rossi', 'birth_date' => '1980-01-15', 'city' => 'Torino', 'allergies' => 'Lattice']);
+        $appointment = Appointment::create([
+            'type' => 'work', 'status' => 'scheduled', 'patient_id' => $patient->id, 'user_id' => auth()->id(), 'title' => 'Sessione da 60 minuti',
+            'starts_at' => '2026-12-10 08:00:00', 'ends_at' => '2026-12-10 09:00:00', 'notes' => 'Nota riservata',
+        ]);
+        $patientLog = AccessLog::where('subject_type', $patient->getMorphClass())->where('subject_id', $patient->id)->firstOrFail();
+        $appointmentLog = AccessLog::where('subject_type', $appointment->getMorphClass())->where('subject_id', $appointment->id)->firstOrFail();
+
+        $patientTip = AccessLogResource::subjectSummary($patientLog);
+        $this->assertSame("Rossi Mario\nNato/a il 15/01/1980\nResidente a Torino\nCellulare {$patient->mobile}", $patientTip);
+
+        $appointmentTip = AccessLogResource::subjectSummary($appointmentLog->fresh());
+        $this->assertStringStartsWith("Rossi Mario\nGio 10/12/2026, 09:00-10:00\nSessione da 60 minuti\nOperatore: ", $appointmentTip);
+        $this->assertStringEndsWith("\nStato: programmato", $appointmentTip);
+        // Never notes or health data.
+        $this->assertStringNotContainsString('Lattice', $patientTip.$appointmentTip);
+        $this->assertStringNotContainsString('Nota riservata', $appointmentTip);
+
+        $patient->delete();
+        $this->assertStringEndsWith("\nArchiviato", AccessLogResource::subjectSummary($patientLog->fresh()));
+
+        Livewire::test(ListAccessLogs::class)->assertOk()->assertSee('Stato: programmato')->assertDontSee('Lattice');
     }
 
     #[Test]

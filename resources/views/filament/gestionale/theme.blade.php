@@ -939,6 +939,9 @@
     .gest-ts-status-title { font-weight: 700; color: #111827; }
     .gest-ts-status-text { color: #6b7280; font-size: 0.9rem; }
 
+    /* Tooltips with several lines (e.g. "Dato" of the Registro accessi): the "\n" start a new line. */
+    .tippy-box .tippy-content { white-space: pre-line; }
+
     /* ---------- "Nuovo documento contabile" ---------- */
     .gest-field-label { font-size: 0.875rem; font-weight: 500; color: #111827; }
     .gest-required { color: #dc2626; margin-left: 0.1rem; }
