@@ -1,5 +1,9 @@
-{{-- "Orario Lavorativo" of Impostazioni > Collaboratori: the board and the editor (Alpine gestHoursBoard). --}}
-<div x-data="gestHoursBoard(@js($this->professionalsBoard()))" wire:ignore class="gest-hours">
+{{-- "Orario Lavorativo" of Impostazioni > Collaboratori: the board and the editor (Alpine gestHoursBoard).
+     The tab is inserted by Livewire when clicked: the board starts ignored by Alpine and is initialized
+     on the next tick, when it is complete in the page (initialized while being inserted, its children
+     were evaluated without its data). --}}
+<div wire:ignore x-data x-init="$nextTick(() => { const board = $el.firstElementChild; board.removeAttribute('x-ignore'); delete board._x_ignore; delete board._x_ignoreSelf; Alpine.initTree(board) })">
+<div x-ignore x-data="gestHoursBoard(@js($this->professionalsBoard()))" class="gest-hours">
     <div class="gest-team-bar">
         <strong>Orario settimanale</strong>
         <div class="gest-hours-tools">
@@ -173,4 +177,5 @@
             </div>
         </div>
     </template>
+</div>
 </div>
