@@ -942,7 +942,9 @@
     /* ---------- "Nuovo documento contabile" ---------- */
     .gest-field-label { font-size: 0.875rem; font-weight: 500; color: #111827; }
     .gest-required { color: #dc2626; margin-left: 0.1rem; }
-    .gest-paid-group { gap: 0.5rem; }
+    /* "Stato documento": label (a Text) and checkbox in a Group, spaced and sized like a real field. */
+    .gest-paid-group > .fi-sc { row-gap: 0.5rem; }
+    .gest-paid-group .fi-sc-text { display: block; line-height: 1.25rem; }
     /* Proforma: "Documento salvato!" and "Invio documento per email" */
     .gest-saved-choices { display: flex; flex-direction: column; gap: 0.75rem; }
     .gest-saved-choice { display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.75rem; border: 1px solid #1f2937; border-radius: 0.6rem; background: #fff; text-align: left; }
@@ -965,7 +967,7 @@
     .gest-send-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; width: 100%; height: 2.5rem; border-radius: 0.5rem; background: #1f2937; color: #fff; font-weight: 600; font-size: 0.875rem; }
     .gest-send-btn:hover { background: #111827; }
     .gest-send-btn .gest-icon { width: 1rem; height: 1rem; }
-    .gest-paid-box { border-radius: 0.5rem; padding: 0.55rem 0.75rem; }
+    .gest-paid-box { box-sizing: border-box; min-height: 2.25rem; display: flex; align-items: center; border-radius: 0.5rem; padding: 0 0.75rem; }
     .gest-paid-box-off { background: #fde2e2; }
     .gest-paid-box-off .fi-fo-field-label-content { color: #991b1b; }
     .gest-paid-box-on { background: #dcfce7; }
