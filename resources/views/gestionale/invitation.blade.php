@@ -35,6 +35,12 @@
             <p>Sei stato invitato nel gestionale come <strong>{{ mb_strtolower($member->roleLabel()) }}</strong> con l'indirizzo {{ $member->user->email }}.</p>
             <form method="post" action="{{ route('filament.gestionale.invitation.accept', ['token' => $token]) }}">
                 @csrf
+                <label for="first_name">Nome</label>
+                <input id="first_name" type="text" name="first_name" value="{{ old('first_name', $member->first_name) }}" autocomplete="given-name" required maxlength="255">
+                @error('first_name')<div class="error">{{ $message }}</div>@enderror
+                <label for="last_name">Cognome</label>
+                <input id="last_name" type="text" name="last_name" value="{{ old('last_name', $member->last_name) }}" autocomplete="family-name" required maxlength="255">
+                @error('last_name')<div class="error">{{ $message }}</div>@enderror
                 @if ($member->new_account)
                     <label for="password">Scegli la password</label>
                     <input id="password" type="password" name="password" autocomplete="new-password" required>

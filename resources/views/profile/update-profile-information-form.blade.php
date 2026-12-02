@@ -52,11 +52,16 @@
             </div>
         @endif
 
-        <!-- Name -->
-        <div class="col-span-6 sm:col-span-4">
+        <!-- First and last name (user profile) -->
+        <div class="col-span-6 sm:col-span-3">
             <x-label for="name" value="{{ __('Name') }}" />
-            <x-input id="name" type="text" class="mt-1 block w-full" wire:model="state.name" required autocomplete="name" />
+            <x-input id="name" type="text" class="mt-1 block w-full" wire:model="state.name" required autocomplete="given-name" />
             <x-input-error for="name" class="mt-2" />
+        </div>
+        <div class="col-span-6 sm:col-span-3">
+            <x-label for="surname" value="{{ __('Surname') }}" />
+            <x-input id="surname" type="text" class="mt-1 block w-full" wire:model="state.surname" required autocomplete="family-name" />
+            <x-input-error for="surname" class="mt-2" />
         </div>
 
         <!-- Email -->

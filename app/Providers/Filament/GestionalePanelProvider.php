@@ -48,7 +48,7 @@ class GestionalePanelProvider extends PanelProvider
             ->brandName('Gestionale fisioterapia')
             ->login()
             ->passwordReset()
-            ->profile(isSimple: false)
+            ->profile(\App\Filament\Pages\Auth\EditProfile::class, isSimple: false)
             ->multiFactorAuthentication(
                 AppAuthentication::make()->recoverable(),
                 isRequired: true,

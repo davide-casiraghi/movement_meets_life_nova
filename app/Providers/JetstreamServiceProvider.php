@@ -25,6 +25,9 @@ class JetstreamServiceProvider extends ServiceProvider
      */
     public function boot()
     {
+        // Nome and Cognome instead of the single "name" (see the class).
+        \Livewire\Livewire::component('profile.update-profile-information-form', \App\Http\Livewire\Profile\UpdateProfileInformationForm::class);
+
         $this->configurePermissions();
 
         Jetstream::deleteUsersUsing(DeleteUser::class);

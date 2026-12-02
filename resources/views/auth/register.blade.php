@@ -11,7 +11,12 @@
 
             <div>
                 <x-label value="{{ __('Name') }}" />
-                <x-input class="block mt-1 w-full" type="text" name="name" :value="old('name')" required autofocus autocomplete="name" />
+                <x-input class="block mt-1 w-full" type="text" name="name" :value="old('name')" required autofocus autocomplete="given-name" />
+            </div>
+
+            <div class="mt-4">
+                <x-label value="{{ __('Surname') }}" />
+                <x-input class="block mt-1 w-full" type="text" name="surname" :value="old('surname')" required autocomplete="family-name" />
             </div>
 
             <div class="mt-4">

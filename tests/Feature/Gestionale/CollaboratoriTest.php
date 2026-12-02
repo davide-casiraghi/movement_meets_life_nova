@@ -86,9 +86,14 @@ class CollaboratoriTest extends TestCase
         Livewire::test(Impostazioni::class)->set('tab', 'team')->assertSee(['Anna Bianchi', 'Collaboratore', 'Invito inviato il']);
 
         auth()->logout();
-        $this->get($url)->assertOk()->assertSee(['Benvenuto, Anna', 'Scegli la password']);
-        $this->post($url, ['password' => 'corta', 'password_confirmation' => 'corta'])->assertSessionHasErrors('password');
-        $this->post($url, ['password' => 'Nuova-Password-2026', 'password_confirmation' => 'Nuova-Password-2026'])->assertOk()->assertSee('Invito accettato');
+        $this->get($url)->assertOk()->assertSee(['Benvenuto, Anna', 'Scegli la password', 'value="Anna"', 'value="Bianchi"'], false);
+        // Nome and Cognome are required, and can be corrected by the collaborator.
+        $this->post($url, ['first_name' => '', 'last_name' => '', 'password' => 'Nuova-Password-2026', 'password_confirmation' => 'Nuova-Password-2026'])
+            ->assertSessionHasErrors(['first_name', 'last_name']);
+        $this->post($url, ['first_name' => 'Anna', 'last_name' => 'Bianchi', 'password' => 'corta', 'password_confirmation' => 'corta'])->assertSessionHasErrors('password');
+        $this->post($url, ['first_name' => 'Annalisa', 'last_name' => 'Bianchi', 'password' => 'Nuova-Password-2026', 'password_confirmation' => 'Nuova-Password-2026'])->assertOk()->assertSee('Invito accettato');
+        $this->assertSame('Annalisa', $user->fresh()->gestionaleMember->first_name);
+        $this->assertSame(['Annalisa', 'Bianchi'], [$user->fresh()->profile->name, $user->fresh()->profile->surname]);
 
         $user->refresh();
         $this->assertTrue(Hash::check('Nuova-Password-2026', $user->password));
@@ -113,7 +118,7 @@ class CollaboratoriTest extends TestCase
 
         auth()->logout();
         $this->get($url)->assertOk()->assertSee('Hai già un account')->assertDontSee('Scegli la password');
-        $this->post($url)->assertOk()->assertSee('Invito accettato');
+        $this->post($url, ['first_name' => 'Sara', 'last_name' => 'Neri'])->assertOk()->assertSee('Invito accettato');
 
         $this->assertTrue(Hash::check('Old-Password-1', $siteUser->fresh()->password));
         $this->assertTrue($siteUser->fresh()->isAccountant());

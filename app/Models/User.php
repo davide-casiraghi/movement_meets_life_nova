@@ -38,8 +38,8 @@ class User extends Authenticatable implements FilamentUser, HasName, HasAppAuthe
      *
      * @var array
      */
+    // The users table has no name column: first and last name live in the profile (user_profiles).
     protected $fillable = [
-        'name',
         'email',
         'password',
     ];
@@ -108,6 +108,39 @@ class User extends Authenticatable implements FilamentUser, HasName, HasAppAuthe
     public function canAccessPanel(Panel $panel): bool
     {
         return $this->isPhysiotherapist() || $this->isAccountant();
+    }
+
+    /** First name: from Collaboratori (gestionale), else from the site profile. */
+    public function firstName(): string
+    {
+        return (string) ($this->gestionaleMember?->first_name ?: $this->profile?->name);
+    }
+
+    /** Last name: from Collaboratori (gestionale), else from the site profile. */
+    public function lastName(): string
+    {
+        return (string) ($this->gestionaleMember?->last_name ?: $this->profile?->surname);
+    }
+
+    /**
+     * Saves first and last name in the site profile (created if missing) and, for the
+     * members of the gestionale, in Collaboratori too, so the two never differ.
+     */
+    public function updateFullName(string $firstName, string $lastName): void
+    {
+        $firstName = trim($firstName);
+        $lastName = trim($lastName);
+
+        $profile = $this->profile ?? new UserProfile(['user_id' => $this->id]);
+        $profile->name = $firstName;
+        $profile->surname = $lastName;
+        $profile->user_id = $this->id;
+        $profile->save();
+
+        $this->gestionaleMember?->forceFill(['first_name' => $firstName, 'last_name' => $lastName])->save();
+
+        $this->unsetRelation('profile');
+        $this->unsetRelation('gestionaleMember');
     }
 
     /**
