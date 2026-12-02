@@ -243,21 +243,31 @@
 
     /* ---------- Modulistica ---------- */
     .gest-forms { display: flex; flex-direction: column; gap: 1rem; }
-    /* Prenotazioni online: search and filter as separate boxes above the list, like the mockup. */
+    /* Lists with search and filters as separate boxes above the table: Prenotazioni online, Pazienti,
+       Listino prezzi, Schede di valutazione, Modulistica, Contabilità, Registro accessi. */
     .gest-bookings { display: flex; flex-direction: column; gap: 0.75rem; }
-    .gest-bookings .fi-ta-ctn { background: transparent; box-shadow: none; --tw-ring-shadow: 0 0 #0000; border: 0; }
-    .gest-bookings .fi-ta-header-ctn, .gest-bookings .fi-ta-header-toolbar { padding: 0; border: 0; background: transparent; }
-    .gest-bookings .fi-ta-header-toolbar { display: block; }
+    :is(.gest-bookings, .gest-forms, .gest-accounting, .fi-resource-list-records-page:is(.fi-resource-pazienti, .fi-resource-listino-prezzi, .fi-resource-registro-accessi)) {
+        & .fi-ta-ctn { background: transparent; box-shadow: none; --tw-ring-shadow: 0 0 #0000; border: 0; }
+        & .fi-ta-header-ctn, & .fi-ta-header-toolbar { padding: 0; border: 0; background: transparent; }
+        & .fi-ta-header-toolbar { display: flex; align-items: stretch; gap: 0; margin: 0 0 0.75rem; }
+        /* Bulk actions ("Azioni", shown only with a selection): the margin keeps no gap when they are hidden. */
+        & .fi-ta-header-toolbar > .fi-ta-actions > * { margin-right: 0.6rem; }
+        & .fi-ta-header-toolbar > :last-child { display: flex; align-items: stretch; gap: 0.6rem; flex: 1; margin: 0; padding: 0; }
+        /* Filter and column buttons next to the search. */
+        & .fi-ta-header-toolbar > :last-child > .fi-dropdown { margin: 0; padding: 0; flex: 0 0 2.75rem; }
+        & .fi-ta-search-field { margin: 0; padding: 0; }
+        & .fi-ta-search-field { flex: 1; max-width: none; }
+        & .fi-ta-search-field .fi-input-wrp { background: #fff; min-height: 2.75rem; align-items: center; }
+        & .fi-ta-filters-dropdown .fi-icon-btn-badge-ctn { display: none; }
+        & .fi-ta-header-toolbar > :last-child > .fi-dropdown:has(.fi-dropdown-trigger > .fi-btn) { flex: 0 0 auto; }
+        & .fi-ta-filters-dropdown .fi-dropdown-trigger > .fi-btn { height: 2.75rem; background: #fff; }
+        & .fi-ta-header-toolbar > :last-child > .fi-dropdown > .fi-dropdown-trigger > .fi-icon-btn { margin: 0; width: 2.75rem; height: 2.75rem; background: #fff; border: 1px solid #e5e7eb; border-radius: 0.5rem; color: #111827; }
+        & .gest-status-select { background-color: #fff; min-width: 8.5rem; height: 2.75rem; }
+        & .fi-ta-content-ctn, & .fi-ta-empty-state { background: #fff; border: 1px solid #e5e7eb; border-radius: 0.75rem; overflow: hidden; }
+        & .fi-ta-main:has(.fi-ta-empty-state) .fi-ta-content-ctn { display: none; }
+    }
     .gest-bookings .fi-ta-header-toolbar > .fi-ta-actions { display: none; }
-    .gest-bookings .fi-ta-header-toolbar > :last-child { display: flex; align-items: stretch; gap: 0.6rem; width: 100%; margin: 0 0 0.75rem; padding: 0; }
-    .gest-bookings .fi-ta-search-field, .gest-bookings .fi-ta-filters-dropdown { margin: 0; padding: 0; }
-    .gest-bookings .fi-ta-filters-dropdown { flex: 0 0 2.75rem; }
-    .gest-bookings .fi-ta-filters-dropdown .fi-icon-btn-badge-ctn { display: none; }
-    .gest-bookings .fi-ta-search-field { flex: 1; max-width: none; }
-    .gest-bookings .fi-ta-search-field .fi-input-wrp { background: #fff; height: 100%; }
-    .gest-bookings .fi-ta-filters-dropdown .fi-dropdown-trigger > .fi-icon-btn { width: 2.75rem; height: 2.75rem; background: #fff; border: 1px solid #e5e7eb; border-radius: 0.5rem; color: #111827; }
-    .gest-bookings .fi-ta-content-ctn, .gest-bookings .fi-ta-empty-state { background: #fff; border: 1px solid #e5e7eb; border-radius: 0.75rem; overflow: hidden; }
-    .gest-bookings .fi-ta-main:has(.fi-ta-empty-state) .fi-ta-content-ctn { display: none; }
+    .fi-resource-pazienti.fi-resource-list-records-page .fi-header-subheading { font-size: 0.8rem; margin-top: 0.15rem; }
     .gest-bookings .gest-cell-link:hover { text-decoration: underline; text-underline-offset: 3px; color: var(--primary-600); }
 
     /* Patient page tabs */
