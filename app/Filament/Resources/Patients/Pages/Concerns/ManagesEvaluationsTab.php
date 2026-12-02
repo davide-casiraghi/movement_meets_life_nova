@@ -6,7 +6,10 @@ use App\Filament\Resources\Patients\PatientResource;
 use App\Models\BodyChart;
 use App\Models\EvaluationTemplate;
 use App\Models\PatientEvaluation;
+use App\Models\QuestionnaireRequest;
+use App\Services\Gestionale\Questionnaires;
 use Filament\Notifications\Notification;
+use App\Support\Gestionale\Studio;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Url;
@@ -32,7 +35,7 @@ trait ManagesEvaluationsTab
 
         return PatientEvaluation::query()
             ->where('patient_id', $this->getRecord()->getKey())
-            ->with(['author.profile', 'editor.profile'])
+            ->with(['author.profile', 'editor.profile', 'questionnaire'])
             ->latest()->latest('id')
             ->get();
     }
@@ -110,6 +113,65 @@ trait ManagesEvaluationsTab
     public function sendEvaluation(): void
     {
         Notification::make()->title('Invio della valutazione disponibile a breve')->info()->send();
+    }
+
+    /** The sheets that "Invia questionario" can send: the Libreria standard ones marked "Compilabile dal paziente". */
+    public function questionnaireSheets(): array
+    {
+        return collect(config('gestionale.evaluation_library'))
+            ->only(array_keys(Questionnaires::sheets()))
+            ->map(fn (array $sheet, string $key) => [
+                'key' => $key,
+                'name' => $sheet['name'],
+                'date' => 'Libreria standard · '.Carbon::parse($sheet['updated_on'])->locale('it')->translatedFormat('j M Y'),
+                'time' => Carbon::parse($sheet['updated_on'])->timestamp,
+            ])->values()->all();
+    }
+
+    /** What the popup of "Invia questionario" needs to know about the patient's contacts. */
+    public function questionnaireContacts(): array
+    {
+        $patient = $this->getRecord();
+
+        return [
+            'email' => filled($patient->email),
+            'whatsapp' => $patient->whatsappNumber() !== null,
+            'birthDate' => $patient->birth_date !== null,
+        ];
+    }
+
+    /**
+     * "Invia questionario": the link to the chosen sheet, by email (sent here) or WhatsApp
+     * (returns the wa.me URL with the message ready, opened by the browser). Null when not sent.
+     */
+    public function sendQuestionnaire(string $sheet, string $channel = 'email'): ?string
+    {
+        abort_unless(auth()->user()->can('create', PatientEvaluation::class), 403);
+
+        $patient = $this->getRecord();
+        if ($problem = Questionnaires::problem($patient, $sheet, $channel)) {
+            Notification::make()->title($problem)->danger()->send();
+
+            return null;
+        }
+
+        try {
+            $url = Questionnaires::send($patient, $sheet, $channel);
+        } catch (\Throwable $e) {
+            report($e);
+            Notification::make()->title('Invio non riuscito')->body('Riprova tra poco.')->danger()->send();
+
+            return null;
+        }
+
+        Notification::make()
+            ->title($channel === 'email' ? 'Questionario inviato per email' : 'Messaggio WhatsApp pronto')
+            ->body($channel === 'email'
+                ? "Il link è stato inviato a {$patient->email} e vale ".QuestionnaireRequest::DAYS.' giorni.'
+                : 'Invia il messaggio da WhatsApp. Il link vale '.QuestionnaireRequest::DAYS.' giorni.')
+            ->success()->send();
+
+        return $url;
     }
 
     /** The latest body chart of the patient (shown in the card and opened by "Apri"). */

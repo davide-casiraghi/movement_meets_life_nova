@@ -42,6 +42,10 @@ class AccessLog extends Model
         'collaborator_deactivated' => 'Collaboratore disattivato',
         'collaborator_reactivated' => 'Collaboratore riattivato',
         'online_booking' => 'Prenotazione online',
+        'questionnaire_sent' => 'Questionario inviato',
+        'questionnaire_opened' => 'Questionario aperto',
+        'questionnaire_wrong_birth_date' => 'Questionario: data di nascita errata',
+        'questionnaire_completed' => 'Questionario compilato',
     ];
 
     /** How long the audit trail is kept. */

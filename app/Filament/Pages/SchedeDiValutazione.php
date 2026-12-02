@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Filament\Resources\EvaluationTemplates\EvaluationTemplateResource;
 use App\Models\EvaluationTemplate;
+use App\Support\Gestionale\Studio;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -13,6 +14,7 @@ use Filament\Pages\Page;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
@@ -89,8 +91,15 @@ class SchedeDiValutazione extends Page implements HasTable
     /** @return Collection<string, array{key: string, name: string, updated_on: Carbon}> */
     public static function library(): Collection
     {
+        $fillable = Studio::patientFillableSheets();
+
         return collect(config('gestionale.evaluation_library'))
-            ->map(fn (array $sheet, string $key) => ['key' => $key, 'name' => $sheet['name'], 'updated_on' => Carbon::parse($sheet['updated_on'])]);
+            ->map(fn (array $sheet, string $key) => [
+                'key' => $key,
+                'name' => $sheet['name'],
+                'updated_on' => Carbon::parse($sheet['updated_on']),
+                'patient_fillable' => in_array($key, $fillable, true),
+            ]);
     }
 
     public function table(Table $table): Table
@@ -166,6 +175,18 @@ class SchedeDiValutazione extends Page implements HasTable
                     ->label('Ultima modifica')
                     ->formatStateUsing(fn (Carbon $state) => self::date($state))
                     ->sortable(),
+                // The sheets that "Invia questionario" of the patient page can send.
+                ToggleColumn::make('patient_fillable')
+                    ->label('Compilabile dal paziente')
+                    ->tooltip('Il paziente può compilarla dal link di "Invia questionario"')
+                    ->alignCenter()
+                    ->disabled(fn () => ! auth()->user()->can('create', EvaluationTemplate::class))
+                    ->updateStateUsing(function (array $record, bool $state): bool {
+                        abort_unless(auth()->user()->can('create', EvaluationTemplate::class), 403);
+                        Studio::setPatientFillable($record['key'], $state);
+
+                        return $state;
+                    }),
             ])
             ->recordActions([
                 ActionGroup::make([

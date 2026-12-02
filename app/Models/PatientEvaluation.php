@@ -7,6 +7,7 @@ use App\Models\Concerns\LogsDataAccess;
 use App\Support\TemplateHtml;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * An evaluation of a patient ("Valutazioni" of the patient page): a sheet of the
@@ -35,6 +36,12 @@ class PatientEvaluation extends Model implements ContainsHealthData
     public function patient(): BelongsTo
     {
         return $this->belongsTo(Patient::class)->withTrashed();
+    }
+
+    /** The questionnaire the patient filled in, when this evaluation comes from "Invia questionario". */
+    public function questionnaire(): HasOne
+    {
+        return $this->hasOne(QuestionnaireRequest::class);
     }
 
     public function author(): BelongsTo

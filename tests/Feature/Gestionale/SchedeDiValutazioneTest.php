@@ -5,6 +5,8 @@ namespace Tests\Feature\Gestionale;
 use App\Filament\Pages\SchedeDiValutazione;
 use App\Filament\Resources\EvaluationTemplates\Pages\EvaluationTemplateEditor;
 use App\Models\EvaluationTemplate;
+use App\Models\StudioSetting;
+use App\Support\Gestionale\Studio;
 use App\Support\TemplateHtml;
 use App\Models\User;
 use Filament\Facades\Filament;
@@ -32,6 +34,29 @@ class SchedeDiValutazioneTest extends TestCase
         $user = User::factory()->create();
         $user->assignRole(User::PHYSIOTHERAPIST_ROLE);
         $this->actingAs($user);
+    }
+
+    #[Test]
+    public function libraryFlagCompilabileDalPazienteIsSavedAndUsedByTheQuestionnaire(): void
+    {
+        // Defaults: the questionnaires the patient fills in.
+        $this->assertSame(['roland_morris', 'achilles'], Studio::patientFillableSheets());
+
+        Livewire::test(SchedeDiValutazione::class)
+            ->set('tab', 'library')
+            ->assertSee('Compilabile dal paziente')
+            ->call('updateTableColumnState', 'patient_fillable', 'barthel', true)
+            ->call('updateTableColumnState', 'patient_fillable', 'achilles', false);
+
+        $this->assertSame(['roland_morris', 'barthel'], Studio::patientFillableSheets());
+        $this->assertSame(['roland_morris', 'barthel'], StudioSetting::query()->first()->data['patient_fillable_sheets']);
+
+        // "Invia questionario" of the patient page lists only those.
+        $patient = \App\Models\Patient::factory()->create();
+        $page = Livewire::withQueryParams(['tab' => 'valutazioni'])
+            ->test(\App\Filament\Resources\Patients\Pages\ViewPatient::class, ['record' => $patient->getRouteKey()]);
+        $this->assertSame(['barthel', 'roland_morris'], collect($page->instance()->questionnaireSheets())->pluck('key')->sort()->values()->all());
+        $page->call('sendQuestionnaire', 'achilles', 'email')->assertNotified('Scheda non trovata');
     }
 
     #[Test]

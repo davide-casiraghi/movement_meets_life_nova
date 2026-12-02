@@ -64,6 +64,34 @@ class Studio
         return data_get(static::data(), $key, $default);
     }
 
+    /**
+     * Keys of the Libreria standard sheets marked "Compilabile dal paziente": as set in
+     * Schede di valutazione, else the "patient_fillable" defaults of config('gestionale.evaluation_library').
+     *
+     * @return list<string>
+     */
+    public static function patientFillableSheets(): array
+    {
+        $library = (array) config('gestionale.evaluation_library');
+        $saved = static::get('patient_fillable_sheets');
+        $keys = is_array($saved) ? $saved : array_keys(array_filter($library, fn (array $sheet) => $sheet['patient_fillable'] ?? false));
+
+        return array_values(array_intersect(array_keys($library), $keys));
+    }
+
+    public static function setPatientFillable(string $key, bool $fillable): void
+    {
+        $keys = array_diff(static::patientFillableSheets(), [$key]);
+        if ($fillable) {
+            $keys[] = $key;
+        }
+
+        $setting = StudioSetting::query()->first() ?? new StudioSetting;
+        $setting->data = array_merge($setting->data ?? [], ['patient_fillable_sheets' => array_values($keys)]);
+        $setting->updated_by = auth()->id();
+        $setting->save();
+    }
+
     public static function isSaved(): bool
     {
         return static::data() !== [];

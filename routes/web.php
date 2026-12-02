@@ -12,6 +12,7 @@
  */
 
 use App\Http\Controllers\BookATreatmentController;
+use App\Http\Controllers\QuestionnaireController;
 use Livewire\Livewire;
 use App\Http\Controllers\ContactMeController;
 use App\Http\Controllers\EventCategoryController;
@@ -228,6 +229,12 @@ Route::group(['middleware' => ['auth:sanctum', 'verified', 'role:Super Admin|Adm
 /**
  *    Guest Routes
  */
+
+// "Invia questionario" of the gestionale: the patient fills in a questionnaire without logging in
+// (date of birth first). Outside the localized routes: the link is the same in every language.
+Route::get('/questionario/{token}', [QuestionnaireController::class, 'show'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:30,1')->name('questionnaire.show');
+Route::post('/questionario/{token}/verifica', [QuestionnaireController::class, 'verify'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:10,1')->name('questionnaire.verify');
+Route::post('/questionario/{token}', [QuestionnaireController::class, 'submit'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:30,1')->name('questionnaire.submit');
 
 // The old Italian URL of the booking page now redirects to the translated one.
 Route::redirect('/it/book-a-treatment', '/it/prenota-un-trattamento', 301);

@@ -578,7 +578,13 @@ class PazientiTest extends TestCase
             ->test(ViewPatient::class, ['record' => $patient->getRouteKey()])
             ->assertSee(['Prima valutazione', 'Creato il', '01/12/2026', 'Modificato il', '01/12/2026, 15:05', 'Mal di schiena', 'Valutazioni', 'Cerca valutazioni...', 'Creata da te', '01/12, 15:05'])
             ->call('sendEvaluation')
-            ->assertNotified('Invio della valutazione disponibile a breve');
+            ->assertNotified('Invio della valutazione disponibile a breve')
+            // "Invia questionario" next to "Nuova" (not implemented yet).
+            ->assertSeeInOrder(['Invia questionario', 'Nuova'])
+            // Its popup lists the Libreria standard of the Schede di valutazione.
+            ->assertSee(['Scegli una scheda della Libreria standard da inviare al paziente.', 'Roland and Morris Disability Questionnaire', 'Invia per email', 'Invia su WhatsApp'])
+            ->call('sendQuestionnaire', 'inesistente', 'email')
+            ->assertNotified('Scheda non trovata');
         $this->assertTrue(AccessLog::where('event', 'viewed')->where('subject_type', $evaluation->getMorphClass())->exists());
 
         // A second one from the library or blank.

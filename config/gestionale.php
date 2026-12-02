@@ -110,14 +110,15 @@ return [
     ],
 
     // "Libreria Standard" of the Schede di valutazione: content in resources/evaluations/<file>
-    // (lorem ipsum while a sheet has no file yet).
+    // (lorem ipsum while a sheet has no file yet). "patient_fillable": the default of the
+    // "Compilabile dal paziente" flag, changed in the table (saved in the studio settings).
     'evaluation_library' => [
-        'roland_morris' => ['name' => 'Roland and Morris Disability Questionnaire', 'updated_on' => '2026-11-16', 'file' => 'roland_morris.html'],
+        'roland_morris' => ['name' => 'Roland and Morris Disability Questionnaire', 'updated_on' => '2026-11-16', 'file' => 'roland_morris.html', 'patient_fillable' => true],
         'aifi' => ['name' => 'Scheda AIFI', 'updated_on' => '2026-11-16', 'file' => 'aifi.html'],
         'tis' => ['name' => 'Trunk Impairment Scale (TIS)', 'updated_on' => '2026-11-12'],
         'barthel' => ['name' => 'Indice di Barthel', 'updated_on' => '2026-11-12', 'file' => 'barthel.html'],
         'motricity_index' => ['name' => 'Motricity Index', 'updated_on' => '2026-11-12'],
-        'achilles' => ['name' => 'Achilles tendon score', 'updated_on' => '2026-11-12', 'file' => 'achilles.html'],
+        'achilles' => ['name' => 'Achilles tendon score', 'updated_on' => '2026-11-12', 'file' => 'achilles.html', 'patient_fillable' => true],
         'uefi' => ['name' => 'The Upper Extremity Functional Index', 'updated_on' => '2026-11-12'],
     ],
 
