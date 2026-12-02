@@ -35,6 +35,7 @@ class Patient extends Model implements ContainsHealthData
         'mobile',
         'phone',
         'pec',
+        'contact_preference',
         'address_country',
         'address',
         'city',
@@ -72,6 +73,7 @@ class Patient extends Model implements ContainsHealthData
         return [
             'person_type' => PersonType::class,
             'sex' => Sex::class,
+            'contact_preference' => \App\Enums\ContactPreference::class,
             'birth_date' => 'date',
             'ts_transmission' => 'boolean',
             'privacy_notice_signed_at' => 'datetime',

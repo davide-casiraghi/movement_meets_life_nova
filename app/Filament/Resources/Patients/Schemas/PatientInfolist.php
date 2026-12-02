@@ -43,6 +43,7 @@ class PatientInfolist
                         TextEntry::make('phone')->label('Telefono')->placeholder('—'),
                         TextEntry::make('email')->label('Email')->placeholder('—'),
                         TextEntry::make('pec')->label('PEC')->placeholder('—'),
+                        TextEntry::make('contact_preference')->label('Preferenza di contatto')->placeholder('—')->columnSpan(2),
                     ]),
 
                 PatientForm::darkSection('Domicilio', 'Domicilio del paziente', Heroicon::BuildingOffice2)

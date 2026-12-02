@@ -30,6 +30,24 @@ return [
     'slot_step_minutes' => 30,
 
     /*
+     * Online booking of the website ("Prenota un trattamento - New").
+     * The free hours come from the working hours of the professional
+     * (Impostazioni > Collaboratori > Orario Lavorativo) and their calendar.
+     */
+    'online_booking' => [
+        // Empty: the first owner of the practice ("Fisioterapista" role).
+        'professional_email' => env('GESTIONALE_BOOKING_PROFESSIONAL_EMAIL'),
+        // Title of the event in the calendar. The texts of the page are in resources/lang/*/booking.php.
+        'title' => 'Sessione da 60 minuti',
+        'duration_minutes' => 60,
+        // How far ahead and how soon a session can be booked.
+        'days_ahead' => 90,
+        'min_notice_hours' => 24,
+        // Where the booking notification goes. Empty: the email of Impostazioni > Dati studio, else the professional.
+        'notify_email' => env('GESTIONALE_BOOKING_NOTIFY_EMAIL'),
+    ],
+
+    /*
      * Defaults of a new invoice ("Nuova fattura").
      */
     'invoice' => [

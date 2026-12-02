@@ -39,6 +39,11 @@
                                     @lang('static_pages.footer.get_a_treatment')
                                 </a>
                             </li>
+                            <li>
+                                <a href="{{route('bookATreatment.createNew')}}" class="text-base leading-6 text-gray-300 hover:text-white">
+                                    @lang('static_pages.footer.get_a_treatment_new')
+                                </a>
+                            </li>
                             {{--<li>
                                 <a href="{{route('intakeForm.create')}}" class="text-base leading-6 text-gray-300 hover:text-white">
                                     @lang('static_pages.footer.intake_form')

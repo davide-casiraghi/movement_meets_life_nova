@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Patients\Schemas;
 
+use App\Enums\ContactPreference;
 use App\Enums\PersonType;
 use App\Enums\Sex;
 use App\Filament\Support\FormHelpers;
@@ -179,6 +180,11 @@ class PatientForm
                 TextInput::make('phone')->label(FormHelpers::optional('Telefono'))->placeholder('(+39) 051 7575750')->tel()->maxLength(50),
                 TextInput::make('email')->label(FormHelpers::optional('Email'))->placeholder('esempio@mail.com')->email()->maxLength(255),
                 TextInput::make('pec')->label(FormHelpers::optional('PEC'))->placeholder('esempio@pec.it')->email()->maxLength(255),
+                Select::make('contact_preference')
+                    ->label(FormHelpers::optional('Preferenza di contatto'))
+                    ->options(ContactPreference::class)
+                    ->placeholder('Seleziona...')
+                    ->columnSpan(2),
             ]);
     }
 

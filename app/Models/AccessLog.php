@@ -41,6 +41,7 @@ class AccessLog extends Model
         'invitation_accepted' => 'Invito accettato',
         'collaborator_deactivated' => 'Collaboratore disattivato',
         'collaborator_reactivated' => 'Collaboratore riattivato',
+        'online_booking' => 'Prenotazione online',
     ];
 
     /** How long the audit trail is kept. */

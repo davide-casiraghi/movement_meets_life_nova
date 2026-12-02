@@ -18,6 +18,7 @@ use Illuminate\Support\Collection;
  * Candidate start times are every `slot_step_minutes` from the start of each
  * opening block, plus the end of every event, so gaps right after an
  * appointment are proposed too (e.g. 15:10 after a session ending at 15:10).
+ * The online booking asks for whole hours only (step 60, no event ends).
  */
 class AvailabilityFinder
 {
@@ -35,9 +36,11 @@ class AvailabilityFinder
         array $weekdays = [1, 2, 3, 4, 5, 6, 7],
         ?int $ignoreAppointmentId = null,
         ?CarbonImmutable $now = null,
+        ?int $stepMinutes = null,
+        bool $afterEvents = true,
     ): Collection {
         $tz = config('gestionale.timezone');
-        $step = max(5, (int) config('gestionale.slot_step_minutes', 30));
+        $step = max(5, $stepMinutes ?? (int) config('gestionale.slot_step_minutes', 30));
         $now = ($now ?? CarbonImmutable::now())->setTimezone($tz);
         $firstDay = $fromDay->setTimezone($tz)->startOfDay();
         $lastDay = $firstDay->addDays(max(1, $days));
@@ -71,7 +74,7 @@ class AvailabilityFinder
                     $blockStart = $day->setTimeFromTimeString($open);
                     $blockEnd = $day->setTimeFromTimeString($close);
 
-                    foreach ($this->candidateStarts($blockStart, $blockEnd, $step, $events) as $start) {
+                    foreach ($this->candidateStarts($blockStart, $blockEnd, $step, $afterEvents ? $events : collect()) as $start) {
                         $end = $start->addMinutes($durationMinutes);
 
                         if ($start->lt($now) || $end->gt($blockEnd)) {

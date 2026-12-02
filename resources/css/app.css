@@ -7,6 +7,7 @@
 @import "./contents.css";
 @import "./dashboard.css";
 @import "./accordion.css";
+@import "./booking.css";
 
 @plugin "@tailwindcss/forms";
 @plugin "@tailwindcss/typography";

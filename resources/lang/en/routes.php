@@ -8,5 +8,6 @@ return [
     'past-events' => 'past-classes',
     'event' => 'classes/{event}',
     'book-a-treatment' => 'book-a-treatment',
+    'book-a-treatment-new' => 'book-a-treatment-new',
     'blog' => 'blog',
 ];

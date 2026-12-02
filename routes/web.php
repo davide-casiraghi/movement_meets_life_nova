@@ -12,6 +12,7 @@
  */
 
 use App\Http\Controllers\BookATreatmentController;
+use Livewire\Livewire;
 use App\Http\Controllers\ContactMeController;
 use App\Http\Controllers\EventCategoryController;
 use App\Http\Controllers\EventController;
@@ -48,6 +49,17 @@ use Spatie\Honeypot\ProtectAgainstSpam;
  */
 
 // Admin panel: only the editorial roles (users with other roles or no role get 403)
+/*
+ * Livewire updates of the public pages ("Prenota un trattamento - New") must be sent
+ * under the same locale prefix of the page ("/it/livewire/update"): the translated
+ * routes exist only when the URL starts with the locale, and Livewire looks for the
+ * route of the page on every update. Pages without a locale (the gestionale) keep
+ * "/livewire/update".
+ */
+Livewire::setUpdateRoute(fn ($handle) => Route::post('/livewire/update', $handle)
+    ->middleware('web')
+    ->prefix(LaravelLocalization::setLocale()));
+
 Route::group(['middleware' => ['auth:sanctum', 'verified', 'role:Super Admin|Admin|Post editor|Event editor']], function () {
 
     Route::name('dashboard.')->group(function () {
@@ -282,6 +294,7 @@ Route::group(
 
     // Book a treatment
     Route::get(LaravelLocalization::transRoute('routes.book-a-treatment'), [BookATreatmentController::class, 'create'])->name('bookATreatment.create');
+    Route::get(LaravelLocalization::transRoute('routes.book-a-treatment-new'), [BookATreatmentController::class, 'createNew'])->name('bookATreatment.createNew');
     Route::get('/book-a-treatment-confirmation', [BookATreatmentController::class, 'confirmed'])->name('bookATreatment.confirmed');
 
 
