@@ -241,11 +241,13 @@ class PazientiTest extends TestCase
     #[Test]
     public function thePatientPageShowsTheRegistryAndIsLogged(): void
     {
-        $patient = Patient::factory()->create(['last_name' => 'Rossi', 'first_name' => 'Mario', 'health_card_number' => '80380000000000000001']);
+        $patient = Patient::factory()->create(['last_name' => 'Rossi', 'first_name' => 'Mario', 'health_card_number' => '80380000000000000001', 'mobile' => '333 123 4567']);
         $patient->representatives()->create(['role' => 'parent', 'first_name' => 'Anna', 'last_name' => 'Bianchi', 'fiscal_code' => 'X1']);
 
         Livewire::test(ViewPatient::class, ['record' => $patient->getRouteKey()])
-            ->assertSee(['Rossi Mario', 'Italia', '80380000000000000001', 'Anna Bianchi', 'Genitore']);
+            ->assertSee(['Rossi Mario', 'Italia', '80380000000000000001', 'Anna Bianchi', 'Genitore'])
+            // The WhatsApp icon next to the mobile.
+            ->assertSeeHtml('333 123 4567 <a href="https://wa.me/393331234567" target="_blank"');
 
         $this->assertTrue(AccessLog::where('subject_type', Patient::class)->where('event', 'viewed')->exists());
     }

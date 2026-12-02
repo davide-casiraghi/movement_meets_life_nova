@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Enums\AppointmentStatus;
 use App\Filament\Resources\Patients\PatientResource;
+use App\Filament\Support\FormHelpers;
 use App\Models\Appointment;
 use App\Services\Gestionale\OnlineBooking;
 use BackedEnum;
@@ -85,9 +86,13 @@ class PrenotazioniOnline extends Page implements HasTable
                         ->orWhere('email', 'like', "%{$search}%")
                         ->orWhere('mobile', 'like', "%{$search}%")
                         ->orWhere('phone', 'like', "%{$search}%"))),
-                TextColumn::make('contacts')
-                    ->label('Contatti')
-                    ->state(fn (Appointment $record) => collect([$record->patient?->email, $record->patient?->mobile ?: $record->patient?->phone])->filter()->implode(' · ') ?: '—')
+                // The number, and next to a mobile the WhatsApp icon that opens a chat with the patient.
+                TextColumn::make('phone')
+                    ->label('Telefono')
+                    ->state(fn (Appointment $record) => $record->patient?->mobile ?: $record->patient?->phone)
+                    ->formatStateUsing(fn (string $state, Appointment $record) => FormHelpers::phoneWithWhatsApp($state, $record->patient?->whatsappNumber()))
+                    ->html()
+                    ->placeholder('—')
                     ->color('gray'),
                 TextColumn::make('title')
                     ->label('Trattamento'),

@@ -83,15 +83,7 @@ trait ManagesAppointmentsTab
     /** The patient's mobile number for wa.me (Italian numbers without prefix get +39). */
     public function whatsappNumber(): ?string
     {
-        $digits = preg_replace('/\D+/', '', (string) $this->getRecord()->mobile);
-
-        if (str_starts_with($digits, '00')) {
-            $digits = substr($digits, 2);
-        } elseif (strlen($digits) === 10 && str_starts_with($digits, '3')) {
-            $digits = '39'.$digits;
-        }
-
-        return strlen($digits) >= 8 ? $digits : null;
+        return $this->getRecord()->whatsappNumber();
     }
 
     /**

@@ -138,6 +138,20 @@ class Patient extends Model implements ContainsHealthData
         return $this->person_type === PersonType::Company;
     }
 
+    /** The mobile number for wa.me: digits only, Italian numbers without prefix get 39. Null without a valid mobile. */
+    public function whatsappNumber(): ?string
+    {
+        $digits = preg_replace('/\D+/', '', (string) $this->mobile);
+
+        if (str_starts_with($digits, '00')) {
+            $digits = substr($digits, 2);
+        } elseif (strlen($digits) === 10 && str_starts_with($digits, '3')) {
+            $digits = '39'.$digits;
+        }
+
+        return strlen($digits) >= 8 ? $digits : null;
+    }
+
     protected function fullName(): Attribute
     {
         // For a company, last_name holds the company name.

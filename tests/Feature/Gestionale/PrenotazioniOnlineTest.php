@@ -86,6 +86,15 @@ class PrenotazioniOnlineTest extends TestCase
         $this->assertSame(PatientResource::getUrl('view', ['record' => $booking->patient_id]), $table->getColumn('patient.last_name')->record($booking)->getUrl());
         $this->assertSame(Calendario::getUrl(['evento' => $booking->id]), $table->getColumn('starts_at')->record($booking)->getUrl());
 
+        // The mobile opens WhatsApp; a landline is shown without a link.
+        $booking->patient->update(['mobile' => '333 123 4567']);
+        $this->assertSame('Telefono', $table->getColumn('phone')->getLabel());
+        Livewire::test(PrenotazioniOnline::class)
+            ->assertSeeHtml('333 123 4567 <a href="https://wa.me/393331234567" target="_blank"')
+            ->assertSeeHtml('images/gestionale/whatsapp.png');
+        $booking->patient->update(['mobile' => null, 'phone' => '011 1234567']);
+        Livewire::test(PrenotazioniOnline::class)->assertSee('011 1234567')->assertDontSeeHtml('wa.me/');
+
         // The calendar opens on that day with "Modifica evento" open.
         Livewire::withQueryParams(['evento' => $booking->id])
             ->test(Calendario::class)

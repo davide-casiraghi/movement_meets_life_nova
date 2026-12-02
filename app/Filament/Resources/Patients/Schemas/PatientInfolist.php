@@ -39,7 +39,12 @@ class PatientInfolist
                 PatientForm::darkSection('Contatti', 'Contatti del paziente', Heroicon::Phone)
                     ->columns(4)
                     ->schema([
-                        TextEntry::make('mobile')->label('Cellulare')->placeholder('—'),
+                        // WhatsApp icon next to the mobile: opens a chat with the patient.
+                        TextEntry::make('mobile')
+                            ->label('Cellulare')
+                            ->formatStateUsing(fn (string $state, Patient $record) => FormHelpers::phoneWithWhatsApp($state, $record->whatsappNumber()))
+                            ->html()
+                            ->placeholder('—'),
                         TextEntry::make('phone')->label('Telefono')->placeholder('—'),
                         TextEntry::make('email')->label('Email')->placeholder('—'),
                         TextEntry::make('pec')->label('PEC')->placeholder('—'),

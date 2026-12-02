@@ -941,6 +941,10 @@
 
     /* Tooltips with several lines (e.g. "Dato" of the Registro accessi): the "\n" start a new line. */
     .tippy-box .tippy-content { white-space: pre-line; }
+    /* WhatsApp icon next to a phone number (Prenotazioni online) */
+    .gest-wa-link { display: inline-flex; vertical-align: middle; margin-left: 0.4rem; border-radius: 9999px; transition: transform 0.15s; }
+    .gest-wa-link:hover { transform: scale(1.12); }
+    .gest-wa-link img { width: 1.25rem; height: 1.25rem; }
 
     /* ---------- "Nuovo documento contabile" ---------- */
     .gest-field-label { font-size: 0.875rem; font-weight: 500; color: #111827; }
