@@ -228,6 +228,7 @@ class CalendarioTest extends TestCase
     public function getEventsReturnsTheWeekInRomeTimeAndHidesCancelledOnes(): void
     {
         $patient = Patient::factory()->create(['first_name' => 'Maria', 'last_name' => 'Rossi']);
+        GestionaleMember::create(['user_id' => $this->pro->id, 'role' => GestionaleMember::OWNER, 'first_name' => 'Luca', 'last_name' => 'Bianchi']);
         Appointment::factory()->create([
             'patient_id' => $patient->id,
             'title' => 'Terapia manuale',
@@ -252,7 +253,7 @@ class CalendarioTest extends TestCase
             'time' => '10:00-10:30',
             'title' => 'Terapia manuale',
             'calendar' => config('gestionale.calendar_name'),
-            'professional' => 'fisio@example.test',
+            'professional' => 'Luca Bianchi',
             'status' => 'programmato',
         ], $events[0]['extendedProps']['tooltip']);
     }

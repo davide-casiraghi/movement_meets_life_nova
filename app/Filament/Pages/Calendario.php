@@ -109,7 +109,7 @@ class Calendario extends Page
         $tz = config('gestionale.timezone');
 
         return Appointment::query()
-            ->with(['patient:id,first_name,last_name', 'professional.gestionaleMember'])
+            ->with(['patient:id,first_name,last_name', 'professional.gestionaleMember', 'professional.profile'])
             ->overlapping(CarbonImmutable::parse($start)->utc(), CarbonImmutable::parse($end)->utc())
             ->when($professionalId, fn ($q) => $q->where(fn ($q) => $q->where('user_id', $professionalId)->orWhereNull('user_id')))
             ->when(! $showCancelled, fn ($q) => $q->where('status', '!=', AppointmentStatus::Cancelled->value))
@@ -130,7 +130,8 @@ class Calendario extends Page
                     'time' => $a->starts_at->copy()->setTimezone($tz)->format('H:i').'-'.$a->ends_at->copy()->setTimezone($tz)->format('H:i'),
                     'title' => $a->title,
                     'calendar' => (string) config('gestionale.calendar_name'),
-                    'professional' => $a->professional?->email,
+                    // First and last name of the professional (Collaboratori, else the site profile, else the email).
+                    'professional' => $a->professional?->getFilamentName(),
                     'status' => mb_strtolower($a->status->getLabel()),
                 ]],
             ])
