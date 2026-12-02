@@ -18,7 +18,7 @@ class PatientFactory extends Factory
             'email' => $this->faker->safeEmail(),
             'sex' => $this->faker->randomElement(['M', 'F']),
             'mobile' => '+39 3'.$this->faker->numerify('## #######'),
-            'phone' => $this->faker->phoneNumber(),
+            'phone' => '+39 0'.$this->faker->numerify('## #######'), // valid for the tel() field (faker can add extensions like "x123")
             'fiscal_code' => 'RSSMRA80A01H501U',
             'address' => 'Via Roma 10',
             'city' => 'Roma',
