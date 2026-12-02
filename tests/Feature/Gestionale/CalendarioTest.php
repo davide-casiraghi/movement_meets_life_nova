@@ -3,9 +3,11 @@
 namespace Tests\Feature\Gestionale;
 
 use App\Enums\AppointmentStatus;
+use App\Enums\AppointmentType;
 use App\Enums\VatCode;
 use App\Filament\Pages\Calendario;
 use App\Models\AccessLog;
+use App\Models\GestionaleMember;
 use App\Models\Appointment;
 use App\Models\Patient;
 use App\Models\Service;
@@ -73,6 +75,41 @@ class CalendarioTest extends TestCase
             ->assertMountedActionModalSee('50,00 €')
             ->assertMountedActionModalSee('(30min)')
             ->assertMountedActionModalDontSee('Vecchio servizio');
+    }
+
+    #[Test]
+    public function aHolidayCoversTheWorkingDayAndHasNoPatientOrAddress(): void
+    {
+        GestionaleMember::create(['user_id' => $this->pro->id, 'role' => GestionaleMember::OWNER, 'working_hours' => [
+            1 => [['08:30', '12:00'], ['15:00', '19:15']], 2 => [['10:00', '14:00']], 3 => [], 4 => [], 5 => [], 6 => [], 7 => [],
+        ]]);
+        $patient = Patient::factory()->create();
+
+        Livewire::test(Calendario::class)
+            ->mountAction('createEvent', ['start' => '2026-11-30T16:00:00+01:00', 'end' => '2026-11-30T17:00:00+01:00'])
+            ->setActionData(['patient_id' => $patient->id, 'address' => 'Via Verdi 1'])
+            ->assertActionDataSet(['patient_id' => $patient->id])
+            ->setActionData(['type' => AppointmentType::Holiday->value])
+            // Monday: from the start of the first range to the end of the last one
+            ->assertSet('mountedActions.0.data.starts_at', '2026-11-30 08:30:00')
+            ->assertSet('mountedActions.0.data.ends_at', '2026-11-30 19:15:00')
+            ->assertSet('mountedActions.0.data.title', 'Ferie')
+            ->assertSet('mountedActions.0.data.patient_id', null)
+            ->assertFormFieldHidden('patient_id', 'mountedActionSchema0')
+            ->assertSet('mountedActions.0.data.address', null)
+            // Another day: its own working day
+            ->setActionData(['starts_at' => '2026-12-01 08:30:00'])
+            ->assertSet('mountedActions.0.data.starts_at', '2026-12-01 10:00:00')
+            ->assertSet('mountedActions.0.data.ends_at', '2026-12-01 14:00:00')
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+
+        $event = Appointment::sole();
+        $this->assertSame(AppointmentType::Holiday, $event->type);
+        $this->assertNull($event->patient_id);
+        $this->assertNull($event->address);
+        $this->assertSame('2026-12-01 09:00:00', $event->starts_at->format('Y-m-d H:i:s')); // UTC
+        $this->assertSame('2026-12-01 13:00:00', $event->ends_at->format('Y-m-d H:i:s'));
     }
 
     #[Test]

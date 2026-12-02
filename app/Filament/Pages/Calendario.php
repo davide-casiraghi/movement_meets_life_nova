@@ -7,6 +7,7 @@ use App\Enums\AppointmentType;
 use App\Filament\Forms\Components\ServiceTitleInput;
 use App\Filament\Support\FormHelpers;
 use App\Models\Appointment;
+use App\Models\GestionaleMember;
 use App\Models\Patient;
 use App\Models\Service;
 use App\Models\User;
@@ -418,6 +419,8 @@ class Calendario extends Page
                     ->required()
                     ->native(false)
                     ->selectablePlaceholder(false)
+                    ->live()
+                    ->afterStateUpdated(fn (Get $get, Set $set) => $this->isHoliday($get) && $this->applyHoliday($get, $set))
                     ->columnSpan(3),
                 Select::make('status')
                     ->label('Stato')
@@ -452,6 +455,7 @@ class Calendario extends Page
                     ->createOptionModalHeading('Nuovo paziente')
                     ->createOptionUsing(fn (array $data) => Patient::create($data)->getKey())
                     ->createOptionAction(fn (Action $action) => $action->icon(Heroicon::UserPlus)->color('gray')->tooltip('Nuovo paziente'))
+                    ->visible(fn (Get $get) => ! $this->isHoliday($get))
                     ->columnSpan(12),
 
                 ServiceTitleInput::make('title')
@@ -500,7 +504,9 @@ class Calendario extends Page
                             ->minutesStep(5)
                             ->required()
                             ->live()
-                            ->afterStateUpdated(fn ($old, $state, Get $get, Set $set) => $this->keepDuration($old, $state, $get, $set))
+                            ->afterStateUpdated(fn ($old, $state, Get $get, Set $set) => $this->isHoliday($get) && $this->dayOf($old) !== $this->dayOf($state)
+                                ? $this->applyHoliday($get, $set)
+                                : $this->keepDuration($old, $state, $get, $set))
                             ->columnSpan(4),
                         DateTimePicker::make('ends_at')
                             ->label('Data fine')
@@ -544,6 +550,7 @@ class Calendario extends Page
                             ->placeholder('Via Giuseppe Verdi 45, Milano')
                             ->suffixIcon(Heroicon::OutlinedMapPin)
                             ->maxLength(255)
+                            ->visible(fn (Get $get) => ! $this->isHoliday($get))
                             ->columnSpan(12),
                     ]),
                 ]),
@@ -554,7 +561,9 @@ class Calendario extends Page
                     Select::make('user_id')
                         ->label(FormHelpers::optional('Professionista'))
                         ->options(fn () => $this->professionalOptions())
-                        ->native(false),
+                        ->native(false)
+                        ->live()
+                        ->afterStateUpdated(fn (Get $get, Set $set) => $this->isHoliday($get) && $this->applyHoliday($get, $set)),
                 ]),
         ];
     }
@@ -670,6 +679,54 @@ class Calendario extends Page
         $set('av_service', $service->id);
         $set('av_duration', in_array($service->duration_minutes, self::DURATIONS, true) ? (string) $service->duration_minutes : 'other');
         $set('av_duration_custom', $service->duration_minutes);
+    }
+
+    private function isHoliday(Get $get): bool
+    {
+        $type = $get('type');
+
+        return ($type instanceof AppointmentType ? $type->value : $type) === AppointmentType::Holiday->value;
+    }
+
+    /** Day of a form date (the form state is in the practice time zone). */
+    private function dayOf(?string $value): ?string
+    {
+        return filled($value) ? CarbonImmutable::parse($value)->toDateString() : null;
+    }
+
+    /**
+     * "Ferie": the event covers the whole working day of the professional on the day of its start
+     * (from the start of the first range to the end of the last one, Impostazioni > Collaboratori >
+     * Orario Lavorativo). On a day off it uses the widest working day of the week.
+     */
+    private function applyHoliday(Get $get, Set $set): bool
+    {
+        $tz = config('gestionale.timezone');
+        $day = filled($get('starts_at'))
+            ? CarbonImmutable::parse($get('starts_at'), $tz)->startOfDay()
+            : CarbonImmutable::now($tz)->startOfDay();
+
+        $hours = GestionaleMember::workingHoursFor((int) ($get('user_id') ?: auth()->id()));
+        $ranges = $hours[$day->isoWeekday()] ?? [];
+        if ($ranges === []) {
+            $ranges = array_merge(...array_values($hours)) ?: [['09:00', '18:00']];
+        }
+
+        $toMinutes = fn (string $time) => (int) substr($time, 0, 2) * 60 + (int) substr($time, 3, 2);
+        $from = min(array_map(fn (array $r) => $toMinutes($r[0]), $ranges));
+        $to = max(array_map(fn (array $r) => $toMinutes($r[1]), $ranges));
+
+        // The form shows Rome time, but $set() takes UTC (the date picker converts it).
+        $set('starts_at', $day->addMinutes($from)->utc()->format('Y-m-d H:i:s'));
+        $set('ends_at', $day->addMinutes($to)->utc()->format('Y-m-d H:i:s'));
+        $set('patient_id', null);
+        $set('address', null);
+
+        if (blank($get('title'))) {
+            $set('title', AppointmentType::Holiday->getLabel());
+        }
+
+        return true;
     }
 
     /** Moving the start keeps the same duration. */
