@@ -45,11 +45,11 @@
                 <div class="mt-6 flex flex-col gap-8 md:flex-row">
                     <div class="md:w-[350px] md:shrink-0">
                         <div class="mb-6 flex items-center justify-center gap-10">
-                            <button type="button" wire:click="previousMonth" @disabled(! $this->canGoBack()) class="flex h-9 w-9 items-center justify-center rounded-full text-[#0a2540] hover:bg-[#f0f4ff] disabled:cursor-default disabled:text-gray-300 disabled:hover:bg-transparent" aria-label="{{ __('booking.previous_month') }}">
+                            <button type="button" wire:click="previousMonth" @disabled(! $this->canGoBack()) class="flex h-9 w-9 items-center justify-center rounded-full text-[#0a2540] hover:bg-primary-50 disabled:cursor-default disabled:text-gray-300 disabled:hover:bg-transparent" aria-label="{{ __('booking.previous_month') }}">
                                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" /></svg>
                             </button>
                             <div class="w-32 text-center text-[13px] font-semibold text-[#0a2540]">{{ $monthLabel }}</div>
-                            <button type="button" wire:click="nextMonth" @disabled(! $this->canGoForward()) class="flex h-9 w-9 items-center justify-center rounded-full text-[#0a2540] hover:bg-[#f0f4ff] disabled:cursor-default disabled:text-gray-300 disabled:hover:bg-transparent" aria-label="{{ __('booking.next_month') }}">
+                            <button type="button" wire:click="nextMonth" @disabled(! $this->canGoForward()) class="flex h-9 w-9 items-center justify-center rounded-full text-[#0a2540] hover:bg-primary-50 disabled:cursor-default disabled:text-gray-300 disabled:hover:bg-transparent" aria-label="{{ __('booking.next_month') }}">
                                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
                             </button>
                         </div>
@@ -64,11 +64,11 @@
                                     <div class="flex justify-center">
                                         <button type="button" wire:click="selectDate('{{ $cell['date'] }}')" wire:key="day-{{ $cell['date'] }}" @class([
                                             'relative flex h-11 w-11 items-center justify-center rounded-full text-[14px] transition',
-                                            'bg-[#4262ff] font-bold text-white' => $date === $cell['date'],
-                                            'bg-[#f0f4ff] font-semibold text-[#1a4ad6] hover:bg-[#dde6ff]' => $date !== $cell['date'],
+                                            'bg-primary-600 font-bold text-white' => $date === $cell['date'],
+                                            'bg-primary-50 font-semibold text-primary-700 hover:bg-primary-100' => $date !== $cell['date'],
                                         ])>
                                             {{ $cell['day'] }}
-                                            @if ($cell['today'])<span class="absolute bottom-1 h-1 w-1 rounded-full {{ $date === $cell['date'] ? 'bg-white' : 'bg-[#1a4ad6]' }}"></span>@endif
+                                            @if ($cell['today'])<span class="absolute bottom-1 h-1 w-1 rounded-full {{ $date === $cell['date'] ? 'bg-white' : 'bg-primary-700' }}"></span>@endif
                                         </button>
                                     </div>
                                 @else
@@ -95,12 +95,12 @@
                                             x-on:click="if (selected !== @js($slot)) { selected = @js($slot); $wire.selectTime(@js($slot)) }"
                                             :class="selected === @js($slot)
                                                 ? 'w-1/2 border-[#8a95a5] bg-[#8a95a5] text-white cursor-default'
-                                                : 'w-full border-[#4262ff]/60 bg-white text-[#1a4ad6] hover:border-[#4262ff] hover:shadow-[inset_0_0_0_1px_#4262ff]'"
+                                                : 'w-full border-primary-600/60 bg-white text-primary-700 hover:border-primary-600 hover:shadow-[inset_0_0_0_1px_var(--color-primary-600)]'"
                                             class="booking-slot h-full shrink-0 rounded-md border text-[15px] font-bold">{{ $slot }}</button>
                                         <button type="button" wire:click="next"
                                             :class="selected === @js($slot) ? 'ml-1.5 flex-1 opacity-100' : 'pointer-events-none ml-0 w-0 opacity-0'"
                                             :tabindex="selected === @js($slot) ? 0 : -1"
-                                            class="booking-slot overflow-hidden whitespace-nowrap rounded-md bg-[#4262ff] text-[15px] font-bold text-white hover:bg-[#2f4fe8]">{{ __('booking.next') }}</button>
+                                            class="booking-slot overflow-hidden whitespace-nowrap rounded-md bg-primary-600 text-[15px] font-bold text-white hover:bg-primary-700">{{ __('booking.next') }}</button>
                                     </div>
                                 @endforeach
                             </div>
@@ -165,7 +165,7 @@
                             <div class="mt-2 space-y-2.5">
                                 @foreach (['1', '2', '3', '4', '5'] as $value)
                                     <label class="flex items-center gap-3 text-sm text-gray-800">
-                                        <input type="radio" wire:model="{{ $key }}_intensity" value="{{ $value }}" class="h-4 w-4 border-gray-300 text-[#4262ff] focus:ring-[#4262ff]">
+                                        <input type="radio" wire:model="{{ $key }}_intensity" value="{{ $value }}" class="h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600">
                                         {{ $value }}
                                     </label>
                                 @endforeach
@@ -192,7 +192,7 @@
                     <fieldset class="mt-6">
                         <legend class="booking-label">{{ __('booking.consent_title') }}</legend>
                         <label class="mt-2 flex items-start gap-3 text-[13px] leading-snug text-gray-700">
-                            <input type="checkbox" wire:model="consent" class="mt-0.5 h-4 w-4 rounded border-gray-300 text-[#4262ff] focus:ring-[#4262ff]">
+                            <input type="checkbox" wire:model="consent" class="mt-0.5 h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-600">
                             {{ __('booking.consent') }}
                         </label>
                         @error('consent')<span class="booking-error">{{ $message }}</span>@enderror
@@ -200,10 +200,10 @@
 
                     <p class="mt-6 text-[13px] text-gray-700">
                         {{ __('booking.privacy_before') }}
-                        <a href="/posts/privacy-policy" target="_blank" class="font-semibold text-[#4262ff] hover:underline">{{ __('booking.privacy_link') }}</a>.
+                        <a href="/posts/privacy-policy" target="_blank" class="font-semibold text-primary-600 hover:underline">{{ __('booking.privacy_link') }}</a>.
                     </p>
 
-                    <button type="submit" wire:loading.attr="disabled" wire:target="submit" class="mt-8 rounded-full bg-[#4262ff] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#2f4fe8] disabled:opacity-60">
+                    <button type="submit" wire:loading.attr="disabled" wire:target="submit" class="mt-8 rounded-full bg-primary-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-60">
                         {{ __('booking.submit') }}
                     </button>
                 </form>
