@@ -25,6 +25,8 @@ class Scales
         GlutealTendon::class,
         Prwhe::class,
         BostonCarpalTunnel::class,
+        Prtee::class,
+        Kjoc::class,
         TenMeterWalk::class,
         SixMinuteWalk::class,
     ];
