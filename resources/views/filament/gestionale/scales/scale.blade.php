@@ -152,7 +152,7 @@
                         <span class="gest-total-label">Totale:</span>
                         <span class="gest-total-value">
                             @if ($interactive)<span x-text="number(total)">{{ $scale::formatScore($total) }}</span>@else{{ $scale::formatScore($total) }}@endif
-                            <small>/ {{ $scale::formatScore($scale::maxScore()) }}</small>
+                            <small>/ {{ $scale::formatScore($scale::totalMax()) }}</small>
                         </span>
                     </div>
                 @endif

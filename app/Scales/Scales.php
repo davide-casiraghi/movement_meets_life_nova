@@ -27,6 +27,7 @@ class Scales
         BostonCarpalTunnel::class,
         Prtee::class,
         Kjoc::class,
+        RotatorCuff::class,
         TenMeterWalk::class,
         SixMinuteWalk::class,
     ];
