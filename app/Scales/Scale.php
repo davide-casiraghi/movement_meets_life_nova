@@ -169,6 +169,12 @@ abstract class Scale
         return static::domains() === [];
     }
 
+    /** Shown under the total (e.g. how to read it, when the scale has no interpretations). */
+    public static function totalNote(): ?string
+    {
+        return null;
+    }
+
     /** Shown under the scores of the domains (e.g. "più alto è meglio"). */
     public static function domainsNote(): ?string
     {

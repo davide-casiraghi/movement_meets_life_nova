@@ -331,22 +331,22 @@ class SchedeDiValutazioneTest extends TestCase
             ->mountTableAction('preview', 'roland_morris')
             ->assertMountedActionModalSee([
                 'Roland and Morris Disability Questionnaire', 'Ultima modifica 3 dic 2026',
-                '1. Sto a casa la maggior parte del tempo a causa della mia schiena.',
-                '24. Sto nel letto la maggior parte del tempo a causa della mia schiena.',
+                'A causa della schiena', '1. Resto a casa per la maggior parte del tempo', 'pensa a te stesso OGGI',
+                '24. Sto a letto la maggior parte del tempo',
                 'Parte del terapista', 'Non visibile al paziente', 'Totale:', '/ 24', 'Osservazioni:',
-                'Interpretazione del risultato', 'Almeno 14 risposte SI:',
-            ]);
+                'Punteggio da 0 (nessuna disabilità) a 24 (disabilità massima)', 'Ostelo et al. 2008',
+            ])
+            // The authors gave no levels of disability.
+            ->assertMountedActionModalDontSee(['Interpretazione del risultato', 'risposte SI']);
 
-        // Every SI counts 1; the interpretation follows the total.
+        // Every SI counts 1; no interpretation.
         $this->assertSame(24, count(RolandMorris::questions()));
         $answers = array_fill_keys(RolandMorris::questionKeys(), 'no');
-        $this->assertSame([0, 'Da 0 a 9 risposte SI'], [RolandMorris::score($answers), RolandMorris::interpretation(0)['label']]);
+        $this->assertSame([0, null], [RolandMorris::score($answers), RolandMorris::interpretation(0)]);
         foreach (range(1, 12) as $n) {
             $answers['q'.$n] = 'si';
         }
         $this->assertSame(12, RolandMorris::score($answers));
-        $this->assertStringStartsWith('Lombalgia sub-acuta o cronica a media disabilità', RolandMorris::interpretation(12)['text']);
-        $this->assertSame('Almeno 14 risposte SI', RolandMorris::interpretation(14)['label']);
         $this->assertTrue(RolandMorris::isValidAnswer('q1', 'si'));
         $this->assertFalse(RolandMorris::isValidAnswer('q1', 'forse'));
         $this->assertFalse(RolandMorris::isValidAnswer('q25', 'si'));
@@ -505,7 +505,7 @@ class SchedeDiValutazioneTest extends TestCase
         $questions = collect(Oswestry::questions())->keyBy('key');
         $this->assertCount(10, $questions);
         $this->assertTrue($questions->every(fn (array $question) => count($question['options']) === 6 && array_column($question['options'], 'score') === [0, 1, 2, 3, 4, 5]));
-        // Section 8 ("se applicabile") may stay empty.
+        // Section 8 ("se pertinente") may stay empty.
         $this->assertSame(['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q9', 'q10'], Oswestry::requiredKeys());
         $this->assertSame('Il dolore mi impedisce di stare in piedi per più di mezzora.', $questions['q6']['options']['3']['label']);
 
@@ -525,7 +525,7 @@ class SchedeDiValutazioneTest extends TestCase
         Livewire::test(SchedeDiValutazione::class)
             ->set('tab', 'library')
             ->mountTableAction('preview', 'oswestry')
-            ->assertMountedActionModalSee(['Oswestry Disability Index (ODI)', 'seleziona la frase che descrive meglio', '8. Vita sessuale (se applicabile)', 'Totale:', '0%', 'Da 61% a 80%: disabilità invalidante']);
+            ->assertMountedActionModalSee(['Oswestry Disability Index (ODI)', 'quanto i suoi problemi alla schiena (o alla gamba) influenzino', '8. Vita sessuale (se pertinente)', 'Il dolore mi impedisce del tutto di avere una vita sessuale.', 'Totale:', '0%', 'Da 61% a 80%: disabilità invalidante']);
     }
 
     #[Test]

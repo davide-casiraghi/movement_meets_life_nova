@@ -4,7 +4,10 @@ namespace App\Scales;
 
 use App\Models\Scales\RolandMorrisResult;
 
-/** Roland and Morris Disability Questionnaire: 24 SI/NO, every SI counts 1 point. */
+/**
+ * Roland and Morris Disability Questionnaire, Italian version (Padua R et al., Eur Spine J 2002;11:126-9):
+ * 24 SI/NO, every SI counts 1 point.
+ */
 class RolandMorris extends Scale
 {
     public static function key(): string
@@ -52,42 +55,48 @@ class RolandMorris extends Scale
         return true;
     }
 
+    public static function instructions(): ?string
+    {
+        return 'Quando la schiena fa male, hai difficoltà a fare le normali attività quotidiane. '
+            .'Questa lista contiene alcune affermazioni che altri pazienti hanno usato per descrivere la propria condizione quando hanno dolori alla schiena. '
+            .'Quando leggi la lista pensa a te stesso OGGI. '
+            ."Se leggi un'affermazione che descrive te stesso oggi, segnala. Se l'affermazione non descrive la tua condizione di oggi lascia lo spazio in bianco e va alla successiva. "
+            .'Ricorda: segna solamente le affermazioni che sei sicuro descrivano te stesso oggi.';
+    }
+
     public static function questions(): array
     {
         return [
-            self::yesNo(1, 'Sto a casa la maggior parte del tempo a causa della mia schiena.'),
-            self::yesNo(2, 'Cambio continuamente posizione nel tentativo di trovarne una confortevole per la schiena.'),
-            self::yesNo(3, 'Cammino più lentamente del solito a causa della mia schiena.'),
-            self::yesNo(4, 'A causa della mia schiena non faccio più nessuno dei lavori che normalmente facevo in casa.'),
-            self::yesNo(5, 'A causa della mia schiena devo usare il corrimano per salire le scale.'),
-            self::yesNo(6, 'A causa della mia schiena devo sdraiarmi più spesso per riposare.'),
-            self::yesNo(7, 'A causa della mia schiena devo afferrarmi a qualcosa per alzarmi dalla poltrona.'),
-            self::yesNo(8, 'A causa della mia schiena cerco di farmi aiutare dagli altri per determinate azioni.'),
-            self::yesNo(9, 'Mi vesto più lentamente del solito a causa della mia schiena.'),
-            self::yesNo(10, 'Posso stare in piedi soltanto per brevi periodi a causa della mia schiena.'),
-            self::yesNo(11, 'A causa della mia schiena evito di piegarmi o di inginocchiarmi.'),
-            self::yesNo(12, 'Trovo difficoltà ad alzarmi dalla sedia a causa della mia schiena.'),
-            self::yesNo(13, 'La schiena mi fa male quasi sempre.'),
-            self::yesNo(14, 'Trovo difficoltà a girarmi nel letto a causa della mia schiena.'),
-            self::yesNo(15, 'Non ho un buon appetito a causa del mio mal di schiena.'),
-            self::yesNo(16, 'Ho problemi a mettermi le calze a causa del mio mal di schiena.'),
-            self::yesNo(17, 'Cammino solo per brevi tratti a causa del mio mal di schiena.'),
-            self::yesNo(18, 'Dormo meno bene a causa della mia schiena.'),
-            self::yesNo(19, 'A causa del mio mal di schiena ho bisogno dell’aiuto di qualcuno per vestirmi.'),
-            self::yesNo(20, 'Sto seduto quasi tutto il giorno a causa della mia schiena.'),
-            self::yesNo(21, 'Evito i lavori pesanti in casa a causa della mia schiena.'),
-            self::yesNo(22, 'A causa del mio mal di schiena sono più irritabile e intollerante del solito con le persone.'),
-            self::yesNo(23, 'A causa della mia schiena salgo più lentamente le scale.'),
-            self::yesNo(24, 'Sto nel letto la maggior parte del tempo a causa della mia schiena.'),
+            ['section' => 'A causa della schiena'] + self::yesNo(1, "Resto a casa per la maggior parte del tempo"),
+            self::yesNo(2, "Cambio posizione di frequente per cercare di stare senza fastidio"),
+            self::yesNo(3, "Cammino più lentamente del solito"),
+            self::yesNo(4, "Non faccio i lavori che di solito faccio a casa"),
+            self::yesNo(5, "Uso il corrimano per salire le scale"),
+            self::yesNo(6, "Resto coricato per riposare più spesso"),
+            self::yesNo(7, "Devo appoggiarmi per alzarmi dalla sedia"),
+            self::yesNo(8, "Cerco di fare in modo che gli altri facciano le cose per me"),
+            self::yesNo(9, "Mi vesto più lentamente"),
+            self::yesNo(10, "Riesco a stare in piedi solo per brevi periodi"),
+            self::yesNo(11, "Cerco di non chinarmi e di non inginocchiarmi"),
+            self::yesNo(12, "Ho difficoltà ad alzarmi da una sedia"),
+            self::yesNo(13, "Ho male per la maggior parte del tempo"),
+            self::yesNo(14, "Ho difficoltà nel girarmi nel letto"),
+            self::yesNo(15, "Il mio appetito non è buono"),
+            self::yesNo(16, "Ho problemi a mettermi calze o i calzini"),
+            self::yesNo(17, "Cammino solo per brevi distanze"),
+            self::yesNo(18, "Dormo meno bene"),
+            self::yesNo(19, "Mi vesto con l'aiuto di qualcun altro"),
+            self::yesNo(20, "Resto seduto per la maggior parte del tempo"),
+            self::yesNo(21, "Evito lavori pesanti in casa"),
+            self::yesNo(22, "Sono più irritabile del solito con gli altri"),
+            self::yesNo(23, "Salgo le scale più lentamente del solito"),
+            self::yesNo(24, "Sto a letto la maggior parte del tempo"),
         ];
     }
 
-    public static function interpretations(): array
+    /** The authors gave no levels of disability: no interpretation, how to read the change instead. */
+    public static function totalNote(): ?string
     {
-        return [
-            ['min' => 0, 'max' => 9, 'label' => 'Da 0 a 9 risposte SI', 'text' => 'Lombalgia sub-acuta o cronica a bassa disabilità: gestione da parte del Medico di Medicina Generale.'],
-            ['min' => 10, 'max' => 13, 'label' => 'Da 10 a 13 risposte SI', 'text' => 'Lombalgia sub-acuta o cronica a media disabilità.'],
-            ['min' => 14, 'max' => 24, 'label' => 'Almeno 14 risposte SI', 'text' => 'Lombalgia sub-acuta o cronica ad alta disabilità: gestione da parte di un team specialistico esperto.'],
-        ];
+        return 'Punteggio da 0 (nessuna disabilità) a 24 (disabilità massima). Valuta il cambiamento nel tempo: un miglioramento di circa il 30%, o di almeno 5 punti, è considerato clinicamente rilevante (Ostelo et al. 2008).';
     }
 }

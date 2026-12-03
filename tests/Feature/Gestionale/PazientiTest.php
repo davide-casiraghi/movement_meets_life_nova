@@ -690,7 +690,7 @@ class PazientiTest extends TestCase
 
         // "Nuova valutazione" › Roland and Morris: the questionnaire and the part of the physiotherapist.
         $editor = Livewire::test(PatientScaleEditor::class, ['record' => $patient->id, 'scaleParam' => 'roland_morris'])
-            ->assertSee(['Roland and Morris Disability Questionnaire', 'Torna a Rossi Mario', 'Parte del terapista', 'Osservazioni:', 'Interpretazione del risultato'])
+            ->assertSee(['Roland and Morris Disability Questionnaire', 'Torna a Rossi Mario', 'Parte del terapista', 'Osservazioni:', 'clinicamente rilevante'])
             ->set('answers.q1', 'si')
             ->set('answers.q2', 'si')
             ->set('answers.q3', 'no')
@@ -721,7 +721,7 @@ class PazientiTest extends TestCase
             ->assertSeeInOrder(['Valutazione lombare', 'Roland and Morris Disability Questionnaire'])
             ->call('showScaleResult', $key)
             ->assertSet('scaleResultKey', $key)
-            ->assertSee(['Parte del terapista', 'Dolore al mattino', 'Da 0 a 9 risposte SI', 'Creata da te'])
+            ->assertSee(['Parte del terapista', 'Dolore al mattino', 'Totale:', 'Creata da te'])
             ->assertSeeHtml('href="'.e(\App\Filament\Resources\Patients\PatientResource::getUrl('scale', ['record' => $patient->id, 'scale' => 'roland_morris', 'result' => $result->id])).'"')
             ->assertDontSee('Contenuto lombare');
         $this->assertTrue(AccessLog::where('event', 'viewed')->where('subject_type', $result->getMorphClass())->where('subject_id', $result->id)->exists());

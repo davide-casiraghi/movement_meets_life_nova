@@ -176,6 +176,9 @@
                         @endif
                     </span>
                 </div>
+                @if ($scale::totalNote())
+                    <p class="gest-scale-total-note">{{ $scale::totalNote() }}</p>
+                @endif
             @endif
 
             <div class="gest-scale-notes">

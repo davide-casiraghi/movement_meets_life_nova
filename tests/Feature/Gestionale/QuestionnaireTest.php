@@ -126,7 +126,7 @@ class QuestionnaireTest extends TestCase
 
         $this->post("/questionario/{$token}/verifica", ['birth_date' => '1980-01-15'])->assertRedirect("/questionario/{$token}");
         $this->get("/questionario/{$token}")->assertOk()
-            ->assertSee(['Roland and Morris Disability Questionnaire', 'Sto a casa la maggior parte del tempo'])
+            ->assertSee(['Roland and Morris Disability Questionnaire', 'Resto a casa per la maggior parte del tempo'])
             ->assertDontSee(['Rossi', 'Lattice']);
 
         // Only the questionnaire: the part of the physiotherapist is never on the page.
@@ -149,7 +149,7 @@ class QuestionnaireTest extends TestCase
         $this->assertSame($this->patient->id, $result->patient_id);
         $this->assertSame($answers, $result->answers());
         $this->assertSame(5, $result->total());
-        $this->assertSame('Da 0 a 9 risposte SI', $result->interpretation()['label']);
+        $this->assertNull($result->interpretation());
         $this->assertNull($result->notes);
         $this->assertNull($result->created_by);
         // Encrypted in the database.
@@ -169,7 +169,7 @@ class QuestionnaireTest extends TestCase
 
         // In the patient page, as filled in by the patient.
         $this->actingAs(User::role(User::PHYSIOTHERAPIST_ROLE)->first());
-        $this->page()->assertSee(['Roland and Morris Disability Questionnaire (compilato dal paziente)', 'Compilata dal paziente', 'Parte del terapista', 'Da 0 a 9 risposte SI']);
+        $this->page()->assertSee(['Roland and Morris Disability Questionnaire (compilato dal paziente)', 'Compilata dal paziente', 'Parte del terapista', 'Totale:', 'clinicamente rilevante']);
     }
 
     #[Test]

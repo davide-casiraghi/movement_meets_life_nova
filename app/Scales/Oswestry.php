@@ -5,11 +5,10 @@ namespace App\Scales;
 use App\Models\Scales\OswestryResult;
 
 /**
- * Oswestry Disability Index (Fairbank JC, Pynsent PB, Spine 2000;25(22):2940-52), with the
- * official Italian statements (sections 1-7, 9 and 10; section 8 is not in the Italian text received).
+ * Oswestry Disability Index 2.1a, Italian version ODI-I (Monticone M et al., Spine 2009;34(19):2090-2095).
  * Ten sections of six statements, scored 0 (the first) to 5 (the last). The result is
  * the percentage of the points of the sections answered: points / (5 x sections) x 100;
- * section 8 ("se applicabile") may stay empty.
+ * section 8 ("se pertinente") may stay empty.
  */
 class Oswestry extends Scale
 {
@@ -65,8 +64,8 @@ class Oswestry extends Scale
 
     public static function instructions(): ?string
     {
-        return 'Per ogni sezione seleziona la frase che descrive meglio come sta la parte bassa della tua schiena quando svolgi le dieci attività qui sotto. '
-            .'Pensa con attenzione a come sta la tua schiena e non esagerare il dolore e il fastidio.';
+        return 'Questo questionario è stato elaborato per darci delle informazioni su quanto i suoi problemi alla schiena (o alla gamba) influenzino la sua capacità di cavarsela nella vita di tutti i giorni. '
+            .'La preghiamo di rispondere a tutte le domande del questionario. Faccia una crocetta su una sola casella per ciascuna domanda, scegliendo quella che più si avvicina a come si sente oggi.';
     }
 
     public static function questions(): array
@@ -128,14 +127,15 @@ class Oswestry extends Scale
                 'A causa del dolore dormo meno di 2 ore.',
                 'Il dolore mi impedisce del tutto di dormire.',
             ]),
-            self::statements(8, 'Vita sessuale (se applicabile)', [
-                'La mia vita sessuale è normale e non mi provoca dolore in più',
-                'La mia vita sessuale è normale, ma mi provoca un po\' di dolore in più',
-                'La mia vita sessuale è quasi normale, ma molto dolorosa',
-                'La mia vita sessuale è fortemente limitata dal dolore',
-                'La mia vita sessuale è quasi assente a causa del dolore',
-                'Il dolore mi impedisce qualsiasi vita sessuale',
-            ], optional: true, hint: 'Facoltativa: se non ti riguarda, lasciala senza risposta.'),
+            // "Se pertinente": it can stay unanswered (the percentage counts the sections answered).
+            self::statements(8, 'Vita sessuale (se pertinente)', [
+                'La mia vita sessuale è normale e non mi provoca più dolore del solito.',
+                'La mia vita sessuale è normale, ma mi provoca più dolore del solito.',
+                'La mia vita sessuale è quasi normale, ma mi provoca molto dolore.',
+                'La mia vita sessuale è fortemente limitata dal dolore.',
+                'La mia vita sessuale è quasi inesistente a causa del dolore.',
+                'Il dolore mi impedisce del tutto di avere una vita sessuale.',
+            ], optional: true),
             self::statements(9, 'Vita sociale', [
                 'La mia vita sociale è normale e non mi provoca più dolore del solito.',
                 'La mia vita sociale è normale, ma aumenta il livello di dolore.',
