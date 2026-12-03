@@ -63,6 +63,8 @@ class GestionalePanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.gestionale.body-chart-script'))
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.gestionale.settings-hours-script'))
             ->renderHook(PanelsRenderHook::SIDEBAR_FOOTER, fn () => view('filament.gestionale.site-button'))
+            // Clock icon right of the brand name: Reminders / Scheduled messages.
+            ->renderHook(PanelsRenderHook::SIDEBAR_LOGO_AFTER, fn () => view('filament.gestionale.reminders-button'))
             ->renderHook(TablesRenderHook::TOOLBAR_SEARCH_AFTER, fn () => view('filament.gestionale.patients-status-filter'), scopes: ListPatients::class)
             ->renderHook(TablesRenderHook::TOOLBAR_SEARCH_AFTER, fn () => view('filament.gestionale.expenses-add-button'), scopes: Contabilita::class)
             ->renderHook(TablesRenderHook::CONTENT_AFTER, fn () => view('filament.gestionale.table-footer'), scopes: [Modulistica::class, Contabilita::class, SchedeDiValutazione::class])
