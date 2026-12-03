@@ -34,18 +34,21 @@ use Illuminate\Support\Str;
  */
 class PatientForm
 {
-    public static function configure(Schema $schema): Schema
+    /** The fields of "Anamnesi e privacy", left out of the form of the patient page. */
+    public const CLINICAL_FIELDS = ['current_complaint', 'medical_history', 'medications', 'allergies', 'clinical_notes', 'occupation', 'privacy_notice_signed_at'];
+
+    public static function configure(Schema $schema, bool $withClinical = true): Schema
     {
         return $schema
             ->columns(1)
-            ->components([
+            ->components(array_values(array_filter([
                 self::general(),
                 self::contacts(),
                 self::home(),
                 self::health(),
-                self::clinical(),
+                $withClinical ? self::clinical() : null,
                 self::representatives(),
-            ]);
+            ])));
     }
 
     /** Dark header band with icon, title and a short description. */
@@ -176,7 +179,13 @@ class PatientForm
         return self::darkSection('Contatti', 'Contatti del paziente', Heroicon::Phone)
             ->columns(4)
             ->schema([
-                TextInput::make('mobile')->label(FormHelpers::optional('Cellulare'))->placeholder('(+39) 330 1234411')->tel()->maxLength(50),
+                // On a saved patient: the WhatsApp icon opens a chat with the saved number.
+                TextInput::make('mobile')
+                    ->label(FormHelpers::optional('Cellulare'))
+                    ->placeholder('(+39) 330 1234411')
+                    ->tel()
+                    ->maxLength(50)
+                    ->suffix(fn ($record) => ($number = $record?->whatsappNumber()) ? FormHelpers::whatsAppLink($number) : null),
                 TextInput::make('phone')->label(FormHelpers::optional('Telefono'))->placeholder('(+39) 051 7575750')->tel()->maxLength(50),
                 TextInput::make('email')->label(FormHelpers::optional('Email'))->placeholder('esempio@mail.com')->email()->maxLength(255),
                 TextInput::make('pec')->label(FormHelpers::optional('PEC'))->placeholder('esempio@pec.it')->email()->maxLength(255),

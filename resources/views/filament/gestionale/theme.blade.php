@@ -303,6 +303,10 @@
     .gest-patient-warning .gest-icon { width: 1.2rem; height: 1.2rem; }
     .gest-patient-birth { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; color: #4b5563; }
     .gest-patient-birth .gest-icon { width: 0.9rem; height: 0.9rem; }
+    .gest-patient-birth + .gest-patient-birth { margin-left: 1.1rem; }
+    /* "Generali": "Elimina paziente" right under "Aggiorna dati paziente", as a red underlined link. */
+    .gest-patient-delete-row { margin-top: -0.85rem; }
+    .gest-patient-delete-link { text-decoration: underline; text-underline-offset: 2px; font-weight: 400; }
     .fi-resource-pazienti.fi-resource-view-record-page .fi-header-heading { font-size: 1.5rem; font-weight: 700; }
     .fi-resource-pazienti.fi-resource-view-record-page .fi-header-actions-ctn .fi-ac { flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem; max-width: 22rem; }
     .fi-resource-pazienti.fi-resource-view-record-page .fi-header-actions-ctn .gest-patient-back { order: 10; flex-basis: 100%; justify-content: flex-end; }

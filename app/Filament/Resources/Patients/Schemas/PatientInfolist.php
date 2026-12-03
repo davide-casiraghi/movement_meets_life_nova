@@ -74,23 +74,6 @@ class PatientInfolist
                             ->color(fn (bool $state) => $state ? 'success' : 'danger'),
                     ]),
 
-                PatientForm::darkSection('Anamnesi e privacy', 'Anamnesi, note cliniche e informativa privacy', Heroicon::ClipboardDocumentList)
-                    // Health data: never shown to accountants.
-                    ->visible(fn () => auth()->user()?->isPhysiotherapist() ?? false)
-                    ->columns(2)
-                    ->schema([
-                        TextEntry::make('current_complaint')->label('Motivo della visita / anamnesi prossima')->placeholder('—'),
-                        TextEntry::make('medical_history')->label('Anamnesi remota')->placeholder('—'),
-                        TextEntry::make('medications')->label('Farmaci')->placeholder('—'),
-                        TextEntry::make('allergies')->label('Allergie')->placeholder('—'),
-                        TextEntry::make('clinical_notes')->label('Note cliniche')->placeholder('—'),
-                        TextEntry::make('occupation')->label('Professione / attività')->placeholder('—'),
-                        TextEntry::make('privacy_notice_signed_at')
-                            ->label('Informativa privacy firmata il')
-                            ->dateTime('d-m-Y H:i')
-                            ->placeholder('Non ancora firmata'),
-                    ]),
-
                 PatientForm::darkSection('Rappresentanti legali', '', Heroicon::Users)
                     ->description(null)
                     ->schema([

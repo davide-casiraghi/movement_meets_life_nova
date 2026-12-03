@@ -244,12 +244,42 @@ class PazientiTest extends TestCase
         $patient = Patient::factory()->create(['last_name' => 'Rossi', 'first_name' => 'Mario', 'health_card_number' => '80380000000000000001', 'mobile' => '333 123 4567']);
         $patient->representatives()->create(['role' => 'parent', 'first_name' => 'Anna', 'last_name' => 'Bianchi', 'fiscal_code' => 'X1']);
 
+        // "Generali" is the form, filled in: no "Modifica" to press.
         Livewire::test(ViewPatient::class, ['record' => $patient->getRouteKey()])
-            ->assertSee(['Rossi Mario', 'Italia', '80380000000000000001', 'Anna Bianchi', 'Genitore'])
+            ->assertSee(['Rossi Mario', 'Aggiorna dati paziente', 'Elimina paziente', 'Torna ai pazienti'])
+            ->assertSet('data.health_card_number', '80380000000000000001')
+            ->assertSet('data.nationality', 'IT')
+            ->assertActionDoesNotExist('edit')
             // The WhatsApp icon next to the mobile.
-            ->assertSeeHtml('333 123 4567 <a href="https://wa.me/393331234567" target="_blank"');
+            ->assertSeeHtml('<a href="https://wa.me/393331234567" target="_blank"');
+        $this->assertSame(['Anna'], collect(Livewire::test(ViewPatient::class, ['record' => $patient->getRouteKey()])->get('data.representatives'))->pluck('first_name')->values()->all());
 
         $this->assertTrue(AccessLog::where('subject_type', Patient::class)->where('event', 'viewed')->exists());
+    }
+
+    #[Test]
+    public function generaliIsEditedInPlaceAndKeepsTheClinicalData(): void
+    {
+        $patient = Patient::factory()->create(['last_name' => 'Rossi', 'first_name' => 'Mario', 'allergies' => 'Lattice', 'nationality' => 'IT', 'fiscal_code' => 'RSSMRA80A01H501U']);
+        $patient->representatives()->create(['role' => 'parent', 'first_name' => 'Anna', 'last_name' => 'Bianchi', 'fiscal_code' => 'X1']);
+
+        Livewire::test(ViewPatient::class, ['record' => $patient->getRouteKey()])
+            ->set('data.mobile', '333 999 8888')
+            ->set('data.city', 'Lecco')
+            ->call('savePatient')
+            ->assertHasNoErrors()
+            ->assertNotified('Dati paziente aggiornati')
+            ->assertSet('data.mobile', '333 999 8888');
+
+        $patient->refresh();
+        $this->assertSame(['333 999 8888', 'Lecco', 'Lattice', 1], [$patient->mobile, $patient->city, $patient->allergies, $patient->representatives()->count()]);
+
+        // Required fields are checked as in the edit page.
+        Livewire::test(ViewPatient::class, ['record' => $patient->getRouteKey()])
+            ->set('data.last_name', '')
+            ->call('savePatient')
+            ->assertHasErrors(['data.last_name']);
+        $this->assertSame('Rossi', $patient->fresh()->last_name);
     }
 
     #[Test]
@@ -259,14 +289,17 @@ class PazientiTest extends TestCase
 
         Livewire::test(ViewPatient::class, ['record' => $patient->getRouteKey()])
             ->assertSet('tab', 'generali')
-            ->assertSee(['Generali', 'Valutazioni', 'Diario Trattamenti', 'Allegati', 'Appuntamenti', 'Fatture', 'Consensi', 'Lattice'])
+            ->assertSee(['Generali', 'Valutazioni', 'Diario Trattamenti', 'Allegati', 'Appuntamenti', 'Fatture', 'Consensi', 'Dati sanitari'])
+            // No "Anamnesi e privacy" in "Generali": its data does not even reach the page.
+            ->assertDontSee(['Anamnesi e privacy', 'Lattice'])
+            ->assertSet('data.allergies', null)
             ->assertDontSee('Under construction')
             ->set('tab', 'allegati')
             ->assertSee('Under construction')
-            ->assertDontSee('Lattice')
+            ->assertDontSee('Dati sanitari')
             ->set('tab', 'qualcosa')
             ->assertSet('tab', 'generali')
-            ->assertSee('Lattice');
+            ->assertSee('Dati sanitari');
 
         Livewire::withQueryParams(['tab' => 'allegati'])
             ->test(ViewPatient::class, ['record' => $patient->getRouteKey()])
@@ -305,11 +338,9 @@ class PazientiTest extends TestCase
         Livewire::test(ViewPatient::class, ['record' => $patient->getRouteKey()])
             ->assertDontSeeHtml('gest-patient-warning');
 
-        // Under the name only the date of birth and the age, not the contacts (they are in "Generali").
+        // Under the name: the date of birth with the age, then mobile and email.
         $heading = Livewire::withQueryParams(['tab' => 'valutazioni'])->test(ViewPatient::class, ['record' => $patient->getRouteKey()])->instance()->getSubheading()->toHtml();
-        $this->assertStringContainsString('10-04-1979 - 47 anni', $heading);
-        $this->assertStringNotContainsString('333 7654321', $heading);
-        $this->assertStringNotContainsString('luca@example.test', $heading);
+        $this->assertMatchesRegularExpression('/10-04-1979 - 47 anni.*333 7654321.*luca@example\.test/s', $heading);
 
         // Prefilled links.
         $page = Livewire::withQueryParams(['tab' => 'fatture'])->test(ViewPatient::class, ['record' => $patient->getRouteKey()]);

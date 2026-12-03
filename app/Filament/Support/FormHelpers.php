@@ -19,10 +19,14 @@ class FormHelpers
     /** A phone number followed, for a mobile with a valid number, by the WhatsApp icon that opens a chat with it. */
     public static function phoneWithWhatsApp(string $phone, ?string $whatsappNumber): HtmlString
     {
-        return new HtmlString(e($phone).($whatsappNumber
-            ? ' <a href="https://wa.me/'.$whatsappNumber.'" target="_blank" rel="noopener" class="gest-wa-link" title="Scrivi su WhatsApp" aria-label="Scrivi su WhatsApp">'
-                .'<img src="'.asset('images/gestionale/whatsapp.png').'" alt="" width="20" height="20"></a>'
-            : ''));
+        return new HtmlString(e($phone).($whatsappNumber ? ' '.self::whatsAppLink($whatsappNumber) : ''));
+    }
+
+    /** The WhatsApp icon that opens a chat with the number (digits only, with the country code). */
+    public static function whatsAppLink(string $whatsappNumber): HtmlString
+    {
+        return new HtmlString('<a href="https://wa.me/'.e($whatsappNumber).'" target="_blank" rel="noopener" class="gest-wa-link" title="Scrivi su WhatsApp" aria-label="Scrivi su WhatsApp">'
+            .'<img src="'.asset('images/gestionale/whatsapp.png').'" alt="" width="20" height="20"></a>');
     }
 
     /** Options for a colour select: "Colore 1" ... with a coloured background. */

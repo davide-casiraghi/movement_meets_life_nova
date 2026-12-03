@@ -9,6 +9,7 @@ use App\Filament\Resources\Patients\Pages\Concerns\ManagesTreatmentDiary;
 use App\Filament\Pages\Modulistica;
 use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Filament\Resources\Patients\PatientResource;
+use App\Filament\Resources\Patients\Schemas\PatientForm;
 use App\Filament\Support\ProformaActions;
 use App\Models\AccessLog;
 use App\Models\ConsentType;
@@ -16,15 +17,20 @@ use App\Models\Invoice;
 use App\Models\PatientConsent;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
-use Filament\Actions\EditAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
+use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\EmbeddedSchema;
+use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\Alignment;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\HtmlString;
 use Livewire\Attributes\Url;
 
@@ -36,7 +42,9 @@ use Livewire\Attributes\Url;
  */
 class ViewPatient extends ViewRecord
 {
-    use LogsRecordView;
+    use LogsRecordView {
+        mount as mountAndLogView;
+    }
     use ManagesAppointmentsTab;
     use ManagesEvaluationsTab;
     use ManagesTreatmentDiary;
@@ -74,6 +82,91 @@ class ViewPatient extends ViewRecord
         }
     }
 
+    public function mount(int|string $record): void
+    {
+        $this->mountAndLogView($record);
+
+        if ($this->canEditPatient()) {
+            $this->fillForm();
+        }
+    }
+
+    /** "Generali" is the form itself for who can change the patient, read only otherwise. */
+    public function canEditPatient(): bool
+    {
+        return auth()->user()?->can('update', $this->getRecord()) ?? false;
+    }
+
+    /** The form of "Generali", without "Anamnesi e privacy". */
+    public function form(Schema $schema): Schema
+    {
+        return PatientForm::configure($schema, withClinical: false);
+    }
+
+    /**
+     * The form gets the encrypted fields it shows ($hidden in the model, left out by
+     * attributesToArray()), never the clinical ones it does not show.
+     */
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        $record = $this->getRecord();
+
+        return Arr::except([...$data, ...$record->only($record->getHidden())], PatientForm::CLINICAL_FIELDS);
+    }
+
+    public function defaultForm(Schema $schema): Schema
+    {
+        return $schema
+            ->model($this->getRecord())
+            ->operation('edit')
+            ->statePath('data');
+    }
+
+    /** The form of "Generali" with "Aggiorna dati paziente" and "Elimina paziente" at the bottom. */
+    private function patientFormComponent(): Form
+    {
+        return Form::make([EmbeddedSchema::make('form')])
+            ->id('form')
+            ->livewireSubmitHandler('savePatient')
+            ->footer([
+                Actions::make([
+                    Action::make('backToPatients')
+                        ->label('Torna ai pazienti')
+                        ->icon(Heroicon::ArrowLeft)
+                        ->link()
+                        ->color('gray')
+                        ->url(PatientResource::getUrl('index')),
+                    Action::make('savePatient')
+                        ->label('Aggiorna dati paziente')
+                        ->submit('savePatient')
+                        ->keyBindings(['mod+s']),
+                ])->alignment(Alignment::Between)->key('patient-form-actions'),
+                Actions::make([
+                    Action::make('deletePatientLink')
+                        ->label('Elimina paziente')
+                        ->link()
+                        ->color('danger')
+                        ->extraAttributes(['class' => 'gest-patient-delete-link'])
+                        ->visible(fn () => ! $this->getRecord()->trashed() && auth()->user()->can('delete', $this->getRecord()))
+                        ->action(fn () => $this->replaceMountedAction('archivePatient', ['delete' => true])),
+                ])->alignment(Alignment::End)->key('patient-delete-actions')->extraAttributes(['class' => 'gest-patient-delete-row']),
+            ]);
+    }
+
+    /** "Aggiorna dati paziente": the patient and the legal representatives. */
+    public function savePatient(): void
+    {
+        $record = $this->getRecord();
+        abort_unless($this->canEditPatient(), 403);
+
+        DB::transaction(function () use ($record): void {
+            $record->update($this->form->getState());
+        });
+
+        $this->fillForm();
+        Notification::make()->title('Dati paziente aggiornati')->success()->send();
+    }
+
     public function content(Schema $schema): Schema
     {
         $this->updatedTab();
@@ -81,7 +174,7 @@ class ViewPatient extends ViewRecord
         return $schema->components([
             View::make('filament.gestionale.patient-tabs'),
             ...match ($this->tab) {
-                'generali' => [$this->getInfolistContentComponent()],
+                'generali' => [$this->canEditPatient() ? $this->patientFormComponent() : $this->getInfolistContentComponent()],
                 'valutazioni' => [View::make('filament.gestionale.patient-evaluations')],
                 'diario' => [View::make('filament.gestionale.patient-diary')],
                 'appuntamenti' => [View::make('filament.gestionale.patient-appointments')],
@@ -222,17 +315,21 @@ class ViewPatient extends ViewRecord
     }
 
     /** Under the name: the date of birth and the age ("10-04-1979 - 47 anni"). */
+    /** Under the name: date of birth with the age ("10-04-1979 - 47 anni"), mobile and email. */
     public function getSubheading(): ?Htmlable
     {
-        $birthDate = $this->getRecord()->birth_date;
-        if (! $birthDate) {
-            return null;
-        }
+        $patient = $this->getRecord();
+        $age = $patient->birth_date ? (int) $patient->birth_date->diffInYears(today()) : null;
+        $parts = array_filter([
+            $patient->birth_date ? ['heroicon-s-cake', $patient->birth_date->format('d-m-Y').' - '.$age.' '.($age === 1 ? 'anno' : 'anni')] : null,
+            filled($patient->mobile) ? ['heroicon-s-phone', $patient->mobile] : null,
+            filled($patient->email) ? ['heroicon-s-envelope', $patient->email] : null,
+        ]);
 
-        $age = (int) $birthDate->diffInYears(today());
-
-        return new HtmlString('<span class="gest-patient-birth">'.svg('heroicon-s-cake', 'gest-icon')->toHtml()
-            .e($birthDate->format('d-m-Y').' - '.$age.' '.($age === 1 ? 'anno' : 'anni')).'</span>');
+        return $parts ? new HtmlString(implode('', array_map(
+            fn (array $part) => '<span class="gest-patient-birth">'.svg($part[0], 'gest-icon')->toHtml().e($part[1]).'</span>',
+            $parts,
+        ))) : null;
     }
 
     public function getBreadcrumbs(): array
@@ -284,10 +381,6 @@ class ViewPatient extends ViewRecord
         $missing = $this->missingInvoiceData();
 
         return [
-            EditAction::make()
-                ->label('Modifica')
-                ->color('gray')
-                ->visible(fn () => $this->tab === 'generali'),
             Action::make('createInvoice')
                 ->label('Crea Fattura')
                 ->icon($missing ? Heroicon::ExclamationTriangle : null)
