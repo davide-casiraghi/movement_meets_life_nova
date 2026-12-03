@@ -32,6 +32,8 @@ class Scales
         CentralSensitization::class,
         Fash::class,
         Phat::class,
+        Hoos::class,
+        Cait::class,
         TenMeterWalk::class,
         SixMinuteWalk::class,
     ];

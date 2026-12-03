@@ -80,6 +80,8 @@ class SchedeDiValutazione extends Page implements HasTable
         $this->tableSort = null;
         $this->tableFilters = null;
         $this->resetTable();
+        // Each tab has its own rows per page (the library shows all the scales on one page).
+        $this->tableRecordsPerPage = $this->getDefaultTableRecordsPerPageSelectOption();
     }
 
     protected function getHeaderActions(): array
@@ -288,8 +290,8 @@ class SchedeDiValutazione extends Page implements HasTable
             ])
             ->recordAction('preview')
             ->searchPlaceholder('Cerca per nome')
-            ->paginated([10, 25, 50])
-            ->defaultPaginationPageOption(25);
+            ->paginated([10, 25, 50, 100])
+            ->defaultPaginationPageOption(50);
     }
 
     /** The options of "Sottocategoria" ("Categoria › Sottocategoria" => name): of $category, or all grouped by category. */
