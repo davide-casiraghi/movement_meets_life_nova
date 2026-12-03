@@ -132,10 +132,9 @@ class PatientScaleEditor extends Page
         $scale = $this->scale();
         $answers = [];
         foreach ($scale::questionKeys() as $key) {
-            $value = $this->answers[$key] ?? null;
-            $value = $value === null || $value === '' ? null : (string) $value;
+            $value = $scale::normalizeAnswer($key, $this->answers[$key] ?? null);
             if ($value !== null && ! $scale::isValidAnswer($key, $value)) {
-                Notification::make()->title('Risposta non valida alla domanda '.substr($key, 1))->danger()->send();
+                Notification::make()->title('Risposta non valida: '.$scale::questionLabel($key))->danger()->send();
 
                 return;
             }

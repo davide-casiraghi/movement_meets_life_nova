@@ -29,8 +29,9 @@
         .sheet .gest-yn-answer, .sheet .gest-nprs-value, .sheet .gest-mc-option { cursor: pointer; font-size: 0.9rem; }
         .sheet .gest-yn-answer { min-width: 4rem; padding: 0.45rem 1rem; }
         .sheet .gest-mc-option { padding: 0.45rem 0.7rem; }
-        .sheet .gest-yn-answer:hover, .sheet .gest-mc-option:hover { border-color: #3b82f6; background: #eff6ff; }
-        .sheet .gest-nprs-value:hover { border-color: #65a30d; background: #ecfccb; }
+        /* Only the answers not chosen: the chosen one keeps its colour under the mouse. */
+        .sheet .gest-yn-answer:not(.gest-yn-default):hover, .sheet .gest-mc-option:not(.gest-mc-default):hover { border-color: #3b82f6; background: #eff6ff; }
+        .sheet .gest-nprs-value:not(.gest-nprs-default):hover { border-color: #65a30d; background: #ecfccb; }
         .sheet .gest-missing { border-color: #fca5a5 !important; background: #fef2f2 !important; }
         [x-cloak] { display: none !important; }
         @include('filament.gestionale.sheet-fields-styles')

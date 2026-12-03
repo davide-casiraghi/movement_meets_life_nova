@@ -53,6 +53,27 @@
     .gest-scale-therapist .gest-total { margin: 0.75rem 0; }
     .gest-total-value small { font-size: 0.8rem; font-weight: 500; color: #6b7280; }
     .gest-scale-notes { margin: 1rem 0; font-size: 0.9rem; }
+    .gest-scale-section { margin: 1.25rem 0 0.5rem; font-size: 0.9rem; font-weight: 600; color: #374151; }
+    .gest-scale-domains { border: 1px solid #d1d5db; border-radius: 0.4rem; background: #f9fafb; }
+    .gest-total + .gest-scale-domains { margin-top: 0.6rem; }
+    .gest-scale-measure-field { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.4rem; }
+    .gest-scale-measure-field input { width: 7rem; padding: 0.35rem 0.55rem; border: 1px solid #d1d5db; border-radius: 0.3rem; background: #fff; font: inherit; text-align: right; }
+    .gest-scale-measure-field input:focus { outline: 2px solid #6366f1; outline-offset: 0; border-color: #6366f1; }
+    .gest-scale-measure-field span { color: #4b5563; font-size: 0.9em; }
+    .gest-scale-measure-empty { display: inline-block; width: 7rem; height: 1.9rem; border: 1px dashed #9ca3af; border-radius: 0.3rem; background: #fff; }
+    .gest-scale-domain { display: flex; justify-content: space-between; gap: 1rem; padding: 0.45rem 0.8rem; border-bottom: 1px solid #e5e7eb; font-size: 0.9rem; }
+    .gest-scale-domain strong small { font-weight: 400; color: #6b7280; }
+    .gest-scale-domains-note { margin: 0; padding: 0.45rem 0.8rem; font-size: 0.8rem; color: #6b7280; }
+    .gest-scale-instructions { margin: 0 0 1rem; font-size: 0.9rem; color: #4b5563; }
+    .gest-scale-stacked .gest-mc-options { flex-direction: column; align-items: stretch; }
+    .gest-scale-stacked .gest-mc-option { text-align: left; }
+    .gest-scale-intro { margin: 0.2rem 0 0.6rem; padding-left: 1.2rem; font-size: 0.85rem; color: #4b5563; list-style: disc; }
+    .gest-scale-group { margin: 0.6rem 0 0.35rem; font-size: 0.9rem; }
+    .gest-scale-or { margin: 0.6rem 0 0; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #6b7280; }
+    .gest-scale-points { margin-left: 0.3rem; font-size: 0.75em; opacity: 0.75; }
+    .gest-scale-text textarea { display: block; box-sizing: border-box; width: 100%; margin-top: 0.4rem; padding: 0.5rem 0.7rem; border: 1px solid #d1d5db; border-radius: 0.4rem; background: #fff; font: inherit; font-size: 0.9rem; }
+    .gest-scale-text-answer { margin: 0.3rem 0 0; white-space: pre-line; }
+    .gest-scale-text-empty { height: 4rem; margin-top: 0.4rem; border: 1px dashed #d1d5db; border-radius: 0.4rem; background: #fff; }
     .gest-scale-notes p { margin: 0.3rem 0 0; white-space: pre-line; }
     .gest-scale-notes-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem; }
     .gest-scale-notes textarea { display: block; box-sizing: border-box; width: 100%; margin-top: 0.4rem; padding: 0.5rem 0.7rem; border: 1px solid #d1d5db; border-radius: 0.4rem; font: inherit; font-size: 0.9rem; }

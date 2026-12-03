@@ -62,9 +62,16 @@ abstract class ScaleResult extends Model implements ContainsHealthData
         return collect(static::scale()::questionKeys())->mapWithKeys(fn (string $key) => [$key => $this->getAttribute($key)])->all();
     }
 
-    public function total(): int
+    /** The result: the sum of the points, or the percentage (see Scale::percentOfAnswered()). */
+    public function total(): int|float|null
     {
-        return static::scale()::score($this->answers());
+        return static::scale()::total($this->answers());
+    }
+
+    /** @return array<string, array{label: string, score: int|float|null}> see Scale::domains() */
+    public function domainScores(): array
+    {
+        return static::scale()::domainScores($this->answers());
     }
 
     public function interpretation(): ?array

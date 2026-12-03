@@ -17,6 +17,26 @@ class RolandMorris extends Scale
         return 'Roland and Morris Disability Questionnaire';
     }
 
+    public static function category(): string
+    {
+        return 'Rachide';
+    }
+
+    public static function subcategory(): string
+    {
+        return 'Lombare';
+    }
+
+    public static function assesses(): string
+    {
+        return 'Disabilità';
+    }
+
+    public static function population(): string
+    {
+        return 'Lombalgia comune, cioè con disabilità lieve-moderata';
+    }
+
     public static function updatedOn(): string
     {
         return '2026-12-03';

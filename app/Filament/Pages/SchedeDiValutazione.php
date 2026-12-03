@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Filament\Resources\EvaluationTemplates\EvaluationTemplateResource;
 use App\Models\EvaluationTemplate;
 use App\Models\Scales\ScaleResult;
+use App\Scales\Scale;
 use App\Scales\Scales;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -14,10 +15,16 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
+use Filament\Support\Enums\TextSize;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
+use Filament\Forms\Components\Select;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\Indicator;
 use Filament\Tables\Table;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
@@ -71,6 +78,7 @@ class SchedeDiValutazione extends Page implements HasTable
     {
         $this->tableSearch = '';
         $this->tableSort = null;
+        $this->tableFilters = null;
         $this->resetTable();
     }
 
@@ -102,8 +110,13 @@ class SchedeDiValutazione extends Page implements HasTable
         return collect(Scales::all())->map(fn (string $scale, string $key) => [
             'key' => $key,
             'name' => $scale::name(),
+            'category' => $scale::category(),
+            'subcategory' => $scale::subcategory(),
+            'assesses' => $scale::assesses(),
+            'population' => $scale::population(),
             'updated_on' => Carbon::parse($scale::updatedOn()),
             'patient_fillable' => in_array($key, $fillable, true),
+            'performance_test' => $scale::isPerformanceTest(),
         ]);
     }
 
@@ -160,13 +173,19 @@ class SchedeDiValutazione extends Page implements HasTable
     private function libraryTable(Table $table): Table
     {
         return $table
-            ->records(function (?string $search, ?string $sortColumn, ?string $sortDirection, int $page, int $recordsPerPage): LengthAwarePaginator {
+            ->records(function (?string $search, ?string $sortColumn, ?string $sortDirection, int $page, int $recordsPerPage, array $filters): LengthAwarePaginator {
+                $category = $filters['category']['value'] ?? null;
+                // "Categoria › Sottocategoria": "Generale" is in more categories.
+                $subcategory = $filters['category']['subcategory'] ?? null;
                 $scales = self::library()
-                    ->when(filled($search), fn (Collection $scales) => $scales->filter(fn (array $scale) => str_contains(mb_strtolower($scale['name']), mb_strtolower($search))));
+                    ->when(filled($search), fn (Collection $scales) => $scales->filter(fn (array $scale) => str_contains(mb_strtolower($scale['name']), mb_strtolower($search))))
+                    ->when(filled($category), fn (Collection $scales) => $scales->where('category', $category))
+                    ->when(filled($subcategory), fn (Collection $scales) => $scales->filter(fn (array $scale) => $scale['category'].' › '.$scale['subcategory'] === $subcategory));
 
-                $scales = $sortColumn === 'name'
-                    ? $scales->sortBy('name', descending: $sortDirection === 'desc')
-                    : $scales->sortBy(fn (array $scale) => $scale['updated_on']->timestamp, descending: $sortDirection !== 'asc');
+                // By name, unless sorted by category.
+                $scales = in_array($sortColumn, ['category', 'subcategory'], true)
+                    ? $scales->sortBy([['category', $sortDirection === 'desc' ? 'desc' : 'asc'], ['subcategory', $sortDirection === 'desc' ? 'desc' : 'asc'], ['name', 'asc']])
+                    : $scales->sortBy('name', descending: $sortColumn === 'name' && $sortDirection === 'desc');
 
                 return new LengthAwarePaginator($scales->forPage($page, $recordsPerPage), $scales->count(), $recordsPerPage, $page);
             })
@@ -174,23 +193,71 @@ class SchedeDiValutazione extends Page implements HasTable
                 TextColumn::make('name')
                     ->label('Nome')
                     ->weight('bold')
+                    ->wrap()
                     ->searchable()
                     ->sortable(),
-                TextColumn::make('updated_on')
-                    ->label('Ultima modifica')
-                    ->formatStateUsing(fn (Carbon $state) => self::date($state))
+                TextColumn::make('category')
+                    ->label('Categoria')
+                    ->badge()
+                    ->color('gray')
                     ->sortable(),
+                TextColumn::make('subcategory')
+                    ->label('Sottocategoria')
+                    ->wrapHeader()
+                    ->wrap()
+                    ->size(TextSize::Small)
+                    ->sortable(),
+                TextColumn::make('assesses')
+                    ->label('Cosa valuta')
+                    ->wrap()
+                    ->size(TextSize::Small)
+                    ->color('gray')
+                    ->extraAttributes(['class' => 'gest-scale-col-text']),
+                TextColumn::make('population')
+                    ->label('Popolazione')
+                    ->wrap()
+                    ->size(TextSize::Small)
+                    ->color('gray')
+                    ->extraAttributes(['class' => 'gest-scale-col-text']),
                 // The scales that "Invia questionario" of the patient page can send.
                 ToggleColumn::make('patient_fillable')
                     ->label('Compilabile dal paziente')
-                    ->tooltip('Il paziente può compilarla dal link di "Invia questionario"')
+                    ->wrapHeader()
+                    ->tooltip(fn (array $record) => $record['performance_test'] ? 'Test di performance: lo esegue il terapista' : 'Il paziente può compilarla dal link di "Invia questionario"')
                     ->alignCenter()
-                    ->disabled(fn () => ! auth()->user()->can('create', ScaleResult::class))
+                    ->disabled(fn (array $record) => $record['performance_test'] || ! auth()->user()->can('create', ScaleResult::class))
                     ->updateStateUsing(function (array $record, bool $state): bool {
-                        abort_unless(auth()->user()->can('create', ScaleResult::class), 403);
+                        abort_unless(auth()->user()->can('create', ScaleResult::class) && ! $record['performance_test'], 403);
                         Scales::setPatientFillable($record['key'], $state);
 
                         return $state;
+                    }),
+            ])
+            ->filters([
+                // Category and subcategory: the subcategories are those of the category chosen (all, grouped, without one).
+                Filter::make('category')
+                    ->schema([
+                        Select::make('value')
+                            ->label('Categoria')
+                            ->placeholder('Tutte le categorie')
+                            ->options(array_combine(Scale::CATEGORIES, Scale::CATEGORIES))
+                            ->live()
+                            ->afterStateUpdated(fn (?string $state, Get $get, Set $set) => filled($state) && ! str_starts_with((string) $get('subcategory'), $state.' › ') ? $set('subcategory', null) : null),
+                        Select::make('subcategory')
+                            ->label('Sottocategoria')
+                            ->placeholder('Tutte le sottocategorie')
+                            ->options(fn (Get $get) => self::subcategoryOptions($get('value'))),
+                    ])
+                    ->indicateUsing(function (array $data): array {
+                        $indicators = [];
+                        if (filled($data['value'] ?? null)) {
+                            $indicators[] = Indicator::make('Categoria: '.$data['value'])->removeField('value');
+                        }
+                        if (filled($data['subcategory'] ?? null)) {
+                            $indicators[] = Indicator::make('Sottocategoria: '.Str::after($data['subcategory'], ' › '))->removeField('subcategory');
+                        }
+
+                        return $indicators;
                     }),
             ])
             ->recordActions([
@@ -213,6 +280,16 @@ class SchedeDiValutazione extends Page implements HasTable
             ->searchPlaceholder('Cerca per nome')
             ->paginated([10, 25, 50])
             ->defaultPaginationPageOption(25);
+    }
+
+    /** The options of "Sottocategoria" ("Categoria › Sottocategoria" => name): of $category, or all grouped by category. */
+    public static function subcategoryOptions(?string $category): array
+    {
+        $options = fn (string $category) => collect(Scale::SUBCATEGORIES[$category] ?? [])->mapWithKeys(fn (string $subcategory) => [$category.' › '.$subcategory => $subcategory])->all();
+
+        return filled($category)
+            ? $options($category)
+            : collect(Scale::SUBCATEGORIES)->map(fn (array $subcategories, string $category) => $options($category))->all();
     }
 
     /** "Duplica": a copy in "Le mie schede" (named "… (copia)" when copying one of them). */

@@ -446,6 +446,8 @@
     .gest-ev-sep { width: 1px; height: 0.9rem; margin: 0 0.5rem; background: #d1d5db; }
     .gest-ev-actions { display: flex; gap: 0.35rem; }
     .gest-ev-btn { display: inline-flex; align-items: center; gap: 0.35rem; height: 2.2rem; padding: 0 0.6rem; border: 1px solid var(--gest-accent); border-radius: 0.45rem; background: #fff; color: var(--gest-accent); font-size: 0.9rem; font-weight: 500; }
+    /* "Cosa valuta" and "Popolazione" of the Scale di valutazione: wide enough to read in a few lines. */
+    .gest-scale-col-text { min-width: 9rem; }
     .gest-ev-btn-primary { background: var(--gest-accent); color: #fff; }
     .gest-ev-btn:hover { background: #eef2ff; }
     .gest-ev-btn-icon { justify-content: center; width: 2.2rem; padding: 0; }

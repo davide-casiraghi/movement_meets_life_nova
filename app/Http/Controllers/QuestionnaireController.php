@@ -84,7 +84,7 @@ class QuestionnaireController extends Controller
         $answers = Questionnaires::validAnswers($questionnaire->scale(), $input);
 
         if ($answers === null) {
-            $missing = collect($questionnaire->scale()::questionKeys())->contains(fn (string $key) => blank($input[$key] ?? null));
+            $missing = collect($questionnaire->scale()::requiredKeys())->contains(fn (string $key) => blank($input[$key] ?? null));
 
             return back()->withInput()->withErrors(['answers' => $missing
                 ? 'Rispondi a tutte le domande.'

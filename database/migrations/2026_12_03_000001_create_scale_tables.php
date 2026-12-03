@@ -56,7 +56,9 @@ return new class extends Migration
         $setting = DB::table('studio_settings')->first();
         if ($setting && DB::table('evaluation_templates')->where('library', true)->exists()) {
             $data = json_decode((string) $setting->data, true) ?: [];
-            $data['patient_fillable_scales'] = DB::table('evaluation_templates')->where('library', true)->where('patient_fillable', true)->whereNotNull('library_key')->pluck('library_key')->values()->all();
+            // key => true/false, as chosen for each scale.
+            $data['patient_fillable_scales'] = DB::table('evaluation_templates')->where('library', true)->whereIn('library_key', ['roland_morris', 'achilles'])
+                ->pluck('patient_fillable', 'library_key')->map(fn ($fillable) => (bool) $fillable)->all();
             DB::table('studio_settings')->where('id', $setting->id)->update(['data' => json_encode($data)]);
         }
 

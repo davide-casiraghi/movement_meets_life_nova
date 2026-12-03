@@ -12,6 +12,14 @@ class Scales
     public const ALL = [
         RolandMorris::class,
         AchillesTendon::class,
+        Oswestry::class,
+        Sf36::class,
+        NeckDisability::class,
+        QuickDash::class,
+        Tampa::class,
+        AchillesRupture::class,
+        TenMeterWalk::class,
+        SixMinuteWalk::class,
     ];
 
     /** @return array<string, class-string<Scale>> key => scale */
@@ -39,23 +47,27 @@ class Scales
      */
     public static function patientFillable(): array
     {
+        // Saved scale by scale (key => true/false): a scale added later starts from its default.
         $saved = Studio::get('patient_fillable_scales');
-        $keys = is_array($saved)
-            ? $saved
-            : array_keys(array_filter(self::all(), fn (string $scale) => $scale::patientFillableByDefault()));
+        $saved = is_array($saved) && ! array_is_list($saved) ? $saved : [];
 
-        return array_values(array_intersect(array_keys(self::all()), $keys));
+        // Never the performance tests: the physiotherapist measures them.
+        return array_keys(array_filter(self::all(), fn (string $scale, string $key) => ! $scale::isPerformanceTest() && (bool) ($saved[$key] ?? $scale::patientFillableByDefault()), ARRAY_FILTER_USE_BOTH));
     }
 
     public static function setPatientFillable(string $key, bool $fillable): void
     {
-        $keys = array_diff(self::patientFillable(), [$key]);
-        if ($fillable && self::find($key)) {
-            $keys[] = $key;
+        if (! self::find($key) || self::find($key)::isPerformanceTest()) {
+            return;
+        }
+        $fillables = self::patientFillable();
+        $map = [];
+        foreach (array_keys(array_filter(self::all(), fn (string $scale) => ! $scale::isPerformanceTest())) as $scaleKey) {
+            $map[$scaleKey] = $scaleKey === $key ? $fillable : in_array($scaleKey, $fillables, true);
         }
 
         $setting = StudioSetting::query()->first() ?? new StudioSetting;
-        $setting->data = array_merge($setting->data ?? [], ['patient_fillable_scales' => array_values($keys)]);
+        $setting->data = array_merge($setting->data ?? [], ['patient_fillable_scales' => $map]);
         $setting->updated_by = auth()->id();
         $setting->save();
     }

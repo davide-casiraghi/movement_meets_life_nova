@@ -91,8 +91,14 @@ class Questionnaires
     public static function validAnswers(string $scale, array $input): ?array
     {
         $answers = [];
+        $required = $scale::requiredKeys();
         foreach ($scale::questionKeys() as $key) {
-            $value = $input[$key] ?? null;
+            $value = is_string($input[$key] ?? null) ? trim($input[$key]) : ($input[$key] ?? null);
+            if (! in_array($key, $required, true) && ($value === null || $value === '')) {
+                $answers[$key] = null;
+
+                continue;
+            }
             if (! $scale::isValidAnswer($key, $value)) {
                 return null;
             }

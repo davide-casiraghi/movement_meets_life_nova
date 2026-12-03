@@ -6,9 +6,17 @@ use App\Filament\Pages\SchedeDiValutazione;
 use App\Filament\Resources\EvaluationTemplates\EvaluationTemplateResource;
 use App\Filament\Resources\EvaluationTemplates\Pages\EvaluationTemplateEditor;
 use App\Models\EvaluationTemplate;
+use App\Scales\AchillesRupture;
 use App\Scales\AchillesTendon;
+use App\Scales\NeckDisability;
+use App\Scales\QuickDash;
+use App\Scales\Tampa;
+use App\Scales\Oswestry;
 use App\Scales\RolandMorris;
 use App\Scales\Scales;
+use App\Scales\Sf36;
+use App\Scales\SixMinuteWalk;
+use App\Scales\TenMeterWalk;
 use App\Models\StudioSetting;
 use App\Support\Gestionale\Studio;
 use App\Support\TemplateHtml;
@@ -44,21 +52,21 @@ class SchedeDiValutazioneTest extends TestCase
     public function libraryFlagCompilabileDalPazienteIsSavedAndUsedByTheQuestionnaire(): void
     {
         // Defaults: the questionnaires the patient fills in.
-        $this->assertSame(['roland_morris', 'achilles'], Scales::patientFillable());
+        $this->assertSame(['roland_morris', 'achilles', 'oswestry', 'sf36', 'ndi', 'quickdash', 'tsk', 'atrs'], Scales::patientFillable());
 
         Livewire::test(SchedeDiValutazione::class)
             ->set('tab', 'library')
             ->assertSee('Compilabile dal paziente')
             ->call('updateTableColumnState', 'patient_fillable', 'achilles', false);
 
-        $this->assertSame(['roland_morris'], Scales::patientFillable());
-        $this->assertSame(['roland_morris'], StudioSetting::query()->first()->data['patient_fillable_scales']);
+        $this->assertSame(['roland_morris', 'oswestry', 'sf36', 'ndi', 'quickdash', 'tsk', 'atrs'], Scales::patientFillable());
+        $this->assertSame(['roland_morris' => true, 'achilles' => false, 'oswestry' => true, 'sf36' => true, 'ndi' => true, 'quickdash' => true, 'tsk' => true, 'atrs' => true], StudioSetting::query()->first()->data['patient_fillable_scales']);
 
         // "Invia questionario" of the patient page lists only those.
         $patient = \App\Models\Patient::factory()->create();
         $page = Livewire::withQueryParams(['tab' => 'valutazioni'])
             ->test(\App\Filament\Resources\Patients\Pages\ViewPatient::class, ['record' => $patient->getRouteKey()]);
-        $this->assertSame(['roland_morris'], collect($page->instance()->questionnaireSheets())->pluck('key')->all());
+        $this->assertSame(['roland_morris', 'oswestry', 'sf36', 'ndi', 'quickdash', 'tsk', 'atrs'], collect($page->instance()->questionnaireSheets())->pluck('key')->all());
         $page->call('sendQuestionnaire', 'achilles', 'email')->assertNotified('Scheda non trovata');
     }
 
@@ -67,8 +75,48 @@ class SchedeDiValutazioneTest extends TestCase
     {
         $page = Livewire::test(SchedeDiValutazione::class)->set('tab', 'library');
 
+        // Every scale has one of the categories.
+        foreach (Scales::all() as $scale) {
+            $this->assertContains($scale::category(), \App\Scales\Scale::CATEGORIES, $scale);
+            $this->assertContains($scale::subcategory(), \App\Scales\Scale::SUBCATEGORIES[$scale::category()], $scale);
+            $this->assertNotSame('', $scale::assesses().$scale::population(), $scale);
+        }
+        $this->assertSame(\App\Scales\Scale::CATEGORIES, array_keys(\App\Scales\Scale::SUBCATEGORIES));
+        $page->assertSee(['Categoria', 'Rachide', 'Arto inferiore', 'Sottocategoria', 'Lombare', 'Caviglia e piede', 'Cosa valuta', 'Popolazione', 'Lombalgia comune, cioè con disabilità lieve-moderata', 'Lombalgia con disabilità medio-alta', 'Severità, monitoraggio del trattamento'])
+            ->sortTable('category')
+            ->assertCanSeeTableRecords(['atrs', 'achilles', 'quickdash', 'tsk', 'walk_10m', 'walk_6min', 'ndi', 'oswestry', 'roland_morris', 'sf36'], inOrder: true);
+        // Filter by category and subcategory.
+        $page->filterTable('category', ['value' => 'Rachide'])
+            ->assertCountTableRecords(3)
+            ->assertCanNotSeeTableRecords(['achilles'])
+            ->filterTable('category', ['value' => 'Neurologia'])
+            ->assertCountTableRecords(0)
+            ->resetTableFilters()
+            ->assertCountTableRecords(10)
+            ->filterTable('category', ['subcategory' => 'Rachide › Lombare'])
+            ->assertCountTableRecords(2)
+            ->assertCanSeeTableRecords(['oswestry', 'roland_morris'])
+            ->filterTable('category', ['subcategory' => 'Arto inferiore › Generale'])
+            ->assertCountTableRecords(0)
+            ->filterTable('category', ['value' => 'Arto superiore', 'subcategory' => 'Arto superiore › Generale'])
+            ->assertCanSeeTableRecords(['quickdash'])
+            ->assertCountTableRecords(1)
+            ->resetTableFilters()
+            ->assertCountTableRecords(10);
+
+        // The subcategories follow the category chosen: only its own, all (grouped) without one.
+        $this->assertSame(['Rachide › Lombare' => 'Lombare', 'Rachide › Cervicale' => 'Cervicale'], SchedeDiValutazione::subcategoryOptions('Rachide'));
+        $this->assertSame(\App\Scales\Scale::CATEGORIES, array_keys(SchedeDiValutazione::subcategoryOptions(null)));
+        Livewire::test(SchedeDiValutazione::class)
+            ->set('tab', 'library')
+            ->set('tableDeferredFilters.category.subcategory', 'Rachide › Lombare')
+            ->set('tableDeferredFilters.category.value', 'Rachide')
+            ->assertSet('tableDeferredFilters.category.subcategory', 'Rachide › Lombare')
+            ->set('tableDeferredFilters.category.value', 'Arto superiore')
+            ->assertSet('tableDeferredFilters.category.subcategory', null);
+
         // No editor for the scales: only "Anteprima".
-        $page->assertCountTableRecords(2)
+        $page->assertCountTableRecords(10)
             ->assertTableActionExists('preview', record: 'roland_morris')
             ->assertTableActionDoesNotExist('edit', record: 'roland_morris')
             ->assertTableActionDoesNotExist('duplicate', record: 'roland_morris')
@@ -102,7 +150,7 @@ class SchedeDiValutazioneTest extends TestCase
             ->set('tab', 'library')
             ->assertSee(['Roland and Morris Disability Questionnaire', 'Valutazione Tendinopatia Achillea (VISA-A-I)'])
             ->mountTableAction('preview', 'achilles')
-            ->assertMountedActionModalSee(['Scala di valutazione', 'Valutazione Tendinopatia Achillea (VISA-A-I)', 'Ultima modifica 3 dic 2026', '6. Quanti saltelli a una gamba può fare senza aver dolore?', 'Parte del terapista', 'Totale:', '/ 70', 'Osservazioni:']);
+            ->assertMountedActionModalSee(['Scala di valutazione', 'Valutazione Tendinopatia Achillea (VISA-A-I)', 'Ultima modifica 3 dic 2026', '6. Quanti saltelli a una gamba può fare senza aver dolore?', 'Lato affetto', '8A.', 'Oppure', '10C.', 'Parte del terapista', 'Totale:', '/ 100', 'Osservazioni:']);
         $this->assertSame(9, EvaluationTemplate::count());
 
         Livewire::test(SchedeDiValutazione::class)
@@ -305,15 +353,204 @@ class SchedeDiValutazioneTest extends TestCase
     }
 
     #[Test]
-    public function theAchillesTendonScoreAddsUpItsAnswers(): void
+    public function theNeckDisabilityIndexIsAPercentageLikeItsSheet(): void
     {
-        $questions = AchillesTendon::questions();
-        $this->assertSame(['scale', 'scale', 'scale', 'scale', 'scale', 'scale', 'choice'], array_column($questions, 'type'));
-        $this->assertSame("10 = 100 minuti\n0 = 0 minuti", $questions[0]['hint']);
-        $this->assertSame(['0', '4', '7', '10'], array_map('strval', array_keys($questions[6]['options'])));
-        $this->assertSame(70, AchillesTendon::maxScore());
-        $this->assertSame(3 + 10 + 7, AchillesTendon::score(['q1' => '3', 'q2' => '10', 'q7' => '7']));
-        $this->assertFalse(AchillesTendon::isValidAnswer('q7', '5'));
+        $this->assertCount(10, NeckDisability::requiredKeys());
+        $this->assertSame('Non riesco più a dedicarmi a nessun passatempo.', collect(NeckDisability::questions())->firstWhere('key', 'q10')['options']['5']['label']);
+
+        // The example of the sheet: 22 points in 9 sections = 22 / 45 x 100.
+        $answers = ['q1' => '3', 'q2' => '2', 'q3' => '3', 'q4' => '2', 'q5' => '3', 'q6' => '2', 'q7' => '3', 'q8' => '2', 'q9' => '2'];
+        $this->assertSame([22, 45], [NeckDisability::score($answers), NeckDisability::answeredMax($answers)]);
+        $this->assertSame(48.9, (float) NeckDisability::total($answers));
+        // All ten: the points doubled.
+        $this->assertSame(44.0, (float) NeckDisability::total($answers + ['q10' => '0']));
+    }
+
+    #[Test]
+    public function theQuickDashScoresTheQuestionsAndTheOptionalModules(): void
+    {
+        $this->assertSame(array_map(fn (int $n) => 'q'.$n, range(1, 11)), QuickDash::requiredKeys());
+        $answers = array_fill_keys(array_map(fn (int $n) => 'q'.$n, range(1, 11)), '3');
+        $answers['q1'] = '1';
+
+        // (mean of the answers - 1) x 25: answers 1 + 3 x 10 = 31 / 11 = 2,82 -> 45,5.
+        $scores = QuickDash::domainScores($answers);
+        $this->assertSame(45.5, (float) $scores['disability']['score']);
+        $this->assertNull($scores['work']['score']);
+        // At least 10 of 11 answers; a module needs all four.
+        unset($answers['q11']);
+        $this->assertSame(45.0, (float) QuickDash::domainScores($answers)['disability']['score']);
+        unset($answers['q10']);
+        $this->assertNull(QuickDash::domainScores($answers)['disability']['score']);
+        $this->assertNull(QuickDash::domainScores(['q12' => '5', 'q13' => '5', 'q14' => '5'])['work']['score']);
+        $this->assertSame(100.0, (float) QuickDash::domainScores(['q12' => '5', 'q13' => '5', 'q14' => '5', 'q15' => '5'])['work']['score']);
+        $this->assertFalse(QuickDash::showTotal());
+    }
+
+    #[Test]
+    public function theAtrsIsTheSumOfTenAnswersFrom0To10(): void
+    {
+        $this->assertSame(100, AchillesRupture::maxScore());
+        $this->assertSame(10, count(AchillesRupture::requiredKeys()));
+        $answers = array_fill_keys(AchillesRupture::questionKeys(), '7');
+        $answers['q10'] = '2';
+        $this->assertSame(65, AchillesRupture::total($answers));
+
+        Livewire::test(SchedeDiValutazione::class)
+            ->set('tab', 'library')
+            ->mountTableAction('preview', 'atrs')
+            ->assertMountedActionModalSee(['1. Ha delle limitazioni dovute alla diminuzione della forza del polpaccio/tendine di achille/piede?', '10. E’ limitato quando esegue lavori pesanti?', '0 = grave limitazione, 10 = nessuna limitazione', 'Totale:', '/ 100']);
+    }
+
+    #[Test]
+    public function theWalkTestsAreMeasuredByThePhysiotherapist(): void
+    {
+        $this->assertTrue(TenMeterWalk::isPerformanceTest());
+        $this->assertFalse(RolandMorris::isPerformanceTest());
+
+        // 10 m / mean time; the comfortable speed is interpreted.
+        $answers = ['comfortable_1' => '12.5', 'comfortable_2' => '11.5', 'fast_1' => '8'];
+        $results = TenMeterWalk::resultValues($answers);
+        $this->assertSame([12.0, 0.83, 8.0, 1.25], [$results['comfortable_time']['value'], $results['comfortable_speed']['value'], $results['fast_time']['value'], $results['fast_speed']['value']]);
+        $this->assertSame('Più di 0,8 m/s', TenMeterWalk::interpretation(TenMeterWalk::total($answers))['label']);
+        $this->assertSame('Meno di 0,4 m/s', TenMeterWalk::interpretation(TenMeterWalk::total(['comfortable_1' => '30']))['label']);
+        $this->assertNull(TenMeterWalk::total([]));
+        $this->assertNull(TenMeterWalk::interpretation(null));
+        $this->assertSame(420.0, SixMinuteWalk::total(['distance' => '420']));
+
+        // Measures: decimal comma accepted, within the limits and decimals of the measure.
+        $this->assertSame('12.5', TenMeterWalk::normalizeAnswer('comfortable_1', ' 12,5 '));
+        $this->assertNull(TenMeterWalk::normalizeAnswer('comfortable_1', ' '));
+        $this->assertTrue(TenMeterWalk::isValidAnswer('comfortable_1', '12.55'));
+        foreach (['12.555', '0.5', '301', 'abc', '-3', '1e2'] as $wrong) {
+            $this->assertFalse(TenMeterWalk::isValidAnswer('comfortable_1', $wrong), $wrong);
+        }
+        $this->assertTrue(SixMinuteWalk::isValidAnswer('distance', '420'));
+        $this->assertFalse(SixMinuteWalk::isValidAnswer('distance', '420.5'));
+        $this->assertTrue(SixMinuteWalk::isValidAnswer('dyspnea_after', '0.5'));
+
+        // Never sent to the patient: the switch is off and cannot be turned on.
+        $this->assertNotContains('walk_10m', Scales::patientFillable());
+        Scales::setPatientFillable('walk_10m', true);
+        $this->assertNotContains('walk_10m', Scales::patientFillable());
+        Livewire::test(SchedeDiValutazione::class)
+            ->set('tab', 'library')
+            ->assertTableColumnStateSet('patient_fillable', false, 'walk_6min')
+            ->mountTableAction('preview', 'walk_10m')
+            ->assertMountedActionModalSee(['Velocità confortevole (autoselezionata)', 'Prova 1', 'Velocità confortevole', 'm/s', 'Deambulazione nella comunità']);
+    }
+
+    #[Test]
+    public function theTampaScaleHasATotalAndTwoSubscales(): void
+    {
+        $this->assertSame(['q1', 'q2', 'q3', 'q5', 'q6', 'q7', 'q9', 'q10', 'q11', 'q13', 'q14', 'q15', 'q17'], Tampa::questionKeys());
+        $this->assertSame(52, Tampa::maxScore());
+        $answers = array_fill_keys(Tampa::questionKeys(), '2');
+        $answers['q1'] = '4';
+        $this->assertSame(28, Tampa::total($answers));
+        $scores = Tampa::domainScores($answers);
+        $this->assertSame([14, 24], [$scores['tsk1']['score'], $scores['tsk1']['max']]);
+        $this->assertSame([14, 28], [$scores['tsk2']['score'], $scores['tsk2']['max']]);
+
+        Livewire::test(SchedeDiValutazione::class)
+            ->set('tab', 'library')
+            ->mountTableAction('preview', 'tsk')
+            ->assertMountedActionModalSee(['17. Nessuno dovrebbe fare attività fisica quando prova dolore', 'Completo accordo', 'Totale:', '/ 52', 'TSK 1 (1, 2, 10, 14, 15, 17)', '/ 24']);
+    }
+
+    #[Test]
+    public function theSf36HasEightDomainsFrom0To100(): void
+    {
+        $questions = collect(Sf36::questions())->keyBy('key');
+        $this->assertCount(36, $questions);
+        $this->assertSame(['Eccellente', 'Molto buona', 'Buona', 'Passabile', 'Scadente'], array_column($questions['q1']['options'], 'label'));
+        $this->assertSame(['1', '2', '3', '4', '5', '6'], array_map('strval', array_keys($questions['q21']['options'])));
+        // Every question is in one domain (question 2 alone).
+        $this->assertEqualsCanonicalizing(Sf36::questionKeys(), array_merge(...array_column(Sf36::domains(), 'items')));
+        $this->assertSame(Sf36::questionKeys(), Sf36::requiredKeys());
+
+        // The best answers: 100 everywhere; the worst: 0.
+        $best = ['q1' => '1', 'q2' => '1', 'q20' => '1', 'q21' => '1', 'q22' => '1', 'q32' => '5', 'q33' => '5', 'q34' => '1', 'q35' => '5', 'q36' => '1'];
+        foreach (range(3, 12) as $n) {
+            $best['q'.$n] = '3';
+        }
+        foreach (range(13, 19) as $n) {
+            $best['q'.$n] = '2';
+        }
+        foreach ([23, 26, 27, 30] as $n) {
+            $best['q'.$n] = '1';
+        }
+        foreach ([24, 25, 28, 29, 31] as $n) {
+            $best['q'.$n] = '6';
+        }
+        $this->assertSame(array_fill(0, 9, 100.0), array_map('floatval', array_column(Sf36::domainScores($best), 'score')));
+
+        // A domain is the mean of its questions answered: dolore "Moderato" (40) and "Un po'" (50).
+        $scores = Sf36::domainScores(['q21' => '4', 'q22' => '3', 'q3' => '1', 'q4' => '2']);
+        $this->assertSame(45.0, (float) $scores['bp']['score']);
+        $this->assertSame(25.0, (float) $scores['pf']['score']);
+        $this->assertNull($scores['mh']['score']);
+        $this->assertSame('Dolore fisico', $scores['bp']['label']);
+
+        Livewire::test(SchedeDiValutazione::class)
+            ->set('tab', 'library')
+            ->mountTableAction('preview', 'sf36')
+            ->assertMountedActionModalSee(['Questionario sullo stato di salute (SF-36)', 'Scelga una risposta per ogni domanda', '36. Godo di ottima salute', 'Per quanto tempo nelle ultime quattro settimane si è sentito…', 'Attività fisica', 'Salute mentale', 'più alto è il punteggio'])
+            ->assertMountedActionModalDontSee(['Totale:', 'Interpretazione del risultato']);
+    }
+
+    #[Test]
+    public function theOswestryIndexIsAPercentageOfTheSectionsAnswered(): void
+    {
+        $questions = collect(Oswestry::questions())->keyBy('key');
+        $this->assertCount(10, $questions);
+        $this->assertTrue($questions->every(fn (array $question) => count($question['options']) === 6 && array_column($question['options'], 'score') === [0, 1, 2, 3, 4, 5]));
+        // Section 8 ("se applicabile") may stay empty.
+        $this->assertSame(['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q9', 'q10'], Oswestry::requiredKeys());
+        $this->assertSame('Il dolore mi impedisce di stare in piedi per più di mezzora.', $questions['q6']['options']['3']['label']);
+
+        // The examples of the index: 16 points of 50 = 32%; without section 8, 16 of 45.
+        $answers = ['q1' => '2', 'q2' => '1', 'q3' => '3', 'q4' => '1', 'q5' => '2', 'q6' => '2', 'q7' => '1', 'q8' => '0', 'q9' => '2', 'q10' => '2'];
+        $this->assertSame(16, Oswestry::score($answers));
+        $this->assertSame(32.0, (float) Oswestry::total($answers));
+        $this->assertSame('Da 21% a 40%: disabilità moderata', Oswestry::interpretation(Oswestry::total($answers))['label']);
+        unset($answers['q8']);
+        $this->assertSame([16, 45], [Oswestry::score($answers), Oswestry::answeredMax($answers)]);
+        $this->assertSame(35.6, (float) Oswestry::total($answers));
+        $this->assertSame(0, Oswestry::total([]));
+        $this->assertSame('Da 0% a 20%: disabilità minima', Oswestry::interpretation(0)['label']);
+        $this->assertSame('Da 21% a 40%: disabilità moderata', Oswestry::interpretation(20.5)['label']);
+        $this->assertSame('Da 81% a 100%', Oswestry::interpretation(100)['label']);
+
+        Livewire::test(SchedeDiValutazione::class)
+            ->set('tab', 'library')
+            ->mountTableAction('preview', 'oswestry')
+            ->assertMountedActionModalSee(['Oswestry Disability Index (ODI)', 'seleziona la frase che descrive meglio', '8. Vita sessuale (se applicabile)', 'Totale:', '0%', 'Da 61% a 80%: disabilità invalidante']);
+    }
+
+    #[Test]
+    public function theAchillesTendonScoreFollowsTheOfficialVisaAI(): void
+    {
+        $questions = collect(AchillesTendon::questions())->keyBy('key');
+        $this->assertSame(['side', 'q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'q10', 'comments'], AchillesTendon::questionKeys());
+        // "comments" is the only question the patient may leave empty.
+        $this->assertSame(array_values(array_diff(AchillesTendon::questionKeys(), ['comments'])), AchillesTendon::requiredKeys());
+        $this->assertSame("0 = 100 minuti\n10 = 0 minuti", $questions['q1']['hint']);
+        $this->assertSame([0, 2, 3.5, 5], array_column($questions['q7']['options'], 'score'));
+        $this->assertSame(['a0', 'a1', 'a2', 'a3', 'a4', 'b0', 'b1', 'b2', 'b3', 'b4', 'c0', 'c1', 'c2', 'c3', 'c4'], array_keys($questions['q8']['options']));
+        $this->assertSame([0, 3.5, 7, 10.5, 15], array_column(array_slice($questions['q10']['options'], 0, 5), 'score'));
+        $this->assertSame(100, AchillesTendon::maxScore());
+
+        // The best answers add up to 100; one answer for 8 (in A, B or C).
+        $best = ['side' => 'destro', 'q7' => '5', 'q8' => 'a4', 'q9' => '5', 'q10' => 'a4'] + array_fill_keys(['q1', 'q2', 'q3', 'q4', 'q5', 'q6'], '10');
+        $this->assertSame(100.0, (float) AchillesTendon::score($best));
+        $this->assertSame(47.5, (float) AchillesTendon::score(['q1' => '5', 'q2' => '6', 'q3' => '5', 'q4' => '6', 'q5' => '5', 'q6' => '4', 'q7' => '3.5', 'q8' => 'b3', 'q9' => '3.5', 'q10' => 'c2']));
+        $this->assertSame('51,5', AchillesTendon::formatScore(51.5));
+        $this->assertSame('100', AchillesTendon::formatScore(100.0));
+        $this->assertFalse(AchillesTendon::isValidAnswer('q7', '4'));
+        $this->assertFalse(AchillesTendon::isValidAnswer('q8', 'd0'));
+        $this->assertTrue(AchillesTendon::isValidAnswer('comments', 'Fa male al mattino'));
+        $this->assertFalse(AchillesTendon::isValidAnswer('comments', str_repeat('a', 2001)));
         $this->assertNull(AchillesTendon::interpretation(20));
     }
 

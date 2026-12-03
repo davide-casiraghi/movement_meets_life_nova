@@ -709,7 +709,7 @@ class PazientiTest extends TestCase
             ->assertSee('Salvata alle')
             ->set('answers.q1', 'forse')
             ->call('save')
-            ->assertNotified('Risposta non valida alla domanda 1');
+            ->assertNotified('Risposta non valida: domanda 1');
         $this->assertSame('si', $result->fresh()->q1);
 
         // In the tab, with an evaluation: the list has both, the latest first.
@@ -741,6 +741,34 @@ class PazientiTest extends TestCase
         $other = Patient::factory()->create();
         $this->assertThrows(fn () => Livewire::test(PatientScaleEditor::class, ['record' => $other->id, 'scaleParam' => 'roland_morris', 'resultParam' => $result->id]), \Illuminate\Database\Eloquent\ModelNotFoundException::class);
         Livewire::test(PatientScaleEditor::class, ['record' => $patient->id, 'scaleParam' => 'inesistente'])->assertNotFound();
+    }
+
+    #[Test]
+    public function aWalkTestIsMeasuredWithDecimalCommas(): void
+    {
+        $patient = Patient::factory()->create();
+
+        Livewire::test(PatientScaleEditor::class, ['record' => $patient->id, 'scaleParam' => 'walk_10m'])
+            ->assertSee(['10 Meter Walk Test (10MWT)', 'Velocità massima (facoltativa)', 'Parte del terapista'])
+            ->set('answers.comfortable_1', '400')
+            ->call('save')
+            ->assertNotified('Risposta non valida: Prova 1');
+        $this->assertSame(0, \App\Models\Scales\TenMeterWalkResult::count());
+
+        Livewire::test(PatientScaleEditor::class, ['record' => $patient->id, 'scaleParam' => 'walk_10m'])
+            ->set('answers.comfortable_1', '12,5')
+            ->set('answers.comfortable_2', ' 11.5 ')
+            ->set('answers.aid', 'Bastone')
+            ->call('save')
+            ->assertNotified('Scala salvata');
+        $result = \App\Models\Scales\TenMeterWalkResult::sole();
+        $this->assertSame(['12.5', '11.5', null, 'Bastone'], [$result->comfortable_1, $result->comfortable_2, $result->comfortable_3, $result->aid]);
+        $this->assertSame([0.83, 'Più di 0,8 m/s'], [$result->total(), $result->interpretation()['label']]);
+        $this->assertNotSame('12.5', \Illuminate\Support\Facades\DB::table('scale_walk_10m')->value('comfortable_1'));
+
+        Livewire::withQueryParams(['tab' => 'valutazioni', 'scala' => 'walk_10m-'.$result->id])
+            ->test(ViewPatient::class, ['record' => $patient->getRouteKey()])
+            ->assertSee(['10 Meter Walk Test (10MWT)', '12,50', '0,83', 'm/s', 'Bastone', 'Deambulazione nella comunità']);
     }
 
     #[Test]
