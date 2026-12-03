@@ -34,6 +34,7 @@ class Scales
         Phat::class,
         Hoos::class,
         Cait::class,
+        StartBack::class,
         TenMeterWalk::class,
         SixMinuteWalk::class,
     ];

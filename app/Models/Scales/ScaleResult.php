@@ -76,7 +76,7 @@ abstract class ScaleResult extends Model implements ContainsHealthData
 
     public function interpretation(): ?array
     {
-        return static::scale()::interpretation($this->total());
+        return static::scale()::interpretation($this->total(), $this->answers());
     }
 
     public function filledByPatient(): bool

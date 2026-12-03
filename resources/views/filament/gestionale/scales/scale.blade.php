@@ -12,7 +12,7 @@
     $answers = $result?->answers() ?? ($answers ?? []);
     $interactive = in_array($mode, ['edit', 'patient'], true);
     $total = $scale::total($answers);
-    $current = $scale::interpretation($total);
+    $current = $scale::interpretation($total, $answers);
     $kinds = [
         'yesno' => ['gest-yn', 'gest-yn-question', 'gest-yn-answers', 'gest-yn-answer', 'gest-yn-default'],
         'scale' => ['gest-nprs', 'gest-nprs-label', 'gest-nprs-values', 'gest-nprs-value', 'gest-nprs-default'],
@@ -36,7 +36,8 @@
             {{-- Performance tests: results from the measures ("12,5" or "12.5"). --}}
             get results() { return Object.fromEntries(Object.entries(this.scoring.results ?? {}).map(([key, result]) => { const values = result.items.map((item) => parseFloat(String(this.answers[item] ?? '').replace(',', '.'))).filter((value) => ! isNaN(value)); const mean = values.length ? values.reduce((a, b) => a + b, 0) / values.length : null; const value = result.op === 'rate' ? (mean ? result.factor / mean : null) : mean; const factor = 10 ** result.decimals; return [key, value === null ? null : Math.round(value * factor) / factor]; })); },
             get total() { if (this.scoring.main) return this.results[this.scoring.main]; return ! this.scoring.percent ? this.points : (this.possible ? Math.round(this.points / this.possible * 1000) / 10 : 0); },
-            get range() { const ranges = this.scoring.ranges; return ranges.length && this.total !== null && this.total >= ranges[0].min ? (ranges.find((r) => this.total <= r.max) ?? null) : null; },
+            {{-- The index of the range of the result (Scale::interpretation(): with 'on', the last rule that holds). --}}
+            get range() { const ranges = this.scoring.ranges; if (ranges.some((r) => r.on)) { const scores = this.domainScores; return ranges.reduce((found, r, index) => { const value = r.on ? scores[r.on] : this.total; return value !== null && value !== undefined && value >= r.min && value <= r.max ? index : found; }, null); } if (! ranges.length || this.total === null || this.total < ranges[0].min) return null; const index = ranges.findIndex((r) => this.total <= r.max); return index < 0 ? null : index; },
             measure(value, decimals) { return value === null ? '—' : value.toLocaleString('it-IT', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }); },
             get domainScores() { return Object.fromEntries(Object.entries(this.scoring.domains ?? {}).map(([key, domain]) => { const points = domain.items.filter((item) => this.scoring.scores[item]?.[this.answers[item]] !== undefined).map((item) => this.scoring.scores[item][this.answers[item]]); const sum = points.reduce((a, b) => a + b, 0); return [key, points.length < domain.min ? null : (domain.sum ? sum : Math.round(sum / points.length * 10) / 10)]; })); },
             number(value) { return value.toLocaleString('it-IT', { maximumFractionDigits: 1 }); },
@@ -210,7 +211,7 @@
                 <div class="gest-scale-interpretation">
                     <h4>Interpretazione del risultato</h4>
                     @foreach ($scale::interpretations() as $range)
-                        <p @if ($interactive) x-bind:class="range?.min === @js($range['min']) && 'gest-scale-range-on'" @else @class(['gest-scale-range-on' => $mode === 'show' && $current === $range]) @endif>
+                        <p @if ($interactive) x-bind:class="range === @js($loop->index) && 'gest-scale-range-on'" @else @class(['gest-scale-range-on' => $mode === 'show' && $current === $range]) @endif>
                             <strong>{{ $range['label'] }}:</strong><br>{{ $range['text'] }}
                         </p>
                     @endforeach

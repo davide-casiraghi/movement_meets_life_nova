@@ -312,10 +312,28 @@ abstract class Scale
         return static::percentOfAnswered() ? 100 : static::maxScore();
     }
 
-    /** The range of the result: the first whose max is not below it (e.g. 20,5% is in 21-40%). @return array{min: int, max: int, label: string, text: string}|null */
-    public static function interpretation(int|float|null $total): ?array
+    /**
+     * The range of the result: the first whose max is not below it (e.g. 20,5% is in 21-40%).
+     * When a range has 'on' (the key of a domain), the ranges are rules instead: each holds when
+     * its value (the score of the domain 'on', or the total) is from min to max, and the last one
+     * that holds is the result (e.g. STarT Back: low and medium on the total, high on the
+     * psychosocial subscore); $answers gives the scores of the domains.
+     *
+     * @return array{min: int, max: int, label: string, text: string, on?: string}|null
+     */
+    public static function interpretation(int|float|null $total, array $answers = []): ?array
     {
         $ranges = static::interpretations();
+        if (array_filter(array_column($ranges, 'on')) !== []) {
+            $domains = static::domainScores($answers);
+            $holding = array_filter($ranges, function (array $range) use ($total, $domains) {
+                $value = isset($range['on']) ? ($domains[$range['on']]['score'] ?? null) : $total;
+
+                return $value !== null && $value >= $range['min'] && $value <= $range['max'];
+            });
+
+            return $holding === [] ? null : end($holding);
+        }
         if ($ranges === [] || $total === null || $total < $ranges[0]['min']) {
             return null;
         }
