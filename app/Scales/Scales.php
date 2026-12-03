@@ -35,6 +35,8 @@ class Scales
         Hoos::class,
         Cait::class,
         StartBack::class,
+        Tinetti::class,
+        TrunkControl::class,
         TenMeterWalk::class,
         SixMinuteWalk::class,
     ];
@@ -68,18 +70,18 @@ class Scales
         $saved = Studio::get('patient_fillable_scales');
         $saved = is_array($saved) && ! array_is_list($saved) ? $saved : [];
 
-        // Never the performance tests: the physiotherapist measures them.
-        return array_keys(array_filter(self::all(), fn (string $scale, string $key) => ! $scale::isPerformanceTest() && (bool) ($saved[$key] ?? $scale::patientFillableByDefault()), ARRAY_FILTER_USE_BOTH));
+        // Never the performance tests and the observed scales: the physiotherapist does them.
+        return array_keys(array_filter(self::all(), fn (string $scale, string $key) => ! $scale::therapistOnly() && (bool) ($saved[$key] ?? $scale::patientFillableByDefault()), ARRAY_FILTER_USE_BOTH));
     }
 
     public static function setPatientFillable(string $key, bool $fillable): void
     {
-        if (! self::find($key) || self::find($key)::isPerformanceTest()) {
+        if (! self::find($key) || self::find($key)::therapistOnly()) {
             return;
         }
         $fillables = self::patientFillable();
         $map = [];
-        foreach (array_keys(array_filter(self::all(), fn (string $scale) => ! $scale::isPerformanceTest())) as $scaleKey) {
+        foreach (array_keys(array_filter(self::all(), fn (string $scale) => ! $scale::therapistOnly())) as $scaleKey) {
             $map[$scaleKey] = $scaleKey === $key ? $fillable : in_array($scaleKey, $fillables, true);
         }
 

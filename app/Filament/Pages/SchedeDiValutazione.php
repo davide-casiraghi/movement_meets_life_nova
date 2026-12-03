@@ -118,7 +118,7 @@ class SchedeDiValutazione extends Page implements HasTable
             'population' => $scale::population(),
             'updated_on' => Carbon::parse($scale::updatedOn()),
             'patient_fillable' => in_array($key, $fillable, true),
-            'performance_test' => $scale::isPerformanceTest(),
+            'performance_test' => $scale::therapistOnly(),
         ]);
     }
 
@@ -225,7 +225,7 @@ class SchedeDiValutazione extends Page implements HasTable
                 ToggleColumn::make('patient_fillable')
                     ->label('Compilabile dal paziente')
                     ->wrapHeader()
-                    ->tooltip(fn (array $record) => $record['performance_test'] ? 'Test di performance: lo esegue il terapista' : 'Il paziente può compilarla dal link di "Invia questionario"')
+                    ->tooltip(fn (array $record) => $record['performance_test'] ? 'Test eseguito dal terapista' : 'Il paziente può compilarla dal link di "Invia questionario"')
                     ->alignCenter()
                     ->disabled(fn (array $record) => $record['performance_test'] || ! auth()->user()->can('create', ScaleResult::class))
                     ->updateStateUsing(function (array $record, bool $state): bool {

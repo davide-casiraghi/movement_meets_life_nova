@@ -8,6 +8,8 @@ use App\Filament\Resources\EvaluationTemplates\Pages\EvaluationTemplateEditor;
 use App\Models\EvaluationTemplate;
 use App\Scales\AchillesRupture;
 use App\Scales\AchillesTendon;
+use App\Scales\TrunkControl;
+use App\Scales\Tinetti;
 use App\Scales\StartBack;
 use App\Scales\Cait;
 use App\Scales\Hoos;
@@ -101,15 +103,18 @@ class SchedeDiValutazioneTest extends TestCase
         $this->assertSame(\App\Scales\Scale::CATEGORIES, array_keys(\App\Scales\Scale::SUBCATEGORIES));
         $page->assertSee(['Categoria', 'Rachide', 'Arto inferiore', 'Sottocategoria', 'Lombare', 'Caviglia e piede', 'Cosa valuta', 'Popolazione', 'Lombalgia comune, cioè con disabilità lieve-moderata', 'Lombalgia con disabilità medio-alta', 'Severità, monitoraggio del trattamento'])
             ->sortTable('category')
-            ->assertCanSeeTableRecords(['hagos', 'fash', 'hoos', 'phat', 'visa_g', 'visa_h', 'atrs', 'cait', 'achilles', 'koos', 'womac', 'quickdash', 'prtee', 'kjoc', 'bctq', 'prwhe', 'rcqol', 'fabq', 'tsk', 'csi', 'walk_10m', 'walk_6min', 'ndi', 'oswestry', 'roland_morris', 'sbst', 'sf36'], inOrder: true);
+            ->assertCanSeeTableRecords(['hagos', 'fash', 'hoos', 'phat', 'visa_g', 'visa_h', 'atrs', 'cait', 'achilles', 'koos', 'womac', 'quickdash', 'prtee', 'kjoc', 'bctq', 'prwhe', 'rcqol', 'fabq', 'tsk', 'csi', 'tinetti', 'walk_10m', 'walk_6min', 'tct', 'ndi', 'oswestry', 'roland_morris', 'sbst', 'sf36'], inOrder: true);
         // Filter by category and subcategory.
         $page->filterTable('category', ['value' => 'Rachide'])
             ->assertCountTableRecords(4)
             ->assertCanNotSeeTableRecords(['achilles'])
             ->filterTable('category', ['value' => 'Neurologia'])
+            ->assertCountTableRecords(1)
+            ->assertCanSeeTableRecords(['tct'])
+            ->filterTable('category', ['value' => 'Autonomia (ADL)'])
             ->assertCountTableRecords(0)
             ->resetTableFilters()
-            ->assertCountTableRecords(27)
+            ->assertCountTableRecords(29)
             ->filterTable('category', ['subcategory' => 'Rachide › Lombare'])
             ->assertCountTableRecords(3)
             ->assertCanSeeTableRecords(['oswestry', 'roland_morris', 'sbst'])
@@ -119,7 +124,7 @@ class SchedeDiValutazioneTest extends TestCase
             ->assertCanSeeTableRecords(['quickdash'])
             ->assertCountTableRecords(1)
             ->resetTableFilters()
-            ->assertCountTableRecords(27);
+            ->assertCountTableRecords(29);
 
         // The subcategories follow the category chosen: only its own, all (grouped) without one.
         $this->assertSame(['Rachide › Lombare' => 'Lombare', 'Rachide › Cervicale' => 'Cervicale'], SchedeDiValutazione::subcategoryOptions('Rachide'));
@@ -133,7 +138,7 @@ class SchedeDiValutazioneTest extends TestCase
             ->assertSet('tableDeferredFilters.category.subcategory', null);
 
         // No editor for the scales: only "Anteprima".
-        $page->assertCountTableRecords(27)
+        $page->assertCountTableRecords(29)
             ->assertTableActionExists('preview', record: 'roland_morris')
             ->assertTableActionDoesNotExist('edit', record: 'roland_morris')
             ->assertTableActionDoesNotExist('duplicate', record: 'roland_morris')
@@ -457,6 +462,43 @@ class SchedeDiValutazioneTest extends TestCase
             ->set('tab', 'library')
             ->mountTableAction('preview', 'bctq')
             ->assertMountedActionModalSee(['1ª Parte', 'a. Quanto è forte il dolore', 'l. Quante volte ti ha svegliato', '2ª Parte', '8. Fare il bagno e vestirsi', 'Impossibilità', 'Gravità dei sintomi (a-m)', '/ 5']);
+    }
+
+    #[Test]
+    public function theTrunkControlTestIsFrom0To100(): void
+    {
+        $this->assertSame(100, TrunkControl::maxScore());
+        $this->assertTrue(TrunkControl::therapistOnly());
+        $this->assertNotContains('tct', Scales::patientFillable());
+        $this->assertSame(62, TrunkControl::total(['q1' => '12', 'q2' => '25', 'q3' => '25', 'q4' => '0']));
+
+        Livewire::test(SchedeDiValutazione::class)
+            ->set('tab', 'library')
+            ->mountTableAction('preview', 'tct')
+            ->assertMountedActionModalSee(['Paziente disteso sul lettino.', '1. Rotolare verso il lato malato', 'Capace di completare normalmente', '(25)', '(12)', 'Totale:', '/ 100']);
+    }
+
+    #[Test]
+    public function theTinettiIsDoneByThePhysiotherapist(): void
+    {
+        $this->assertSame(28, Tinetti::maxScore());
+        $this->assertTrue(Tinetti::therapistOnly());
+        $this->assertFalse(Tinetti::isPerformanceTest());
+        $this->assertNotContains('tinetti', Scales::patientFillable());
+        // The last answer of each question is the best one.
+        $best = [];
+        foreach (Tinetti::questions() as $question) {
+            $best[$question['key']] = (string) count($question['options']);
+        }
+        $scores = Tinetti::domainScores($best);
+        $this->assertSame([28, 16, 12], [Tinetti::total($best), $scores['balance']['max'], $scores['gait']['max']]);
+        $this->assertSame('Da 24 a 28: rischio di caduta basso', Tinetti::interpretation(28)['label']);
+        $this->assertSame('Da 0 a 18: rischio di caduta alto', Tinetti::interpretation(18)['label']);
+
+        Livewire::test(SchedeDiValutazione::class)
+            ->set('tab', 'library')
+            ->mountTableAction('preview', 'tinetti')
+            ->assertMountedActionModalSee(['EQUILIBRIO', 'ANDATURA', '8a. Girarsi di 360°: passi', '11d. Lunghezza ed altezza passo', 'Equilibrio (1-9)', '/ 16', '/ 12', '/ 28', 'Da 19 a 23']);
     }
 
     #[Test]

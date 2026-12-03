@@ -89,6 +89,15 @@ abstract class Scale
     }
 
     /**
+     * Done only by the physiotherapist, never sent to the patient: the performance tests and the
+     * scales the physiotherapist scores by observing the patient (e.g. Tinetti).
+     */
+    public static function therapistOnly(): bool
+    {
+        return static::isPerformanceTest();
+    }
+
+    /**
      * The results of a performance test, computed from its measures: key => ['label', 'unit',
      * 'op' => 'value' (the measure) | 'mean' (of the measures answered) | 'rate' (factor / mean),
      * 'items' => [question keys], 'factor' => float, 'decimals' => int, 'main' => bool].
