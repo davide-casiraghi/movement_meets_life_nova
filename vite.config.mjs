@@ -10,6 +10,7 @@ export default defineConfig({
                 'resources/sass/custom.scss',
                 'resources/js/app.js',
                 'resources/js/gestionale-calendar.js',
+                'resources/js/gestionale-reminders.js',
             ],
             refresh: true,
         }),

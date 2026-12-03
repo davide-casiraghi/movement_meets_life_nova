@@ -41,6 +41,9 @@ class Kernel extends ConsoleKernel
         $schedule->command('backup:clean')->dailyAt('03:15')->appendOutputTo($logPath);
         $schedule->command('backup:monitor')->dailyAt('09:00');
 
+        // Notifications of the reminders of the panel (Reminders page).
+        $schedule->command('gestionale:send-reminders')->everyMinute()->withoutOverlapping();
+
         // Removes access log entries older than AccessLog::RETENTION_MONTHS.
         $schedule->command('model:prune', ['--model' => [AccessLog::class]])->monthly();
     }

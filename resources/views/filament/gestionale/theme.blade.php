@@ -1098,6 +1098,9 @@
     .gest-calendar .fc .gest-event-completed { opacity: 0.8; }
     .gest-calendar .fc .gest-event-no_show { background-image: repeating-linear-gradient(45deg, transparent 0 6px, rgb(255 255 255 / .45) 6px 12px); }
     .gest-calendar .fc .fc-highlight { background: rgb(79 70 229 / .12); }
+    /* Reminders: the ones marked "Fatto" are struck through. */
+    .gest-reminders .fc .gest-reminder-done { opacity: 0.7; text-decoration: line-through; }
+    .gest-reminders { height: calc(100dvh - 10rem); }
     .gest-calendar .fc-list-day-cushion { background: #f3f4f6; }
 
     /* ---------- "Nuovo evento" modal: dark header ---------- */

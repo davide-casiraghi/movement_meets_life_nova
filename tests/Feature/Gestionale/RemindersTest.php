@@ -2,10 +2,17 @@
 
 namespace Tests\Feature\Gestionale;
 
+use App\Enums\ReminderRepeat;
 use App\Filament\Pages\Reminders;
+use App\Mail\ReminderMail;
+use App\Models\AccessLog;
+use App\Models\Reminder;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -14,6 +21,8 @@ class RemindersTest extends TestCase
 {
     use RefreshDatabase;
 
+    private User $user;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -21,27 +30,143 @@ class RemindersTest extends TestCase
         $this->seed();
         Filament::setCurrentPanel(Filament::getPanel('gestionale'));
 
-        $user = User::factory()->create();
-        $user->assignRole(User::PHYSIOTHERAPIST_ROLE);
-        $this->actingAs($user);
+        $this->user = User::factory()->create();
+        $this->user->assignRole(User::PHYSIOTHERAPIST_ROLE);
+        $this->actingAs($this->user);
+    }
+
+    private function reminder(array $attributes = [], ?User $user = null): Reminder
+    {
+        return Reminder::create($attributes + [
+            'user_id' => ($user ?? $this->user)->id,
+            'title' => 'Chiamare il signor Rossi',
+            'remind_at' => CarbonImmutable::parse('2026-12-10 09:00:00'),
+            'channels' => ['email'],
+            'repeat' => ReminderRepeat::Never,
+        ]);
     }
 
     #[Test]
-    public function theClockIconNextToTheTitleOpensTheTwoTabsUnderConstruction(): void
+    public function theClockIconNextToTheTitleOpensTheRemindersAndTheScheduledMessages(): void
     {
         $this->assertFalse(Reminders::shouldRegisterNavigation());
 
         Livewire::test(Reminders::class)
-            ->assertSee(['Reminders', 'Scheduled messages', 'Reminders: under construction'])
+            ->assertSee(['Reminders', 'Scheduled messages', 'Nuovo reminder', 'Mostra fatti'])
             ->assertDontSee('Scheduled messages: under construction')
             ->set('tab', 'scheduled')
             ->assertSee('Scheduled messages: under construction')
-            ->assertDontSee('Reminders: under construction');
+            ->assertDontSee('Nuovo reminder');
 
         Livewire::withQueryParams(['tab' => 'other'])->test(Reminders::class)->assertSet('tab', 'reminders');
 
         $html = view('filament.gestionale.reminders-button')->render();
         $this->assertStringContainsString('href="'.Reminders::getUrl().'"', $html);
         $this->assertStringContainsString('gest-reminders-button', $html);
+    }
+
+    #[Test]
+    public function aReminderIsCreatedInTheCalendarAndSeenOnlyByItsOwner(): void
+    {
+        Livewire::test(Reminders::class)
+            ->mountAction('createReminder', ['start' => '2026-12-10T09:00:00+01:00'])
+            ->assertSchemaStateSet(['remind_at' => '2026-12-10 08:00', 'channels' => ['email'], 'repeat' => ReminderRepeat::Never, 'done' => false])
+            ->setActionData(['title' => 'Chiamare il signor Rossi', 'description' => 'Per il controllo del ginocchio', 'channels' => ['email', 'whatsapp'], 'repeat' => '1h'])
+            ->callMountedAction()
+            ->assertHasNoActionErrors()
+            ->assertDispatched('gestionale-reminders-refresh');
+
+        $reminder = Reminder::sole();
+        $this->assertSame([$this->user->id, 'Chiamare il signor Rossi', ['email', 'whatsapp'], ReminderRepeat::Hour], [$reminder->user_id, $reminder->title, $reminder->channels, $reminder->repeat]);
+        $this->assertSame('2026-12-10 08:00:00', $reminder->remind_at->format('Y-m-d H:i:s'));
+        $this->assertEquals($reminder->remind_at, $reminder->next_notification_at);
+        // Title and description are encrypted in the database and written to the access log.
+        $row = DB::table('reminders')->first();
+        $this->assertStringNotContainsString('Rossi', $row->title);
+        $this->assertStringNotContainsString('ginocchio', $row->description);
+        $this->assertTrue(AccessLog::where('subject_type', Reminder::class)->where('event', 'created')->exists());
+
+        $events = Livewire::test(Reminders::class)->instance()->getReminders('2026-12-07T00:00:00+01:00', '2026-12-14T00:00:00+01:00');
+        $this->assertSame([['Chiamare il signor Rossi', '2026-12-10T09:00:00+01:00']], array_map(fn ($e) => [$e['title'], $e['start']], $events));
+
+        // Another user does not see it and cannot open or move it.
+        $other = User::factory()->create();
+        $other->assignRole(User::PHYSIOTHERAPIST_ROLE);
+        $this->actingAs($other);
+        $page = Livewire::test(Reminders::class);
+        $this->assertSame([], $page->instance()->getReminders('2026-12-07T00:00:00+01:00', '2026-12-14T00:00:00+01:00'));
+        $this->assertFalse($page->instance()->moveReminder($reminder->id, '2026-12-11T09:00:00+01:00'));
+        $page->mountAction('editReminder', ['id' => $reminder->id])->assertActionNotMounted('editReminder');
+    }
+
+    #[Test]
+    public function aReminderIsMarkedDoneMovedAndDeleted(): void
+    {
+        $reminder = $this->reminder(['repeat' => ReminderRepeat::Day]);
+
+        Livewire::test(Reminders::class)
+            ->mountAction('editReminder', ['id' => $reminder->id])
+            ->assertSchemaStateSet(['title' => 'Chiamare il signor Rossi', 'done' => false, 'repeat' => ReminderRepeat::Day])
+            ->setActionData(['done' => true])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+
+        $reminder->refresh();
+        $this->assertNotNull($reminder->done_at);
+        $this->assertNull($reminder->next_notification_at);
+
+        $page = Livewire::test(Reminders::class);
+        $this->assertSame('✓ Chiamare il signor Rossi', $page->instance()->getReminders('2026-12-07T00:00:00+01:00', '2026-12-14T00:00:00+01:00')[0]['title']);
+        $this->assertSame([], $page->instance()->getReminders('2026-12-07T00:00:00+01:00', '2026-12-14T00:00:00+01:00', showDone: false));
+
+        // Not done again and moved: it will be notified at the new time.
+        $reminder->update(['done_at' => null]);
+        $this->assertTrue($page->instance()->moveReminder($reminder->id, '2026-12-11T10:30:00+01:00'));
+        $reminder->refresh();
+        $this->assertSame(['2026-12-11 09:30:00', '2026-12-11 09:30:00'], [$reminder->remind_at->format('Y-m-d H:i:s'), $reminder->next_notification_at->format('Y-m-d H:i:s')]);
+
+        $page->mountAction('editReminder', ['id' => $reminder->id])
+            ->callAction('deleteReminder');
+        $this->assertSame(0, Reminder::count());
+    }
+
+    #[Test]
+    public function theNotificationsAreSentByEmailAndAgainUntilDone(): void
+    {
+        Mail::fake();
+        $this->travelTo(CarbonImmutable::parse('2026-12-10 09:00:00'));
+
+        $repeated = $this->reminder(['repeat' => ReminderRepeat::Hour]);
+        $once = $this->reminder(['title' => 'Una volta']);
+        $whatsapp = $this->reminder(['title' => 'Solo WhatsApp', 'channels' => ['whatsapp']]);
+        $done = $this->reminder(['title' => 'Fatto', 'done_at' => now()]);
+        $later = $this->reminder(['title' => 'Più tardi', 'remind_at' => CarbonImmutable::parse('2026-12-10 18:00:00')]);
+        $other = User::factory()->create();
+        $this->reminder(['title' => 'Di un altro'], $other);
+
+        $this->artisan('gestionale:send-reminders')->assertSuccessful();
+
+        Mail::assertSent(ReminderMail::class, 3);
+        Mail::assertSent(ReminderMail::class, fn (ReminderMail $mail) => $mail->hasTo($this->user->email) && $mail->reminder->is($repeated) && str_contains($mail->time, '10 dicembre 2026, 10:00'));
+        Mail::assertSent(ReminderMail::class, fn (ReminderMail $mail) => $mail->hasTo($other->email));
+        Mail::assertNotSent(ReminderMail::class, fn (ReminderMail $mail) => in_array($mail->reminder->title, ['Solo WhatsApp', 'Fatto', 'Più tardi'], true));
+
+        // Every hour until done; once: no more; WhatsApp only (not active yet): not sent, but notified.
+        $this->assertSame('2026-12-10 10:00:00', $repeated->refresh()->next_notification_at->format('Y-m-d H:i:s'));
+        $this->assertNull($once->refresh()->next_notification_at);
+        $this->assertNotNull($whatsapp->refresh()->last_notified_at);
+        $this->assertNull($done->refresh()->last_notified_at);
+        $this->assertNull($later->refresh()->last_notified_at);
+
+        Mail::fake();
+        $this->travelTo(CarbonImmutable::parse('2026-12-10 10:00:00'));
+        $this->artisan('gestionale:send-reminders')->assertSuccessful();
+        Mail::assertSent(ReminderMail::class, 1);
+
+        $repeated->update(['done_at' => now()]);
+        Mail::fake();
+        $this->travelTo(CarbonImmutable::parse('2026-12-10 11:00:00'));
+        $this->artisan('gestionale:send-reminders')->assertSuccessful();
+        Mail::assertNothingSent();
     }
 }
