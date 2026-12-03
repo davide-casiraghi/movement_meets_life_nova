@@ -5,8 +5,11 @@ namespace Tests\Feature\Gestionale;
 use App\Enums\ReminderRepeat;
 use App\Filament\Pages\Reminders;
 use App\Mail\ReminderMail;
+use App\Mail\ScheduledMessageMail;
 use App\Models\AccessLog;
+use App\Models\Patient;
 use App\Models\Reminder;
+use App\Models\ScheduledMessage;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
@@ -53,9 +56,9 @@ class RemindersTest extends TestCase
 
         Livewire::test(Reminders::class)
             ->assertSee(['Reminders', 'Scheduled messages', 'Nuovo reminder', 'Mostra fatti'])
-            ->assertDontSee('Scheduled messages: under construction')
+            ->assertDontSee('Nuovo messaggio')
             ->set('tab', 'scheduled')
-            ->assertSee('Scheduled messages: under construction')
+            ->assertSee(['Nuovo messaggio', 'Nessun messaggio programmato'])
             ->assertDontSee('Nuovo reminder');
 
         Livewire::withQueryParams(['tab' => 'other'])->test(Reminders::class)->assertSet('tab', 'reminders');
@@ -168,5 +171,106 @@ class RemindersTest extends TestCase
         $this->travelTo(CarbonImmutable::parse('2026-12-10 11:00:00'));
         $this->artisan('gestionale:send-reminders')->assertSuccessful();
         Mail::assertNothingSent();
+    }
+
+    #[Test]
+    public function aMessageIsScheduledForAPatientAndSentByEmailAtItsTime(): void
+    {
+        Mail::fake();
+        $this->travelTo(CarbonImmutable::parse('2026-12-10 08:00:00'));
+        $patient = Patient::factory()->create(['first_name' => 'Mario', 'last_name' => 'Rossi', 'email' => 'mario@example.com']);
+
+        Livewire::test(Reminders::class)
+            ->set('tab', 'scheduled')
+            ->mountAction('createMessage')
+            ->assertFormFieldVisible('subject')
+            ->setActionData(['patient_id' => $patient->id, 'channel' => 'email', 'subject' => 'Esercizi', 'send_at' => '2026-12-10 10:00:00', 'body' => 'Ricordati gli esercizi di oggi'])
+            ->callMountedAction()
+            ->assertHasNoActionErrors()
+            ->assertSee(['Rossi Mario', 'Ricordati gli esercizi di oggi', 'Programmato', 'Modifica']);
+
+        $message = ScheduledMessage::sole();
+        $this->assertSame([$this->user->id, 'email', 'Esercizi'], [$message->user_id, $message->channel, $message->subject]);
+        $this->assertStringNotContainsString('esercizi', DB::table('scheduled_messages')->value('body'));
+        $this->assertTrue(AccessLog::where('subject_type', ScheduledMessage::class)->where('event', 'created')->exists());
+
+        // Not yet: nothing sent.
+        $this->artisan('gestionale:send-scheduled-messages')->assertSuccessful();
+        Mail::assertNothingSent();
+
+        $this->travelTo(CarbonImmutable::parse('2026-12-10 10:00:00'));
+        $this->artisan('gestionale:send-scheduled-messages')->assertSuccessful();
+        Mail::assertSent(ScheduledMessageMail::class, fn (ScheduledMessageMail $mail) => $mail->hasTo('mario@example.com') && $mail->firstName === 'Mario' && $mail->body === 'Ricordati gli esercizi di oggi' && $mail->envelope()->subject === 'Esercizi');
+        $this->assertTrue($message->refresh()->isSent());
+
+        // Sent once only; a sent message cannot be changed.
+        Mail::fake();
+        $this->artisan('gestionale:send-scheduled-messages')->assertSuccessful();
+        Mail::assertNothingSent();
+        Livewire::test(Reminders::class)->set('tab', 'scheduled')
+            ->assertSee('Inviato')
+            ->mountAction('editMessage', ['id' => $message->id])->assertActionNotMounted('editMessage');
+    }
+
+    #[Test]
+    public function theChannelNeedsTheContactOfThePatientAndWhatsappIsSentByHand(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-10 08:00:00'));
+        $noContacts = Patient::factory()->create(['email' => null, 'mobile' => null]);
+        $patient = Patient::factory()->create(['mobile' => '333 1234567']);
+
+        Livewire::test(Reminders::class)
+            ->set('tab', 'scheduled')
+            ->mountAction('createMessage')
+            ->setActionData(['patient_id' => $noContacts->id, 'channel' => 'email', 'send_at' => '2026-12-10 10:00:00', 'body' => 'Ciao'])
+            ->callMountedAction()
+            ->assertHasActionErrors(['channel'])
+            ->setActionData(['channel' => 'whatsapp'])
+            ->callMountedAction()
+            ->assertHasActionErrors(['channel'])
+            ->assertFormFieldHidden('subject')
+            ->setActionData(['patient_id' => $patient->id, 'body' => 'A domani alle 10', 'subject' => 'Ignorato'])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+
+        $message = ScheduledMessage::sole();
+        // A WhatsApp message has no subject.
+        $this->assertNull($message->subject);
+        $this->assertStringStartsWith('Messaggio', (new ScheduledMessageMail('Mario', 'Studio', 'Testo'))->envelope()->subject);
+        Mail::fake();
+        $this->travelTo(CarbonImmutable::parse('2026-12-10 10:00:00'));
+        $this->artisan('gestionale:send-scheduled-messages')->assertSuccessful();
+        Mail::assertNothingSent();
+
+        // At its time: "Da inviare su WhatsApp" with the text ready; opened, it is marked as sent.
+        $this->assertSame('https://wa.me/393331234567?text=A%20domani%20alle%2010', $message->refresh()->whatsappUrl());
+        Livewire::test(Reminders::class)
+            ->set('tab', 'scheduled')
+            ->assertSee(['Da inviare su WhatsApp', 'Apri WhatsApp'])
+            ->call('markWhatsappSent', $message->id)
+            ->assertSee('Inviato');
+        $this->assertTrue($message->refresh()->isSent());
+    }
+
+    #[Test]
+    public function theMessagesAreSeenOnlyByTheirAuthorAndCanBeDeletedBeforeSending(): void
+    {
+        $patient = Patient::factory()->create();
+        $message = ScheduledMessage::create(['user_id' => $this->user->id, 'patient_id' => $patient->id, 'channel' => 'email', 'body' => 'Segreto', 'send_at' => now()->addDay()]);
+
+        $other = User::factory()->create();
+        $other->assignRole(User::PHYSIOTHERAPIST_ROLE);
+        $this->actingAs($other);
+        Livewire::test(Reminders::class)->set('tab', 'scheduled')
+            ->assertDontSee('Segreto')
+            ->mountAction('deleteMessage', ['id' => $message->id])->assertActionNotMounted('deleteMessage');
+
+        $this->actingAs($this->user);
+        Livewire::test(Reminders::class)->set('tab', 'scheduled')
+            ->assertSee('Segreto')
+            ->mountAction('deleteMessage', ['id' => $message->id])
+            ->callMountedAction()
+            ->assertDontSee('Segreto');
+        $this->assertSame(0, ScheduledMessage::count());
     }
 }

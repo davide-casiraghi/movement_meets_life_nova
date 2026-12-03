@@ -52,13 +52,59 @@
                     </div>
                 </div>
             </div>
-        @else
-            {{-- Still under construction. --}}
+        @elseif (! $this->canScheduleMessages())
             <x-filament::empty-state
                 icon="heroicon-o-paper-airplane"
-                heading="Scheduled messages: under construction"
-                description="Questa sezione è in costruzione: le funzionalità non sono ancora state definite."
+                heading="Scheduled messages"
+                description="Solo i fisioterapisti possono programmare messaggi ai pazienti."
             />
+        @else
+            {{-- Messages to the patients, sent at a set time. --}}
+            <div class="gest-scheduled">
+                <div class="gest-scheduled-toolbar">
+                    <p>Scrivi un messaggio per un paziente e scegli quando inviarlo, per email o WhatsApp.</p>
+                    {{ $this->createMessageAction }}
+                </div>
+
+                @php($messages = $this->scheduledMessages())
+                @if ($messages->isEmpty())
+                    <x-filament::empty-state
+                        icon="heroicon-o-paper-airplane"
+                        heading="Nessun messaggio programmato"
+                        description="Crea il primo con &quot;Nuovo messaggio&quot;."
+                    />
+                @else
+                    <table class="gest-scheduled-table">
+                        <thead>
+                            <tr><th>Data e ora</th><th>Paziente</th><th>Invio</th><th>Testo</th><th>Stato</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($messages as $message)
+                                <tr wire:key="message-{{ $message->id }}" @class(['gest-scheduled-done' => ! $message->isPending()])>
+                                    <td class="gest-nowrap">{{ $message->send_at->copy()->setTimezone(config('gestionale.timezone'))->format('d-m-Y H:i') }}</td>
+                                    <td>{{ $message->patient?->full_name ?? '—' }}</td>
+                                    <td>{{ \App\Models\ScheduledMessage::CHANNELS[$message->channel] ?? $message->channel }}</td>
+                                    <td class="gest-scheduled-text">@if (filled($message->subject))<strong>{{ $message->subject }}</strong><br>@endif{{ \Illuminate\Support\Str::limit($message->body, 120) }}</td>
+                                    <td>
+                                        <span @class(['gest-scheduled-status', 'gest-scheduled-status-'.($message->isSent() ? 'sent' : ($message->failed_at ? 'failed' : ($message->isWhatsappDue() ? 'due' : 'pending')))])
+                                              @if ($message->error) title="{{ $message->error }}" @endif>{{ $message->statusLabel() }}</span>
+                                    </td>
+                                    <td class="gest-scheduled-actions">
+                                        @if ($message->isWhatsappDue() && ($url = $message->whatsappUrl()))
+                                            <a href="{{ $url }}" target="_blank" rel="noopener noreferrer" class="gest-ev-btn gest-ev-btn-primary"
+                                               x-on:click="$wire.markWhatsappSent({{ $message->id }})">Apri WhatsApp</a>
+                                        @endif
+                                        @if ($message->isPending())
+                                            <button type="button" class="gest-ev-btn" wire:click="mountAction('editMessage', { id: {{ $message->id }} })">Modifica</button>
+                                            <button type="button" class="gest-ev-btn" wire:click="mountAction('deleteMessage', { id: {{ $message->id }} })">Elimina</button>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                @endif
+            </div>
         @endif
     </div>
 </x-filament-panels::page>

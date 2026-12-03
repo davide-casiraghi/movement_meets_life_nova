@@ -43,6 +43,8 @@ class Kernel extends ConsoleKernel
 
         // Notifications of the reminders of the panel (Reminders page).
         $schedule->command('gestionale:send-reminders')->everyMinute()->withoutOverlapping();
+        // Scheduled messages to the patients, by email (Reminders › Scheduled messages).
+        $schedule->command('gestionale:send-scheduled-messages')->everyMinute()->withoutOverlapping();
 
         // Removes access log entries older than AccessLog::RETENTION_MONTHS.
         $schedule->command('model:prune', ['--model' => [AccessLog::class]])->monthly();

@@ -3,7 +3,10 @@
 namespace App\Filament\Pages;
 
 use App\Enums\ReminderRepeat;
+use App\Models\Patient;
 use App\Models\Reminder;
+use App\Models\ScheduledMessage;
+use App\Support\Gestionale\Studio;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
@@ -13,18 +16,21 @@ use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Grid;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Collection;
 use Livewire\Attributes\Url;
 
 /**
  * "Reminders" and "Scheduled messages", in two tabs. Reminders: the personal reminders of the
  * user in a calendar (title, description, time, notification by email or WhatsApp, "Fatto",
- * "Notifica ogni" until done); sent by gestionale:send-reminders. Scheduled messages: still
- * under construction. Not in the menu: reached from the clock icon right of
+ * "Notifica ogni" until done); sent by gestionale:send-reminders. Scheduled messages: messages
+ * to a patient at a set time, by email (sent by gestionale:send-scheduled-messages) or WhatsApp
+ * (sent by hand from wa.me when due: no provider yet); only for the physiotherapists. Not in the menu: reached from the clock icon right of
  * "Gestionale fisioterapia" at the top of the sidebar (filament.gestionale.reminders-button).
  */
 class Reminders extends Page
@@ -211,6 +217,179 @@ class Reminders extends Page
             'channels' => array_values(array_intersect(array_keys(Reminder::CHANNELS), $data['channels'] ?? [])),
             'repeat' => $data['repeat'],
             'done_at' => ($data['done'] ?? false) ? ($reminder?->done_at ?? now()) : null,
+        ];
+    }
+
+    // ---- Scheduled messages ----------------------------------------------
+
+    /** Only the physiotherapists write to the patients (not the accountants). */
+    public function canScheduleMessages(): bool
+    {
+        return (bool) auth()->user()?->isPhysiotherapist();
+    }
+
+    /** Only the messages of the user. */
+    private function messagesQuery()
+    {
+        return ScheduledMessage::query()->where('user_id', auth()->id());
+    }
+
+    /** The messages of the tab, the next ones first, then the past ones (latest first). @return Collection<int, ScheduledMessage> */
+    public function scheduledMessages(): Collection
+    {
+        if (! $this->canScheduleMessages()) {
+            return collect();
+        }
+
+        $messages = $this->messagesQuery()->with('patient')->get();
+
+        return $messages->filter->isPending()->sortBy('send_at')
+            ->concat($messages->reject->isPending()->sortByDesc('send_at'))
+            ->values();
+    }
+
+    /** "Apri WhatsApp" of a due WhatsApp message: marked as sent (the text is sent from WhatsApp). */
+    public function markWhatsappSent(int $id): void
+    {
+        $message = $this->canScheduleMessages() ? $this->messagesQuery()->find($id) : null;
+        if ($message?->channel === 'whatsapp' && $message->isPending()) {
+            $message->update(['sent_at' => now()]);
+        }
+    }
+
+    public function createMessageAction(): Action
+    {
+        return $this->configureMessageModal(Action::make('createMessage'))
+            ->label('Nuovo messaggio')
+            ->icon(Heroicon::Plus)
+            ->modalHeading('Nuovo messaggio')
+            ->authorize(fn () => $this->canScheduleMessages())
+            ->fillForm(fn (): array => [
+                'channel' => 'email',
+                'send_at' => CarbonImmutable::now(config('gestionale.timezone'))->addHour()->startOfHour()->utc()->format('Y-m-d H:i:s'),
+            ])
+            ->action(function (array $data): void {
+                $this->messagesQuery()->create($this->messageAttributes($data) + ['user_id' => auth()->id()]);
+
+                Notification::make()->success()->title('Messaggio programmato')->send();
+            });
+    }
+
+    public function editMessageAction(): Action
+    {
+        return $this->configureMessageModal(Action::make('editMessage'))
+            ->modalHeading('Modifica messaggio')
+            ->record(fn (array $arguments) => $this->canScheduleMessages() ? $this->messagesQuery()->find($arguments['id'] ?? null) : null)
+            // Only the user's messages not sent yet.
+            ->authorize(fn (?ScheduledMessage $record) => $record?->isPending() ?? false)
+            ->fillForm(fn (ScheduledMessage $record): array => [
+                'patient_id' => $record->patient_id,
+                'channel' => $record->channel,
+                'subject' => $record->subject,
+                'send_at' => $record->send_at->format('Y-m-d H:i:s'),
+                'body' => $record->body,
+            ])
+            ->action(function (array $data, ScheduledMessage $record): void {
+                $record->update($this->messageAttributes($data));
+
+                Notification::make()->success()->title('Messaggio salvato')->send();
+            });
+    }
+
+    public function deleteMessageAction(): Action
+    {
+        return Action::make('deleteMessage')
+            ->requiresConfirmation()
+            ->modalHeading('Eliminare il messaggio?')
+            ->modalSubmitActionLabel('Elimina')
+            ->color('danger')
+            ->record(fn (array $arguments) => $this->canScheduleMessages() ? $this->messagesQuery()->find($arguments['id'] ?? null) : null)
+            ->authorize(fn (?ScheduledMessage $record) => $record?->isPending() ?? false)
+            ->action(function (ScheduledMessage $record): void {
+                $record->delete();
+
+                Notification::make()->success()->title('Messaggio eliminato')->send();
+            });
+    }
+
+    private function configureMessageModal(Action $action): Action
+    {
+        return $action
+            ->modalWidth(Width::TwoExtraLarge)
+            ->modalSubmitActionLabel('Salva')
+            ->modalCancelActionLabel('Annulla')
+            ->schema([
+                Select::make('patient_id')
+                    ->label('Paziente')
+                    ->placeholder('Cerca paziente...')
+                    ->searchable()
+                    ->getSearchResultsUsing(fn (string $search) => Patient::query()
+                        ->where(fn ($q) => $q->where('last_name', 'like', "%{$search}%")->orWhere('first_name', 'like', "%{$search}%"))
+                        ->orderBy('last_name')->limit(50)->get()
+                        ->mapWithKeys(fn (Patient $patient) => [$patient->id => $patient->full_name]))
+                    ->getOptionLabelUsing(fn ($value) => Patient::find($value)?->full_name)
+                    ->required()
+                    ->live(),
+                Grid::make(2)->schema([
+                    DateTimePicker::make('send_at')
+                        ->label('Data e ora di invio')
+                        ->native(false)
+                        ->displayFormat('d-m-Y H:i')
+                        ->seconds(false)
+                        ->minutesStep(5)
+                        ->required(),
+                    ToggleButtons::make('channel')
+                        ->label('Invia con')
+                        ->options(ScheduledMessage::CHANNELS)
+                        ->icons(['email' => Heroicon::OutlinedEnvelope, 'whatsapp' => Heroicon::OutlinedChatBubbleLeftRight])
+                        ->inline()
+                        ->required()
+                        ->live()
+                        // The patient must have the contact of the channel.
+                        ->rule(fn (callable $get) => function (string $attribute, $value, \Closure $fail) use ($get): void {
+                            $patient = Patient::find($get('patient_id'));
+                            if ($patient === null) {
+                                return;
+                            }
+                            if ($value === 'email' && blank($patient->email)) {
+                                $fail('Il paziente non ha un indirizzo email.');
+                            }
+                            if ($value === 'whatsapp' && $patient->whatsappNumber() === null) {
+                                $fail('Il paziente non ha un numero di cellulare valido.');
+                            }
+                        })
+                        ->helperText(fn (callable $get) => $get('channel') === 'whatsapp'
+                            ? 'WhatsApp non è ancora collegato: all’ora indicata il messaggio comparirà qui come "Da inviare su WhatsApp", con il pulsante per aprirlo con il testo già pronto.'
+                            : 'L’email parte in automatico all’ora indicata.'),
+                ]),
+                // Only for an email.
+                TextInput::make('subject')
+                    ->label('Oggetto')
+                    ->placeholder(fn () => 'Messaggio da '.self::studioName())
+                    ->helperText('Se lo lasci vuoto: "Messaggio da '.self::studioName().'".')
+                    ->maxLength(150)
+                    ->visible(fn (callable $get) => $get('channel') === 'email'),
+                Textarea::make('body')
+                    ->label('Testo')
+                    ->rows(6)
+                    ->required()
+                    ->maxLength(2000),
+            ]);
+    }
+
+    private static function studioName(): string
+    {
+        return (string) (Studio::isCompany() ? Studio::get('company_name') : Studio::config()['name']);
+    }
+
+    private function messageAttributes(array $data): array
+    {
+        return [
+            'patient_id' => (int) $data['patient_id'],
+            'channel' => $data['channel'],
+            'subject' => $data['channel'] === 'email' && filled($data['subject'] ?? null) ? trim($data['subject']) : null,
+            'send_at' => CarbonImmutable::parse($data['send_at'])->utc(),
+            'body' => $data['body'],
         ];
     }
 }

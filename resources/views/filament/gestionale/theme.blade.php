@@ -1101,6 +1101,20 @@
     /* Reminders: the ones marked "Fatto" are struck through. */
     .gest-reminders .fc .gest-reminder-done { opacity: 0.7; text-decoration: line-through; }
     .gest-reminders { height: calc(100dvh - 10rem); }
+    /* Reminders › Scheduled messages. */
+    .gest-scheduled { display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem; }
+    .gest-scheduled-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; color: #4b5563; }
+    .gest-scheduled-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; background: #fff; }
+    .gest-scheduled-table th { text-align: left; padding: 0.6rem 0.75rem; background: var(--gest-table-head-bg); color: #fff; font-weight: 600; }
+    .gest-scheduled-table td { padding: 0.6rem 0.75rem; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+    .gest-scheduled-done td { color: #6b7280; }
+    .gest-scheduled-text { white-space: pre-line; max-width: 28rem; }
+    .gest-scheduled-actions { display: flex; gap: 0.4rem; justify-content: flex-end; flex-wrap: wrap; }
+    .gest-scheduled-status { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: #e0e7ff; color: #3730a3; white-space: nowrap; }
+    .gest-scheduled-status-sent { background: #dcfce7; color: #166534; }
+    .gest-scheduled-status-failed { background: #fee2e2; color: #991b1b; }
+    .gest-scheduled-status-due { background: #fef3c7; color: #92400e; }
+    .gest-nowrap { white-space: nowrap; }
     .gest-calendar .fc-list-day-cushion { background: #f3f4f6; }
 
     /* ---------- "Nuovo evento" modal: dark header ---------- */
