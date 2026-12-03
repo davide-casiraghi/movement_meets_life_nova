@@ -28,6 +28,8 @@ class Scales
         Prtee::class,
         Kjoc::class,
         RotatorCuff::class,
+        Fabq::class,
+        CentralSensitization::class,
         TenMeterWalk::class,
         SixMinuteWalk::class,
     ];

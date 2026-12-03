@@ -218,7 +218,12 @@
             @endif
 
             @if ($scale::therapistNote())
-                <aside class="gest-scale-therapist-note"><strong>Nota per il terapista:</strong> {{ $scale::therapistNote() }}</aside>
+                {{-- A blank line in the note starts a new paragraph. --}}
+                <aside class="gest-scale-therapist-note">
+                    @foreach (preg_split('/\n\s*\n/', $scale::therapistNote()) as $paragraph)
+                        <p>@if ($loop->first)<strong>Nota per il terapista:</strong> @endif{{ $paragraph }}</p>
+                    @endforeach
+                </aside>
             @endif
         </section>
     @endif

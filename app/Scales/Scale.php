@@ -38,7 +38,7 @@ abstract class Scale
 
     /** The subcategories of each category (column "Sottocategoria"). */
     public const SUBCATEGORIES = [
-        'Dolore' => ['Intensità', 'Qualità del dolore', 'Dolore neuropatico', 'Fattori psicosociali'],
+        'Dolore' => ['Intensità', 'Qualità del dolore', 'Meccanismo del dolore', 'Fattori psicosociali'],
         'Rachide' => ['Lombare', 'Cervicale'],
         'Arto superiore' => ['Generale', 'Spalla', 'Gomito', 'Polso e mano'],
         'Arto inferiore' => ['Generale', 'Anca', 'Ginocchio', 'Caviglia e piede'],

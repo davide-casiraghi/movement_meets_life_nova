@@ -57,6 +57,8 @@
     .gest-scale-domains { border: 1px solid #d1d5db; border-radius: 0.4rem; background: #f9fafb; }
     .gest-total + .gest-scale-domains { margin-top: 0.6rem; }
     .gest-scale-therapist-note { margin-top: 1.2rem; padding: 0.6rem 0.8rem; border: 1px solid #fcd34d; border-radius: 0.4rem; background: #fffbeb; color: #78350f; font-size: 0.85rem; }
+    .gest-scale-therapist-note p { margin: 0; }
+    .gest-scale-therapist-note p + p { margin-top: 0.5rem; }
     .gest-scale-total-note { margin: 0.5rem 0.4rem 1.2rem; color: #4b5563; font-size: 0.85rem; }
     .gest-scale-measure-field { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.4rem; }
     .gest-scale-measure-field input { width: 7rem; padding: 0.35rem 0.55rem; border: 1px solid #d1d5db; border-radius: 0.3rem; background: #fff; font: inherit; text-align: right; }
