@@ -5,7 +5,7 @@ namespace App\Scales;
 use App\Models\Scales\AchillesTendonResult;
 
 /**
- * Valutazione Tendinopatia Achillea (VISA-A-I), the Italian VISA-A (Maffulli et al.,
+ * Valutazione Tendinopatia Achillea (VISA-A), the Italian VISA-A (Maffulli et al.,
  * Disability and Rehabilitation 2008): questions 1-6 from 0 to 10, 7 and 9 up to 5 points,
  * 8 and 10 up to 15 in one of A, B or C. Total out of 100.
  */
@@ -22,7 +22,7 @@ class AchillesTendon extends Scale
 
     public static function name(): string
     {
-        return 'Valutazione Tendinopatia Achillea (VISA-A-I)';
+        return 'Valutazione Tendinopatia Achillea (VISA-A)';
     }
 
     public static function category(): string

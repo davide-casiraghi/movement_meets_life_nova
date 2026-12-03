@@ -58,7 +58,7 @@
                 <p class="gest-scale-section">{{ $question['section'] }}</p>
             @endif
             <div @class([$box, 'gest-scale-stacked' => $question['stacked']]) @if ($interactive) x-bind:class="missing.includes(@js($key)) && 'gest-missing'" @endif>
-                <p class="{{ $textClass }}">{{ ($question['number'] !== null ? $question['number'].'. ' : '').$question['text'] }}</p>
+                <p class="{{ $textClass }}">{{ ($question['number'] !== null ? ($question['code'] ?? $question['number']).'. ' : '').$question['text'] }}</p>
                 @if ($question['intro'])
                     <ul class="gest-scale-intro">
                         @foreach ($question['intro'] as $line)
@@ -210,6 +210,10 @@
                         </p>
                     @endforeach
                 </div>
+            @endif
+
+            @if ($scale::therapistNote())
+                <aside class="gest-scale-therapist-note"><strong>Nota per il terapista:</strong> {{ $scale::therapistNote() }}</aside>
             @endif
         </section>
     @endif

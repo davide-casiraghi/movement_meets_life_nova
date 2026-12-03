@@ -14,7 +14,7 @@ use App\Models\Scales\ScaleResult;
  *
  * A question: ['key' => 'q1', 'number' => ?int, 'type' => 'yesno'|'scale'|'choice'|'text'|'measure',
  * 'text' => ..., 'hint' => ?string, 'options' => [value => ['label' => ..., 'score' => int|float, 'group' => ?string]],
- * 'optional' => bool, 'intro' => list<string>, 'groups' => [letter => text]].
+ * 'optional' => bool, 'intro' => list<string>, 'groups' => [letter => text], 'code' => ?string (shown instead of the number, e.g. KOOS "S1")].
  * The answer saved is the value of the chosen option ("text": what was written).
  * A question with groups (e.g. VISA-A-I 8A/8B/8C) has one answer, in one of its groups.
  * "measure": a number measured by the physiotherapist (a time, a distance...), saved as "12.5";
@@ -169,6 +169,12 @@ abstract class Scale
         return static::domains() === [];
     }
 
+    /** A note for the physiotherapist at the end of the part of the physiotherapist (e.g. an unofficial translation); never shown to the patient. */
+    public static function therapistNote(): ?string
+    {
+        return null;
+    }
+
     /** Shown under the total (e.g. how to read it, when the scale has no interpretations). */
     public static function totalNote(): ?string
     {
@@ -236,7 +242,7 @@ abstract class Scale
     {
         $question = collect(static::questions())->firstWhere('key', $key);
 
-        return $question === null ? $key : ($question['number'] !== null ? 'domanda '.$question['number'] : $question['text']);
+        return $question === null ? $key : ($question['number'] !== null ? 'domanda '.($question['code'] ?? $question['number']) : $question['text']);
     }
 
     public static function maxScore(): int|float

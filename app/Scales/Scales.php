@@ -18,6 +18,11 @@ class Scales
         QuickDash::class,
         Tampa::class,
         AchillesRupture::class,
+        Womac::class,
+        Koos::class,
+        HamstringTendon::class,
+        Hagos::class,
+        GlutealTendon::class,
         TenMeterWalk::class,
         SixMinuteWalk::class,
     ];

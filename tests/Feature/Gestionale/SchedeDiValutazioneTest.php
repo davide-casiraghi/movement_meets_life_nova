@@ -8,9 +8,14 @@ use App\Filament\Resources\EvaluationTemplates\Pages\EvaluationTemplateEditor;
 use App\Models\EvaluationTemplate;
 use App\Scales\AchillesRupture;
 use App\Scales\AchillesTendon;
+use App\Scales\GlutealTendon;
+use App\Scales\Hagos;
+use App\Scales\HamstringTendon;
+use App\Scales\Koos;
 use App\Scales\NeckDisability;
 use App\Scales\QuickDash;
 use App\Scales\Tampa;
+use App\Scales\Womac;
 use App\Scales\Oswestry;
 use App\Scales\RolandMorris;
 use App\Scales\Scales;
@@ -52,21 +57,21 @@ class SchedeDiValutazioneTest extends TestCase
     public function libraryFlagCompilabileDalPazienteIsSavedAndUsedByTheQuestionnaire(): void
     {
         // Defaults: the questionnaires the patient fills in.
-        $this->assertSame(['roland_morris', 'achilles', 'oswestry', 'sf36', 'ndi', 'quickdash', 'tsk', 'atrs'], Scales::patientFillable());
+        $this->assertSame(['roland_morris', 'achilles', 'oswestry', 'sf36', 'ndi', 'quickdash', 'tsk', 'atrs', 'womac', 'koos', 'visa_h', 'hagos', 'visa_g'], Scales::patientFillable());
 
         Livewire::test(SchedeDiValutazione::class)
             ->set('tab', 'library')
             ->assertSee('Compilabile dal paziente')
             ->call('updateTableColumnState', 'patient_fillable', 'achilles', false);
 
-        $this->assertSame(['roland_morris', 'oswestry', 'sf36', 'ndi', 'quickdash', 'tsk', 'atrs'], Scales::patientFillable());
-        $this->assertSame(['roland_morris' => true, 'achilles' => false, 'oswestry' => true, 'sf36' => true, 'ndi' => true, 'quickdash' => true, 'tsk' => true, 'atrs' => true], StudioSetting::query()->first()->data['patient_fillable_scales']);
+        $this->assertSame(['roland_morris', 'oswestry', 'sf36', 'ndi', 'quickdash', 'tsk', 'atrs', 'womac', 'koos', 'visa_h', 'hagos', 'visa_g'], Scales::patientFillable());
+        $this->assertSame(['roland_morris' => true, 'achilles' => false, 'oswestry' => true, 'sf36' => true, 'ndi' => true, 'quickdash' => true, 'tsk' => true, 'atrs' => true, 'womac' => true, 'koos' => true, 'visa_h' => true, 'hagos' => true, 'visa_g' => true], StudioSetting::query()->first()->data['patient_fillable_scales']);
 
         // "Invia questionario" of the patient page lists only those.
         $patient = \App\Models\Patient::factory()->create();
         $page = Livewire::withQueryParams(['tab' => 'valutazioni'])
             ->test(\App\Filament\Resources\Patients\Pages\ViewPatient::class, ['record' => $patient->getRouteKey()]);
-        $this->assertSame(['roland_morris', 'oswestry', 'sf36', 'ndi', 'quickdash', 'tsk', 'atrs'], collect($page->instance()->questionnaireSheets())->pluck('key')->all());
+        $this->assertSame(['roland_morris', 'oswestry', 'sf36', 'ndi', 'quickdash', 'tsk', 'atrs', 'womac', 'koos', 'visa_h', 'hagos', 'visa_g'], collect($page->instance()->questionnaireSheets())->pluck('key')->all());
         $page->call('sendQuestionnaire', 'achilles', 'email')->assertNotified('Scheda non trovata');
     }
 
@@ -84,7 +89,7 @@ class SchedeDiValutazioneTest extends TestCase
         $this->assertSame(\App\Scales\Scale::CATEGORIES, array_keys(\App\Scales\Scale::SUBCATEGORIES));
         $page->assertSee(['Categoria', 'Rachide', 'Arto inferiore', 'Sottocategoria', 'Lombare', 'Caviglia e piede', 'Cosa valuta', 'Popolazione', 'Lombalgia comune, cioè con disabilità lieve-moderata', 'Lombalgia con disabilità medio-alta', 'Severità, monitoraggio del trattamento'])
             ->sortTable('category')
-            ->assertCanSeeTableRecords(['atrs', 'achilles', 'quickdash', 'tsk', 'walk_10m', 'walk_6min', 'ndi', 'oswestry', 'roland_morris', 'sf36'], inOrder: true);
+            ->assertCanSeeTableRecords(['hagos', 'visa_g', 'visa_h', 'atrs', 'achilles', 'koos', 'womac', 'quickdash', 'tsk', 'walk_10m', 'walk_6min', 'ndi', 'oswestry', 'roland_morris', 'sf36'], inOrder: true);
         // Filter by category and subcategory.
         $page->filterTable('category', ['value' => 'Rachide'])
             ->assertCountTableRecords(3)
@@ -92,7 +97,7 @@ class SchedeDiValutazioneTest extends TestCase
             ->filterTable('category', ['value' => 'Neurologia'])
             ->assertCountTableRecords(0)
             ->resetTableFilters()
-            ->assertCountTableRecords(10)
+            ->assertCountTableRecords(15)
             ->filterTable('category', ['subcategory' => 'Rachide › Lombare'])
             ->assertCountTableRecords(2)
             ->assertCanSeeTableRecords(['oswestry', 'roland_morris'])
@@ -102,7 +107,7 @@ class SchedeDiValutazioneTest extends TestCase
             ->assertCanSeeTableRecords(['quickdash'])
             ->assertCountTableRecords(1)
             ->resetTableFilters()
-            ->assertCountTableRecords(10);
+            ->assertCountTableRecords(15);
 
         // The subcategories follow the category chosen: only its own, all (grouped) without one.
         $this->assertSame(['Rachide › Lombare' => 'Lombare', 'Rachide › Cervicale' => 'Cervicale'], SchedeDiValutazione::subcategoryOptions('Rachide'));
@@ -116,7 +121,7 @@ class SchedeDiValutazioneTest extends TestCase
             ->assertSet('tableDeferredFilters.category.subcategory', null);
 
         // No editor for the scales: only "Anteprima".
-        $page->assertCountTableRecords(10)
+        $page->assertCountTableRecords(15)
             ->assertTableActionExists('preview', record: 'roland_morris')
             ->assertTableActionDoesNotExist('edit', record: 'roland_morris')
             ->assertTableActionDoesNotExist('duplicate', record: 'roland_morris')
@@ -148,9 +153,9 @@ class SchedeDiValutazioneTest extends TestCase
             ->callTableAction('duplicate', $default)
             ->assertNotified('«Esame dei bisogni del paziente (copia)» aggiunta alle tue schede')
             ->set('tab', 'library')
-            ->assertSee(['Roland and Morris Disability Questionnaire', 'Valutazione Tendinopatia Achillea (VISA-A-I)'])
+            ->assertSee(['Roland and Morris Disability Questionnaire', 'Valutazione Tendinopatia Achillea (VISA-A)'])
             ->mountTableAction('preview', 'achilles')
-            ->assertMountedActionModalSee(['Scala di valutazione', 'Valutazione Tendinopatia Achillea (VISA-A-I)', 'Ultima modifica 3 dic 2026', '6. Quanti saltelli a una gamba può fare senza aver dolore?', 'Lato affetto', '8A.', 'Oppure', '10C.', 'Parte del terapista', 'Totale:', '/ 100', 'Osservazioni:']);
+            ->assertMountedActionModalSee(['Scala di valutazione', 'Valutazione Tendinopatia Achillea (VISA-A)', 'Ultima modifica 3 dic 2026', '6. Quanti saltelli a una gamba può fare senza aver dolore?', 'Lato affetto', '8A.', 'Oppure', '10C.', 'Parte del terapista', 'Totale:', '/ 100', 'Osservazioni:']);
         $this->assertSame(9, EvaluationTemplate::count());
 
         Livewire::test(SchedeDiValutazione::class)
@@ -400,6 +405,109 @@ class SchedeDiValutazioneTest extends TestCase
             ->set('tab', 'library')
             ->mountTableAction('preview', 'atrs')
             ->assertMountedActionModalSee(['1. Ha delle limitazioni dovute alla diminuzione della forza del polpaccio/tendine di achille/piede?', '10. E’ limitato quando esegue lavori pesanti?', '0 = grave limitazione, 10 = nessuna limitazione', 'Totale:', '/ 100']);
+    }
+
+    #[Test]
+    public function theVisaHIsAnUnofficialTranslationWithANoteForThePhysiotherapist(): void
+    {
+        $this->assertSame(100, HamstringTendon::maxScore());
+        $answers = array_fill_keys(['q1', 'q2', 'q3', 'q4', 'q5', 'q6'], '10') + ['q7' => '10', 'q8' => 'a4'];
+        $this->assertSame(100, HamstringTendon::total($answers));
+        $this->assertSame(10, collect(HamstringTendon::questions())->firstWhere('key', 'q8')['options']['c4']['score']);
+
+        Livewire::test(SchedeDiValutazione::class)
+            ->set('tab', 'library')
+            ->mountTableAction('preview', 'visa_h')
+            ->assertMountedActionModalSee(['regione del gluteo', '8A.', 'Più di 90 minuti', 'Nota per il terapista:', 'NON ufficiale', '/ 100']);
+
+        // Never on the page of the patient.
+        $patient = \App\Models\Patient::factory()->create(['birth_date' => '1980-01-15']);
+        [, $token] = \App\Models\QuestionnaireRequest::issue($patient, 'visa_h', 'email');
+        auth()->logout();
+        $this->post("/questionario/{$token}/verifica", ['birth_date' => '1980-01-15']);
+        $this->get("/questionario/{$token}")->assertOk()->assertSee('regione del gluteo')->assertDontSee(['Nota per il terapista', 'NON ufficiale', 'Claude']);
+    }
+
+    #[Test]
+    public function theVisaGIsFrom0To100(): void
+    {
+        $this->assertSame(100, GlutealTendon::maxScore());
+        // Question 1: 0 (nessun dolore) is 10 points.
+        $this->assertSame(10, GlutealTendon::total(['q1' => '0']));
+        $this->assertSame(0, GlutealTendon::total(['q1' => '10']));
+        $best = ['q1' => '0', 'q2' => '10', 'q3' => '10', 'q4' => '10', 'q5' => '10', 'q6' => '10', 'q7' => '10', 'q8' => 'c4'];
+        $this->assertSame(100, GlutealTendon::total($best));
+        $this->assertSame(6, GlutealTendon::total(['q8' => 'c0']));
+
+        Livewire::test(SchedeDiValutazione::class)
+            ->set('tab', 'library')
+            ->mountTableAction('preview', 'visa_g')
+            ->assertMountedActionModalSee(['si riferisce specificamente al dolore all', '1. Il mio solito dolore all’anca è:', '8C.', '≥ 30 minuti', 'un gradino alla volta', 'Nota per il terapista:', '/ 100']);
+    }
+
+    #[Test]
+    public function theHagosHasSixSectionsFrom0To100(): void
+    {
+        $this->assertSame(37, count(Hagos::questions()));
+        $this->assertSame([7, 10, 5, 8, 2, 5], array_map(fn ($d) => count($d['items']), array_values(Hagos::domains())));
+
+        // No problems everywhere: the first answer, but "Sempre" (the last) in AF1 and AF2.
+        $answers = array_fill_keys(Hagos::questionKeys(), '1');
+        $answers['af1'] = $answers['af2'] = '5';
+        $this->assertSame([100, 100, 100, 100, 100, 100], array_map(fn ($d) => (int) $d['score'], array_values(Hagos::domainScores($answers))));
+        // Physical activity: "A volte" (2) and "Mai" (4) -> 100 - 6 x 100 / 8 = 25; one answer is not enough... with two questions, one is.
+        $this->assertSame(25.0, (float) Hagos::domainScores(['af1' => '3', 'af2' => '1'])['activity']['score']);
+        $this->assertSame(50.0, (float) Hagos::domainScores(['af1' => '3'])['activity']['score']);
+        $this->assertNull(Hagos::domainScores([])['activity']['score']);
+        // Symptoms: three answers missing, no score.
+        $this->assertNull(Hagos::domainScores(['s1' => '1', 's2' => '1', 's3' => '1', 's4' => '1'])['symptoms']['score']);
+
+        Livewire::test(SchedeDiValutazione::class)
+            ->set('tab', 'library')
+            ->mountTableAction('preview', 'hagos')
+            ->assertMountedActionModalSee(['S1. Sente fastidio', 'SP6. Portando la gamba con forza', 'AF2.', 'Costantemente', 'Svolgimento di attività fisiche (AF1-AF2)', '/ 100']);
+    }
+
+    #[Test]
+    public function theKoosHasFiveSubscalesFrom0To100(): void
+    {
+        $this->assertSame(42, count(Koos::questions()));
+        $this->assertSame('s1', Koos::questionKeys()[0]);
+        $this->assertSame('domanda SP4', Koos::questionLabel('sp4'));
+
+        // 100 - mean x 25: answers 0 (the first) everywhere = 100; "Sempre" first in S4 and S5.
+        $answers = array_fill_keys(Koos::questionKeys(), '1');
+        $scores = Koos::domainScores($answers);
+        $this->assertSame([100, 100, 100, 100, 100], array_map(fn ($d) => (int) $d['score'], array_values($scores)));
+        $this->assertSame('Sempre', collect(Koos::questions())->firstWhere('key', 's4')['options']['1']['label']);
+        // Symptoms: answers 2, 4, 3, 3, 3 (0-4) -> 50, 0, 25, 25, 25 -> 25; two answers missing still count, three do not.
+        $symptoms = ['s1' => '3', 's2' => '5', 's3' => '4', 's4' => '4', 's5' => '4'];
+        $this->assertSame(25.0, (float) Koos::domainScores($symptoms)['symptoms']['score']);
+        unset($symptoms['s5']);
+        $this->assertNull(Koos::domainScores($symptoms)['symptoms']['score']);
+        $this->assertFalse(Koos::showTotal());
+
+        Livewire::test(SchedeDiValutazione::class)
+            ->set('tab', 'library')
+            ->mountTableAction('preview', 'koos')
+            ->assertMountedActionModalSee(['S1. Il suo ginocchio tende a gonfiarsi?', 'SP4. Torcere/fare perno sul ginocchio infortunato', 'Q4. In generale', 'Insopportabile', 'Sintomi (S1-S7)', 'Qualità di vita (Q1-Q4)', '/ 100'])
+            ->assertMountedActionModalDontSee('Totale:');
+    }
+
+    #[Test]
+    public function theWomacHasATotalAndThreeSections(): void
+    {
+        $this->assertSame([24, 96], [count(Womac::questions()), Womac::maxScore()]);
+        $answers = array_fill_keys(Womac::questionKeys(), '2');
+        $answers['q1'] = '5';
+        $this->assertSame(4 + 23, Womac::total($answers));
+        $scores = Womac::domainScores($answers);
+        $this->assertSame([[8, 20], [2, 8], [17, 68]], [[$scores['pain']['score'], $scores['pain']['max']], [$scores['stiffness']['score'], $scores['stiffness']['max']], [$scores['function']['score'], $scores['function']['max']]]);
+
+        Livewire::test(SchedeDiValutazione::class)
+            ->set('tab', 'library')
+            ->mountTableAction('preview', 'womac')
+            ->assertMountedActionModalSee(['SEZIONE A: DOLORE', 'SEZIONE B: RIGIDITÀ', '24. Fare lavori domestici leggeri?', 'Estrema', 'Totale:', '/ 96', 'Dolore (1-5)', '/ 20']);
     }
 
     #[Test]
