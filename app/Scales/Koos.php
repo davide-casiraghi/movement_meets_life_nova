@@ -66,6 +66,12 @@ class Koos extends Scale
         return 'Lesioni del ginocchio e artrosi (OA) del ginocchio';
     }
 
+    public static function description(): ?string
+    {
+        return 'Questionario per i problemi del ginocchio, dal giovane sportivo con lesioni (legamento crociato, menisco, cartilagine) alla persona con artrosi. Contiene le domande del WOMAC e aggiunge sport e qualità di vita.'
+            ."\n\n".'Cinque sottoscale da 0 a 100 (100 = nessun problema): sintomi, dolore, attività quotidiane, sport e attività ricreative, qualità di vita. Non c\'è un punteggio totale.';
+    }
+
     public static function updatedOn(): string
     {
         return '2026-12-03';

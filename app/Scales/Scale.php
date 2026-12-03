@@ -135,6 +135,12 @@ abstract class Scale
         return false;
     }
 
+    /** "Descrizione scala", for the physiotherapist: purpose, structure, score, source; a blank line starts a new paragraph. */
+    public static function description(): ?string
+    {
+        return null;
+    }
+
     /** Shown above the questions (also to the patient); a blank line starts a new paragraph. */
     public static function instructions(): ?string
     {

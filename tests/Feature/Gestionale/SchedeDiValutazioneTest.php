@@ -453,6 +453,25 @@ class SchedeDiValutazioneTest extends TestCase
     }
 
     #[Test]
+    public function everyScaleHasADescriptionInTheMenu(): void
+    {
+        foreach (Scales::all() as $key => $scale) {
+            $this->assertNotEmpty($scale::description(), $key);
+        }
+
+        Livewire::test(SchedeDiValutazione::class)
+            ->set('tab', 'library')
+            ->mountTableAction('description', 'oswestry')
+            ->assertMountedActionModalSee(['Descrizione scala', 'Oswestry Disability Index (ODI)', 'Rachide › Lombare', 'Cosa valuta', 'Popolazione', 'Questionario, compilabile anche dal paziente', 'Monticone et al., Spine 2009'])
+            ->assertMountedActionModalDontSee('Ultima modifica');
+
+        Livewire::test(SchedeDiValutazione::class)
+            ->set('tab', 'library')
+            ->mountTableAction('description', 'walk_6min')
+            ->assertMountedActionModalSee(['Test di performance, eseguito dal terapista', 'ATS 2002']);
+    }
+
+    #[Test]
     public function theRcQolIsTheMeanOfTheQuestionsAnswered(): void
     {
         $required = array_map(fn (int $n) => 'q'.$n, array_merge(range(1, 16), range(25, 34)));

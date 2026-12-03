@@ -42,6 +42,12 @@ class AchillesRupture extends Scale
         return 'Rottura totale del tendine d’Achille, trattata chirurgicamente o in modo conservativo';
     }
 
+    public static function description(): ?string
+    {
+        return 'Valuta sintomi e funzione dopo una rottura totale del tendine d\'Achille, trattata con chirurgia o in modo conservativo: forza, stanchezza, rigidità, dolore, attività quotidiane, terreno irregolare, scale, corsa, salto, lavoro fisico.'
+            ."\n\n".'Punteggio da 0 a 100: 100 = nessuna limitazione. Utile per seguire il recupero nei mesi dopo la rottura.';
+    }
+
     public static function updatedOn(): string
     {
         return '2026-12-03';

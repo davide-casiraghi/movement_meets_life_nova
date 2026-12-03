@@ -45,6 +45,13 @@ class Prwhe extends Scale
         return 'Disturbi muscoloscheletrici di mano e polso';
     }
 
+    public static function description(): ?string
+    {
+        return 'Questionario per i disturbi muscoloscheletrici di polso e mano (es. fratture del radio distale, artrosi, tendinopatie, esiti di chirurgia). Valuta dolore e funzione (attività specifiche e usuali); l\'aspetto estetico è facoltativo.'
+            ."\n\n".'Totale da 0 (ottimo) a 100 (pessimo): dolore (0-50) + metà della funzione (0-50).'
+            ."\n\n".'Versione italiana: Società Italiana di Chirurgia della Mano, J Hand Surg Eur 2012.';
+    }
+
     public static function updatedOn(): string
     {
         return '2026-12-03';

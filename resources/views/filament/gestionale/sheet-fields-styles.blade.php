@@ -68,6 +68,14 @@
     .gest-scale-domains-note { margin: 0; padding: 0.45rem 0.8rem; font-size: 0.8rem; color: #6b7280; }
     .gest-scale-instructions { margin: 0 0 1rem; font-size: 0.9rem; color: #4b5563; }
     .gest-scale-instructions p { margin: 0; }
+    .gest-scale-description { font-size: 0.9rem; line-height: 1.5; color: #374151; }
+    .gest-scale-description dl { display: grid; gap: 0.35rem; margin: 0 0 1rem; padding: 0.75rem 0.9rem; border-radius: 0.4rem; background: #f3f4f6; }
+    .gest-scale-description dl > div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 0.75rem; }
+    .gest-scale-description dt { font-weight: 600; color: #4b5563; }
+    .gest-scale-description dd { margin: 0; }
+    .gest-scale-description p { margin: 0 0 0.75rem; }
+    .gest-scale-description p:last-child { margin-bottom: 0; }
+    .gest-scale-description-empty { color: #6b7280; font-style: italic; }
     .gest-scale-instructions p + p { margin-top: 0.6rem; }
     .gest-scale-stacked .gest-mc-options { flex-direction: column; align-items: stretch; }
     .gest-scale-stacked .gest-mc-option { text-align: left; }

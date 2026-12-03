@@ -46,6 +46,13 @@ class BostonCarpalTunnel extends Scale
         return 'Sindrome del tunnel carpale (CTS)';
     }
 
+    public static function description(): ?string
+    {
+        return 'Questionario per la sindrome del tunnel carpale, in due parti: gravità dei sintomi (dolore, torpore, formicolio, debolezza, sintomi notturni) e stato funzionale (8 attività della mano).'
+            ."\n\n".'Ogni parte è la media delle risposte, da 1 (nessun sintomo o difficoltà) a 5 (molto grave). Utile alla valutazione iniziale e dopo il trattamento conservativo o chirurgico.'
+            ."\n\n".'Originale: Levine et al., J Bone Joint Surg 1993; versione italiana: Padua et al.';
+    }
+
     public static function updatedOn(): string
     {
         return '2026-12-03';

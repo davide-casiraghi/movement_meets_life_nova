@@ -66,6 +66,13 @@ class Hagos extends Scale
         return 'Giovani (>18 anni) fino a mezza età';
     }
 
+    public static function description(): ?string
+    {
+        return 'Questionario per il dolore d\'anca e d\'inguine nei giovani e negli adulti fisicamente attivi (es. pubalgia, conflitto femoro-acetabolare). Sei sezioni: sintomi, dolore, funzione nella vita quotidiana, funzione nello sport e nelle attività ricreative, partecipazione all\'attività fisica, qualità di vita.'
+            ."\n\n".'Ogni sezione va da 0 (problema estremo) a 100 (nessun problema); non c\'è un punteggio totale.'
+            ."\n\n".'Versione italiana validata nel calcio: Bisciotti, Corradini, Di Marzo.';
+    }
+
     public static function updatedOn(): string
     {
         return '2026-12-03';

@@ -47,6 +47,12 @@ class QuickDash extends Scale
         return 'Disturbi muscoloscheletrici dell’arto superiore (spalla, gomito, polso, mano)';
     }
 
+    public static function description(): ?string
+    {
+        return 'Versione breve del DASH: valuta disabilità e sintomi dell\'arto superiore nel suo insieme (spalla, gomito, polso, mano) con 11 domande su attività quotidiane, dolore, formicolio, sonno e partecipazione.'
+            ."\n\n".'Punteggio da 0 (nessuna disabilità) a 100. I moduli facoltativi lavorativo e attività sportive/ricreative danno due punteggi separati. Adatto a qualsiasi disturbo muscoloscheletrico dell\'arto superiore.';
+    }
+
     public static function updatedOn(): string
     {
         return '2026-12-03';

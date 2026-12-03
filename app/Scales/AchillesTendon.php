@@ -45,6 +45,13 @@ class AchillesTendon extends Scale
         return 'Tendinopatia achillea cronica (NO rotture complete, donne incinte)';
     }
 
+    public static function description(): ?string
+    {
+        return 'Questionario specifico per la tendinopatia achillea (corpo del tendine). Valuta la gravità dei sintomi e quanto limitano le attività: rigidità e dolore, carico in piedi, saltelli, partecipazione allo sport.'
+            ."\n\n".'Punteggio da 0 a 100: 100 = nessun sintomo e nessuna limitazione. Utile alla valutazione iniziale e per seguire l\'evoluzione durante il programma di carico.'
+            ."\n\n".'Versione italiana: Maffulli et al., Disabil Rehabil 2008.';
+    }
+
     public static function updatedOn(): string
     {
         return '2026-12-03';

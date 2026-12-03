@@ -46,6 +46,12 @@ class Womac extends Scale
         return 'Artrosi (OA) di anca e ginocchio';
     }
 
+    public static function description(): ?string
+    {
+        return 'Questionario per l\'artrosi di anca e ginocchio: valuta dolore, rigidità e funzione fisica nella vita quotidiana con 24 domande.'
+            ."\n\n".'Punteggio per sezione e totale da 0 a 96: più è alto, peggiore è la condizione. Adatto alla valutazione e al follow-up dell\'artrosi, anche prima e dopo la protesi.';
+    }
+
     public static function updatedOn(): string
     {
         return '2026-12-03';

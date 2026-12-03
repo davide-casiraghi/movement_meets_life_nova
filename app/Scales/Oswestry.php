@@ -42,6 +42,13 @@ class Oswestry extends Scale
         return 'Lombalgia con disabilità medio-alta';
     }
 
+    public static function description(): ?string
+    {
+        return 'Indice di disabilità per la lombalgia: valuta quanto il mal di schiena limita la vita quotidiana in 10 aree (intensità del dolore, cura personale, sollevare pesi, camminare, stare seduti, stare in piedi, dormire, vita sessuale, vita sociale, viaggiare).'
+            ."\n\n".'Punteggio in percentuale (0-100%): più è alto, maggiore è la disabilità. Rispetto alla Roland and Morris è più adatto alla disabilità moderata o grave.'
+            ."\n\n".'Versione italiana ODI-I: Monticone et al., Spine 2009.';
+    }
+
     public static function updatedOn(): string
     {
         return '2026-12-03';

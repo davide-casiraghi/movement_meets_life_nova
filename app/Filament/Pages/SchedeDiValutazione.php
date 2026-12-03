@@ -274,6 +274,16 @@ class SchedeDiValutazione extends Page implements HasTable
                         ->extraModalWindowAttributes(['class' => 'gest-sheet-modal'])
                         ->modalSubmitAction(false)
                         ->modalCancelAction(false),
+                    Action::make('description')
+                        ->label('Descrizione scala')
+                        ->icon(Heroicon::OutlinedInformationCircle)
+                        ->modalHeading(fn (array $record) => new HtmlString(
+                            '<span class="gest-preview-eyebrow">Descrizione scala</span>'.e($record['name'])
+                        ))
+                        ->modalContent(fn (array $record) => view('filament.gestionale.scales.description', ['scale' => Scales::find($record['key'])]))
+                        ->modalWidth(Width::TwoExtraLarge)
+                        ->modalSubmitAction(false)
+                        ->modalCancelAction(false),
                 ])->icon(Heroicon::EllipsisVertical)->color('gray'),
             ])
             ->recordAction('preview')

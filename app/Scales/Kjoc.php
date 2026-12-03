@@ -43,6 +43,12 @@ class Kjoc extends Scale
         return 'Atleti overhead con disturbi di spalla e gomito';
     }
 
+    public static function description(): ?string
+    {
+        return 'Questionario per gli atleti overhead (lancio, pallavolo, tennis, nuoto...) con disturbi di spalla o gomito. Dopo un\'anamnesi sulla lesione e sul livello agonistico, 10 domande valutano sintomi, rendimento e partecipazione allo sport.'
+            ."\n\n".'Punteggio da 0 a 100: 100 = nessun problema al braccio. Pensato per cogliere anche i problemi lievi degli sportivi, che i questionari generici non vedono.';
+    }
+
     public static function updatedOn(): string
     {
         return '2026-12-03';

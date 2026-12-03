@@ -59,6 +59,13 @@ class Sf36 extends Scale
         return 'Adulti, qualsiasi condizione di salute';
     }
 
+    public static function description(): ?string
+    {
+        return 'Questionario generico sullo stato di salute e sulla qualità di vita, non legato a una patologia. 36 domande descrivono 8 dimensioni: attività fisica, limitazioni dovute alla salute fisica, dolore fisico, salute in generale, vitalità, attività sociali, limitazioni dovute allo stato emotivo, salute mentale.'
+            ."\n\n".'Ogni dimensione va da 0 a 100 (più alto è meglio); non c\'è un punteggio totale. Utile per vedere l\'impatto globale della condizione, anche accanto a una scala specifica.'
+            ."\n\n".'Versione italiana: Apolone et al. 1997 (progetto IQOLA).';
+    }
+
     public static function updatedOn(): string
     {
         return '2026-12-03';

@@ -43,6 +43,12 @@ class Tampa extends Scale
         return 'Dolore muscoloscheletrico, soprattutto cronico';
     }
 
+    public static function description(): ?string
+    {
+        return 'Valuta la kinesiofobia: la paura del movimento e di farsi male di nuovo legata al dolore. Il paziente indica quanto è d\'accordo con 13 affermazioni.'
+            ."\n\n".'Totale da 13 a 52: più è alto, maggiore è la paura del movimento; le sottoscale TSK 1 e TSK 2 separano due componenti. Utile nel dolore persistente per riconoscere i fattori psicosociali che ostacolano il recupero.';
+    }
+
     public static function updatedOn(): string
     {
         return '2026-12-03';

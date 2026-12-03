@@ -54,6 +54,13 @@ class RotatorCuff extends Scale
         return 'Lesioni della cuffia dei rotatori';
     }
 
+    public static function description(): ?string
+    {
+        return 'Questionario sulla qualità di vita nelle patologie della cuffia dei rotatori, in 5 sezioni: sintomi e disturbi fisici, lavoro, sport e attività ricreative, stile di vita, aspetti sociali ed emotivi.'
+            ."\n\n".'Punteggio da 0 a 100 (100 = nessun problema): media delle domande, in totale e per sezione.'
+            ."\n\n".'Versione italiana: Papalia et al., Knee Surg Sports Traumatol Arthrosc 2010.';
+    }
+
     public static function updatedOn(): string
     {
         return '2026-12-03';

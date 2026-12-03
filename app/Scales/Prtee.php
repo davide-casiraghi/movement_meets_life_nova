@@ -45,6 +45,13 @@ class Prtee extends Scale
         return 'Epicondilite laterale (LET)';
     }
 
+    public static function description(): ?string
+    {
+        return 'Questionario per l\'epicondilite laterale (gomito del tennista): dolore e difficoltà nelle attività specifiche e abituali nell\'ultima settimana.'
+            ."\n\n".'Totale da 0 (migliore) a 100 (peggiore): dolore (0-50) + metà della funzione (0-50).'
+            ."\n\n".'Versione italiana: Cacchio et al., Phys Ther 2012.';
+    }
+
     public static function updatedOn(): string
     {
         return '2026-12-03';

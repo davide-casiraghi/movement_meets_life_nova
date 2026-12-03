@@ -40,6 +40,12 @@ class SixMinuteWalk extends Scale
         return 'Adulti con patologie cardiorespiratorie, neurologiche o muscoloscheletriche; anziani';
     }
 
+    public static function description(): ?string
+    {
+        return 'Test di performance per la capacità di esercizio: la distanza percorsa camminando per 6 minuti lungo un corridoio, secondo le linee guida ATS 2002. Si registrano anche frequenza cardiaca, SpO2 e Borg (dispnea, fatica) prima e dopo.'
+            ."\n\n".'Risultato: metri percorsi. Utile in ambito cardiorespiratorio, geriatrico e neurologico e per seguire il ricondizionamento.';
+    }
+
     public static function updatedOn(): string
     {
         return '2026-12-03';

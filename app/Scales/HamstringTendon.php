@@ -44,6 +44,13 @@ class HamstringTendon extends Scale
         return 'Tendinopatia prossimale degli hamstring, soprattutto in sportivi';
     }
 
+    public static function description(): ?string
+    {
+        return 'Questionario specifico per la tendinopatia prossimale degli hamstring, con la stessa struttura degli altri VISA: dolore nelle posizioni e nelle attività che caricano il tendine e partecipazione allo sport.'
+            ."\n\n".'Punteggio da 0 a 100: 100 = nessun sintomo. La traduzione italiana non è ufficiale (vedi la nota per il terapista nell\'anteprima).'
+            ."\n\n".'Originale: Cacchio et al., Br J Sports Med 2014.';
+    }
+
     public static function updatedOn(): string
     {
         return '2026-12-03';

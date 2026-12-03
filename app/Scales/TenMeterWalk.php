@@ -41,6 +41,12 @@ class TenMeterWalk extends Scale
         return 'Adulti con disturbi del cammino (neurologici, ortopedici, anziani)';
     }
 
+    public static function description(): ?string
+    {
+        return 'Test di performance: misura la velocità del cammino su 10 metri, a velocità confortevole e, se serve, massima. Il percorso è di 14 m e si cronometrano i 10 m centrali, per escludere accelerazione e decelerazione.'
+            ."\n\n".'Risultato: velocità in m/s. La velocità confortevole è interpretata con le soglie di Perry et al. 1995 (dopo ictus): cammino domestico, comunitario limitato, comunitario. Utile in neurologia, in geriatria e dopo interventi all\'arto inferiore.';
+    }
+
     public static function updatedOn(): string
     {
         return '2026-12-03';

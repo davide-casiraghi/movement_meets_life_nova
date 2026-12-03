@@ -41,6 +41,12 @@ class NeckDisability extends Scale
         return 'Dolore cervicale';
     }
 
+    public static function description(): ?string
+    {
+        return 'Indice di disabilità per il dolore cervicale, derivato dall\'Oswestry. 10 aree: intensità del dolore, cura personale, sollevare pesi, leggere, mal di testa, concentrazione, lavoro, guidare, dormire, tempo libero.'
+            ."\n\n".'Punteggio in percentuale: più è alto, maggiore è la disabilità. Indicato per cervicalgia, colpo di frusta e radicolopatia cervicale.';
+    }
+
     public static function updatedOn(): string
     {
         return '2026-12-03';

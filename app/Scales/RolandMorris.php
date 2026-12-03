@@ -40,6 +40,13 @@ class RolandMorris extends Scale
         return 'Lombalgia comune, cioè con disabilità lieve-moderata';
     }
 
+    public static function description(): ?string
+    {
+        return 'Questionario sulla disabilità dovuta al mal di schiena (lombalgia). Il paziente segna, tra 24 affermazioni sulle attività quotidiane, quelle che lo descrivono oggi.'
+            ."\n\n".'Punteggio: un punto per ogni affermazione segnata, da 0 (nessuna disabilità) a 24 (disabilità massima). È rapido da compilare ed è adatto a seguire nel tempo la lombalgia, soprattutto con disabilità lieve o moderata.'
+            ."\n\n".'Versione italiana: Padua et al., Eur Spine J 2002.';
+    }
+
     public static function updatedOn(): string
     {
         return '2026-12-03';
