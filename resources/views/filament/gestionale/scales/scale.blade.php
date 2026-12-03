@@ -47,7 +47,12 @@
      @endif
 >
     @if ($scale::instructions())
-        <p class="gest-scale-instructions">{{ $scale::instructions() }}</p>
+        {{-- A blank line in the instructions starts a new paragraph. --}}
+        <div class="gest-scale-instructions">
+            @foreach (preg_split('/\n\s*\n/', $scale::instructions()) as $paragraph)
+                <p>{{ $paragraph }}</p>
+            @endforeach
+        </div>
     @endif
 
     <div class="gest-scale-questions">

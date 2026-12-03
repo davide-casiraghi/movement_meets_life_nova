@@ -135,7 +135,7 @@ abstract class Scale
         return false;
     }
 
-    /** Shown above the questions (also to the patient). */
+    /** Shown above the questions (also to the patient); a blank line starts a new paragraph. */
     public static function instructions(): ?string
     {
         return null;

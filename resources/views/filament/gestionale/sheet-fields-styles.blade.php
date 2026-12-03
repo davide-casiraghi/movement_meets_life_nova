@@ -57,7 +57,7 @@
     .gest-scale-domains { border: 1px solid #d1d5db; border-radius: 0.4rem; background: #f9fafb; }
     .gest-total + .gest-scale-domains { margin-top: 0.6rem; }
     .gest-scale-therapist-note { margin-top: 1.2rem; padding: 0.6rem 0.8rem; border: 1px solid #fcd34d; border-radius: 0.4rem; background: #fffbeb; color: #78350f; font-size: 0.85rem; }
-    .gest-scale-total-note { margin: -0.9rem 0.4rem 1.2rem; color: #4b5563; font-size: 0.85rem; }
+    .gest-scale-total-note { margin: 0.5rem 0.4rem 1.2rem; color: #4b5563; font-size: 0.85rem; }
     .gest-scale-measure-field { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.4rem; }
     .gest-scale-measure-field input { width: 7rem; padding: 0.35rem 0.55rem; border: 1px solid #d1d5db; border-radius: 0.3rem; background: #fff; font: inherit; text-align: right; }
     .gest-scale-measure-field input:focus { outline: 2px solid #6366f1; outline-offset: 0; border-color: #6366f1; }
@@ -67,6 +67,8 @@
     .gest-scale-domain strong small { font-weight: 400; color: #6b7280; }
     .gest-scale-domains-note { margin: 0; padding: 0.45rem 0.8rem; font-size: 0.8rem; color: #6b7280; }
     .gest-scale-instructions { margin: 0 0 1rem; font-size: 0.9rem; color: #4b5563; }
+    .gest-scale-instructions p { margin: 0; }
+    .gest-scale-instructions p + p { margin-top: 0.6rem; }
     .gest-scale-stacked .gest-mc-options { flex-direction: column; align-items: stretch; }
     .gest-scale-stacked .gest-mc-option { text-align: left; }
     .gest-scale-intro { margin: 0.2rem 0 0.6rem; padding-left: 1.2rem; font-size: 0.85rem; color: #4b5563; list-style: disc; }

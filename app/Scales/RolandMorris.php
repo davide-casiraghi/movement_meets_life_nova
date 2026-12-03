@@ -57,10 +57,11 @@ class RolandMorris extends Scale
 
     public static function instructions(): ?string
     {
-        return 'Quando la schiena fa male, hai difficoltà a fare le normali attività quotidiane. '
-            .'Questa lista contiene alcune affermazioni che altri pazienti hanno usato per descrivere la propria condizione quando hanno dolori alla schiena. '
+        // A blank line: a new paragraph.
+        return "Quando la schiena fa male, hai difficoltà a fare le normali attività quotidiane.\n\n"
+            ."Questa lista contiene alcune affermazioni che altri pazienti hanno usato per descrivere la propria condizione quando hanno dolori alla schiena.\n\n"
             .'Quando leggi la lista pensa a te stesso OGGI. '
-            ."Se leggi un'affermazione che descrive te stesso oggi, segnala. Se l'affermazione non descrive la tua condizione di oggi lascia lo spazio in bianco e va alla successiva. "
+            ."Se leggi un'affermazione che descrive te stesso oggi, segnalala. Se l'affermazione non descrive la tua condizione di oggi lascia lo spazio in bianco e vai alla successiva. "
             .'Ricorda: segna solamente le affermazioni che sei sicuro descrivano te stesso oggi.';
     }
 
