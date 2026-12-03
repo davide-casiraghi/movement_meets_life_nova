@@ -8,7 +8,9 @@ use App\Enums\Sex;
 use App\Filament\Resources\Patients\Pages\CreatePatient;
 use App\Filament\Resources\Patients\Pages\EditPatient;
 use App\Filament\Resources\Patients\Pages\ListPatients;
+use App\Filament\Resources\Patients\Pages\PatientScaleEditor;
 use App\Filament\Resources\Patients\Pages\ViewPatient;
+use App\Models\Scales\RolandMorrisResult;
 use App\Models\AccessLog;
 use App\Models\ConsentType;
 use App\Models\Patient;
@@ -608,8 +610,10 @@ class PazientiTest extends TestCase
             ->assertSee(['Schede di valutazione', 'Scegli la scheda per la nuova valutazione.', 'Scheda vuota', 'Tutte', 'I miei', 'Scale di valutazione', 'Più recenti']);
         $sheets = collect($page->instance()->evaluationSheets());
         $this->assertTrue($sheets->firstWhere('key', 'tpl:'.$default->id)['default']);
-        $barthelSheet = \App\Models\EvaluationTemplate::standard('barthel');
-        $this->assertSame('library', $sheets->firstWhere('key', 'tpl:'.$barthelSheet->id)['group']);
+        // The scales open their own page.
+        $this->assertSame(['library', \App\Filament\Resources\Patients\PatientResource::getUrl('new-scale', ['record' => $patient->id, 'scale' => 'roland_morris'])],
+            [$sheets->firstWhere('key', 'scale:roland_morris')['group'], $sheets->firstWhere('key', 'scale:roland_morris')['url']]);
+        $barthelSheet = \App\Models\EvaluationTemplate::create(['name' => 'Indice di Barthel', 'content' => '<p>Barthel</p>']);
 
         // "Modifica" opens the editor on a copy of the default sheet.
         $editor = Livewire::test(\App\Filament\Resources\Patients\Pages\PatientEvaluationEditor::class, ['record' => $patient->id])
@@ -639,8 +643,6 @@ class PazientiTest extends TestCase
         $this->assertTrue(AccessLog::where('event', 'viewed')->where('subject_type', $evaluation->getMorphClass())->exists());
 
         // A second one from the library or blank.
-        // (An old "lib:<key>" link still opens the same sheet.)
-        $this->assertSame(['tpl:'.$barthelSheet->id, 'Indice di Barthel'], array_slice(\App\Filament\Resources\Patients\Pages\PatientEvaluationEditor::startingSheet('lib:barthel'), 0, 2));
         Livewire::withQueryParams(['scheda' => 'tpl:'.$barthelSheet->id])
             ->test(\App\Filament\Resources\Patients\Pages\PatientEvaluationEditor::class, ['record' => $patient->id])
             ->assertSet('name', 'Indice di Barthel')
@@ -678,6 +680,67 @@ class PazientiTest extends TestCase
         // An evaluation of another patient is not reachable from this patient.
         $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
         Livewire::test(\App\Filament\Resources\Patients\Pages\PatientEvaluationEditor::class, ['record' => Patient::factory()->create()->id, 'evaluationParam' => $evaluation->id]);
+    }
+
+    #[Test]
+    public function aScaleIsFilledInByThePhysiotherapistAndShownInTheValutazioniTab(): void
+    {
+        $this->travelTo('2026-12-03 10:00');
+        $patient = Patient::factory()->create(['last_name' => 'Rossi', 'first_name' => 'Mario']);
+
+        // "Nuova valutazione" › Roland and Morris: the questionnaire and the part of the physiotherapist.
+        $editor = Livewire::test(PatientScaleEditor::class, ['record' => $patient->id, 'scaleParam' => 'roland_morris'])
+            ->assertSee(['Roland and Morris Disability Questionnaire', 'Torna a Rossi Mario', 'Parte del terapista', 'Osservazioni:', 'Interpretazione del risultato'])
+            ->set('answers.q1', 'si')
+            ->set('answers.q2', 'si')
+            ->set('answers.q3', 'no')
+            ->set('notes', 'Dolore al mattino')
+            ->call('save')
+            ->assertNotified('Scala salvata');
+        $result = RolandMorrisResult::sole();
+        $editor->assertRedirect(\App\Filament\Resources\Patients\PatientResource::getUrl('scale', ['record' => $patient->id, 'scale' => 'roland_morris', 'result' => $result->id]));
+        $this->assertSame(['si', 'si', 'no', null], [$result->q1, $result->q2, $result->q3, $result->q4]);
+        $this->assertSame([2, 'Dolore al mattino', 'therapist', auth()->id()], [$result->total(), $result->notes, $result->filled_by, $result->created_by]);
+        $this->assertNotSame('Dolore al mattino', \Illuminate\Support\Facades\DB::table('scale_roland_morris')->value('notes'));
+
+        // An answer that is not an option is refused.
+        Livewire::test(PatientScaleEditor::class, ['record' => $patient->id, 'scaleParam' => 'roland_morris', 'resultParam' => $result->id])
+            ->assertSet('answers.q1', 'si')
+            ->assertSee('Salvata alle')
+            ->set('answers.q1', 'forse')
+            ->call('save')
+            ->assertNotified('Risposta non valida alla domanda 1');
+        $this->assertSame('si', $result->fresh()->q1);
+
+        // In the tab, with an evaluation: the list has both, the latest first.
+        $this->travel(1)->hours();
+        \App\Models\PatientEvaluation::create(['patient_id' => $patient->id, 'title' => 'Valutazione lombare', 'content' => '<p>Contenuto lombare</p>']);
+        $key = 'roland_morris-'.$result->id;
+        Livewire::withQueryParams(['tab' => 'valutazioni'])
+            ->test(ViewPatient::class, ['record' => $patient->getRouteKey()])
+            ->assertSeeInOrder(['Valutazione lombare', 'Roland and Morris Disability Questionnaire'])
+            ->call('showScaleResult', $key)
+            ->assertSet('scaleResultKey', $key)
+            ->assertSee(['Parte del terapista', 'Dolore al mattino', 'Da 0 a 9 risposte SI', 'Creata da te'])
+            ->assertSeeHtml('href="'.e(\App\Filament\Resources\Patients\PatientResource::getUrl('scale', ['record' => $patient->id, 'scale' => 'roland_morris', 'result' => $result->id])).'"')
+            ->assertDontSee('Contenuto lombare');
+        $this->assertTrue(AccessLog::where('event', 'viewed')->where('subject_type', $result->getMorphClass())->where('subject_id', $result->id)->exists());
+
+        // The observations stay editable from the tab, also after it was filled in.
+        $tab = Livewire::withQueryParams(['tab' => 'valutazioni', 'scala' => $key])
+            ->test(ViewPatient::class, ['record' => $patient->getRouteKey()])
+            ->assertSeeHtml('Salva osservazioni');
+        $this->assertTrue($tab->instance()->saveScaleNotes($key, '  Migliora camminando  '));
+        $tab->assertNotified('Osservazioni salvate');
+        $this->assertSame(['Migliora camminando', 'si'], [$result->fresh()->notes, $result->fresh()->q1]);
+        $this->assertFalse($tab->instance()->saveScaleNotes($key, str_repeat('a', 5001)));
+        $this->assertSame('Migliora camminando', $result->fresh()->notes);
+        $this->assertThrows(fn () => $tab->instance()->saveScaleNotes('roland_morris-999', 'x'), \Symfony\Component\HttpKernel\Exception\HttpException::class);
+
+        // Another patient's scale is not reachable; an unknown scale does not exist.
+        $other = Patient::factory()->create();
+        $this->assertThrows(fn () => Livewire::test(PatientScaleEditor::class, ['record' => $other->id, 'scaleParam' => 'roland_morris', 'resultParam' => $result->id]), \Illuminate\Database\Eloquent\ModelNotFoundException::class);
+        Livewire::test(PatientScaleEditor::class, ['record' => $patient->id, 'scaleParam' => 'inesistente'])->assertNotFound();
     }
 
     #[Test]

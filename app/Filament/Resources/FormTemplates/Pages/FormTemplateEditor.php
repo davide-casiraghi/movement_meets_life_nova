@@ -10,7 +10,6 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Page;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -139,8 +138,7 @@ class FormTemplateEditor extends Page
         $template = $this->recordId ? static::$model::findOrFail($this->recordId) : new (static::$model);
         abort_unless(auth()->user()->can($template->exists ? 'update' : 'create', $template->exists ? $template : static::$model), 403);
 
-        $this->fillTemplate($template, $html);
-        $template->save();
+        $template->fill(['name' => $this->name, 'content' => $html])->save();
         $this->content = (string) $template->content;
         $this->savedAt = $template->updated_at?->toIso8601String();
 
@@ -151,12 +149,6 @@ class FormTemplateEditor extends Page
         }
 
         return true;
-    }
-
-    /** The editor's data into the template before it is saved (subclasses add their own). */
-    protected function fillTemplate(Model $template, string $html): void
-    {
-        $template->fill(['name' => $this->name, 'content' => $html]);
     }
 
     /**

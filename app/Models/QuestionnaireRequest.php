@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Models\Scales\ScaleResult;
+use App\Scales\Scale;
+use App\Scales\Scales;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
@@ -20,7 +23,7 @@ class QuestionnaireRequest extends Model
 
     public const CHANNELS = ['email', 'whatsapp'];
 
-    protected $fillable = ['patient_id', 'evaluation_template_id', 'channel', 'expires_at', 'sent_by'];
+    protected $fillable = ['patient_id', 'scale_key', 'channel', 'expires_at', 'sent_by'];
 
     protected $hidden = ['token_hash'];
 
@@ -39,15 +42,16 @@ class QuestionnaireRequest extends Model
         return $this->belongsTo(Patient::class);
     }
 
-    /** The sheet to fill in (a sheet of the Scale di valutazione). */
-    public function sheet(): BelongsTo
+    /** @return class-string<Scale>|null the scale to fill in (app/Scales) */
+    public function scale(): ?string
     {
-        return $this->belongsTo(EvaluationTemplate::class, 'evaluation_template_id');
+        return Scales::find($this->scale_key);
     }
 
-    public function evaluation(): BelongsTo
+    /** The scale filled in by the patient, once completed. */
+    public function result(): ?ScaleResult
     {
-        return $this->belongsTo(PatientEvaluation::class, 'patient_evaluation_id');
+        return $this->result_id && ($scale = $this->scale()) ? $scale::model()::find($this->result_id) : null;
     }
 
     public function sender(): BelongsTo
@@ -56,13 +60,13 @@ class QuestionnaireRequest extends Model
     }
 
     /** New request with its link token (only the hash is stored): [request, token]. */
-    public static function issue(Patient $patient, EvaluationTemplate $sheet, string $channel): array
+    public static function issue(Patient $patient, string $scaleKey, string $channel): array
     {
         $token = Str::random(64);
 
         $request = new self([
             'patient_id' => $patient->getKey(),
-            'evaluation_template_id' => $sheet->getKey(),
+            'scale_key' => $scaleKey,
             'channel' => $channel,
             'expires_at' => now()->addDays(self::DAYS),
             'sent_by' => auth()->id(),
@@ -73,17 +77,18 @@ class QuestionnaireRequest extends Model
         return [$request, $token];
     }
 
-    /** The request of a link, while it can still be used. */
+    /** The request of a link, while it can still be used (and its scale still exists). */
     public static function findByToken(string $token): ?self
     {
-        return static::query()
+        $request = static::query()
             ->where('token_hash', hash('sha256', $token))
             ->where('expires_at', '>', now())
             ->whereNull('completed_at')
             ->where('failed_attempts', '<', self::MAX_ATTEMPTS)
             ->whereHas('patient')
-            ->whereHas('sheet')
             ->first();
+
+        return $request?->scale() ? $request : null;
     }
 
     public function url(string $token): string

@@ -6,6 +6,7 @@ use App\Filament\Resources\Patients\Pages\CreatePatient;
 use App\Filament\Resources\Patients\Pages\EditPatient;
 use App\Filament\Resources\Patients\Pages\ListPatients;
 use App\Filament\Resources\Patients\Pages\PatientEvaluationEditor;
+use App\Filament\Resources\Patients\Pages\PatientScaleEditor;
 use App\Filament\Resources\Patients\Pages\ViewPatient;
 use App\Models\Patient;
 use BackedEnum;
@@ -145,6 +146,8 @@ class PatientResource extends Resource
             'edit' => EditPatient::route('/{record}/edit'),
             'new-evaluation' => PatientEvaluationEditor::route('/{record}/valutazioni/nuova'),
             'evaluation' => PatientEvaluationEditor::route('/{record}/valutazioni/{evaluation}'),
+            'new-scale' => PatientScaleEditor::route('/{record}/scale/{scale}/nuova'),
+            'scale' => PatientScaleEditor::route('/{record}/scale/{scale}/{result}'),
         ];
     }
 

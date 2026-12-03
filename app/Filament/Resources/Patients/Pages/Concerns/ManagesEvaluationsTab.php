@@ -7,24 +7,31 @@ use App\Models\BodyChart;
 use App\Models\EvaluationTemplate;
 use App\Models\PatientEvaluation;
 use App\Models\QuestionnaireRequest;
+use App\Models\Scales\ScaleResult;
+use App\Scales\Scales;
 use App\Services\Gestionale\Questionnaires;
 use Filament\Notifications\Notification;
-use App\Support\Gestionale\Studio;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Url;
 
 /**
  * "Valutazioni" tab of the patient page: the evaluation shown (the default sheet
- * until the first one is saved), the list of the patient's evaluations and the
- * choice of the sheet for a new one. Writing happens in PatientEvaluationEditor.
+ * until the first one is saved), the list of the patient's evaluations and of the
+ * scales filled in for them, and the choice of the sheet or scale for a new one.
+ * Writing happens in PatientEvaluationEditor (sheets) and PatientScaleEditor (scales).
  */
 trait ManagesEvaluationsTab
 {
     #[Url(as: 'valutazione')]
     public ?int $evaluationId = null;
 
-    /** The evaluation already written in the access log by this page. */
-    public ?int $loggedEvaluationId = null;
+    /** A scale filled in for the patient: "<scale>-<id>" (e.g. "roland_morris-3"). */
+    #[Url(as: 'scala')]
+    public ?string $scaleResultKey = null;
+
+    /** The evaluation (or scale, "<scale>-<id>") already written in the access log by this page. */
+    public int|string|null $loggedEvaluationId = null;
 
     public ?int $loggedBodyChartId = null;
 
@@ -34,27 +41,92 @@ trait ManagesEvaluationsTab
 
         return PatientEvaluation::query()
             ->where('patient_id', $this->getRecord()->getKey())
-            ->with(['author.profile', 'editor.profile', 'questionnaire'])
+            ->with(['author.profile', 'editor.profile'])
             ->latest()->latest('id')
             ->get();
     }
 
-    /** The evaluation shown: the one chosen in the list, otherwise the latest. */
-    public function shownEvaluation(Collection $evaluations): ?PatientEvaluation
+    /** @return Collection<int, ScaleResult> the scales filled in for the patient, the latest first */
+    public function patientScaleResults(): Collection
     {
-        $evaluation = $evaluations->firstWhere('id', $this->evaluationId) ?? $evaluations->first();
+        abort_unless(auth()->user()->can('viewAny', ScaleResult::class), 403);
 
-        if ($evaluation && $this->loggedEvaluationId !== $evaluation->id) {
-            $evaluation->logView();
-            $this->loggedEvaluationId = $evaluation->id;
+        return collect(Scales::all())
+            ->flatMap(fn (string $scale) => $scale::model()::query()
+                ->where('patient_id', $this->getRecord()->getKey())
+                ->with(['author.profile', 'editor.profile'])
+                ->get())
+            ->sortByDesc(fn (ScaleResult $result) => $result->created_at?->timestamp ?? 0)
+            ->values();
+    }
+
+    /**
+     * The list of the tab: evaluations and scales together, the latest first.
+     *
+     * @return Collection<int, PatientEvaluation|ScaleResult>
+     */
+    public function evaluationItems(): Collection
+    {
+        return $this->patientEvaluations()->concat($this->patientScaleResults())
+            ->sortByDesc(fn ($item) => $item->created_at?->timestamp ?? 0)
+            ->values();
+    }
+
+    /** The key of an item of the list: the evaluation id, or "<scale>-<id>" for a scale. */
+    public static function itemKey(PatientEvaluation|ScaleResult $item): int|string
+    {
+        return $item instanceof ScaleResult ? $item::scale()::key().'-'.$item->id : $item->id;
+    }
+
+    /** What is shown: the evaluation or scale chosen in the list, otherwise the latest. */
+    public function shownEvaluation(Collection $items): PatientEvaluation|ScaleResult|null
+    {
+        $item = ($this->scaleResultKey ? $items->first(fn ($item) => $item instanceof ScaleResult && self::itemKey($item) === $this->scaleResultKey) : null)
+            ?? ($this->evaluationId ? $items->first(fn ($item) => $item instanceof PatientEvaluation && $item->id === $this->evaluationId) : null)
+            ?? $items->first();
+
+        if ($item && $this->loggedEvaluationId !== self::itemKey($item)) {
+            $item->logView();
+            $this->loggedEvaluationId = self::itemKey($item);
         }
 
-        return $evaluation;
+        return $item;
     }
 
     public function showEvaluation(int $id): void
     {
         $this->evaluationId = $id;
+        $this->scaleResultKey = null;
+    }
+
+    public function showScaleResult(string $key): void
+    {
+        $this->scaleResultKey = $key;
+        $this->evaluationId = null;
+    }
+
+    /** "Osservazioni" of a scale result, saved from the tab (they stay editable after the scale is filled in). */
+    public function saveScaleNotes(string $key, ?string $notes): bool
+    {
+        $result = $this->patientScaleResults()->first(fn (ScaleResult $item) => self::itemKey($item) === $key);
+        abort_unless($result && auth()->user()->can('update', $result), 404);
+
+        $notes = trim((string) $notes);
+        if (mb_strlen($notes) > 5000) {
+            Notification::make()->title('Le osservazioni possono avere al massimo 5000 caratteri')->danger()->send();
+
+            return false;
+        }
+
+        $result->update(['notes' => $notes !== '' ? $notes : null, 'updated_by' => auth()->id()]);
+        Notification::make()->title('Osservazioni salvate')->success()->send();
+
+        return true;
+    }
+
+    public function scaleEditUrl(ScaleResult $result): string
+    {
+        return PatientResource::getUrl('scale', ['record' => $this->getRecord()->getKey(), 'scale' => $result::scale()::key(), 'result' => $result->id]);
     }
 
     /** With no evaluation yet: the default sheet, as the first evaluation will start from it. */
@@ -83,17 +155,29 @@ trait ManagesEvaluationsTab
      */
     public function evaluationSheets(): array
     {
-        return EvaluationTemplate::query()->orderBy('library')->orderByDesc('is_default')->latest('updated_at')
-            ->get(['id', 'name', 'is_default', 'library', 'updated_at'])
+        $mine = EvaluationTemplate::query()->orderByDesc('is_default')->latest('updated_at')
+            ->get(['id', 'name', 'is_default', 'updated_at'])
             ->map(fn (EvaluationTemplate $sheet) => [
                 'key' => 'tpl:'.$sheet->id,
                 'name' => $sheet->name,
-                'group' => $sheet->library ? 'library' : 'mine',
+                'group' => 'mine',
                 'date' => $sheet->updated_at?->locale('it')->translatedFormat('j M Y'),
                 'time' => $sheet->updated_at?->timestamp ?? 0,
                 'default' => $sheet->is_default,
                 'url' => $this->evaluationEditUrl(sheet: 'tpl:'.$sheet->id),
-            ])->values()->all();
+            ]);
+
+        $scales = collect(Scales::all())->map(fn (string $scale, string $key) => [
+            'key' => 'scale:'.$key,
+            'name' => $scale::name(),
+            'group' => 'library',
+            'date' => Carbon::parse($scale::updatedOn())->locale('it')->translatedFormat('j M Y'),
+            'time' => Carbon::parse($scale::updatedOn())->timestamp,
+            'default' => false,
+            'url' => PatientResource::getUrl('new-scale', ['record' => $this->getRecord()->getKey(), 'scale' => $key]),
+        ])->values();
+
+        return $mine->concat($scales)->values()->all();
     }
 
     /** The "invia" button of an evaluation: not built yet. */
@@ -105,12 +189,12 @@ trait ManagesEvaluationsTab
     /** The sheets that "Invia questionario" can send: the Scale di valutazione ones marked "Compilabile dal paziente". */
     public function questionnaireSheets(): array
     {
-        return Questionnaires::sheets()
-            ->map(fn (EvaluationTemplate $sheet) => [
-                'key' => (string) $sheet->id,
-                'name' => $sheet->name,
-                'date' => 'Scale di valutazione · '.$sheet->updated_at?->locale('it')->translatedFormat('j M Y'),
-                'time' => $sheet->updated_at?->timestamp ?? 0,
+        return collect(Questionnaires::sheets())
+            ->map(fn (string $scale, string $key) => [
+                'key' => $key,
+                'name' => $scale::name(),
+                'date' => 'Scale di valutazione · '.Carbon::parse($scale::updatedOn())->locale('it')->translatedFormat('j M Y'),
+                'time' => Carbon::parse($scale::updatedOn())->timestamp,
             ])->values()->all();
     }
 

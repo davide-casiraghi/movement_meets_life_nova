@@ -48,6 +48,7 @@ class AccessLogResource extends Resource
                 Appointment::class => ['patient', 'professional.gestionaleMember', 'professional.profile'],
                 TreatmentNote::class => ['patient'],
                 PatientEvaluation::class => ['patient'],
+                ...array_fill_keys(array_map(fn (string $scale) => $scale::model(), \App\Scales\Scales::ALL), ['patient']),
                 BodyChart::class => ['patient'],
             ])]))
             ->columns([
@@ -74,7 +75,8 @@ class AccessLogResource extends Resource
                         (new \App\Models\PatientEvaluation)->getMorphClass() => 'Valutazione #'.$record->subject_id,
                         (new \App\Models\BodyChart)->getMorphClass() => 'Body chart #'.$record->subject_id,
                         (new \App\Models\GestionaleMember)->getMorphClass() => 'Collaboratore #'.$record->subject_id,
-                        default => $state,
+                        // A scale filled in for a patient (one model per scale).
+                        default => $state && is_subclass_of($state, \App\Models\Scales\ScaleResult::class) ? 'Scala #'.$record->subject_id : $state,
                     })
                     ->tooltip(fn (AccessLog $record) => self::subjectSummary($record))
                     ->placeholder('—'),
@@ -149,6 +151,11 @@ class AccessLogResource extends Resource
                 $subject->patient ? $subject->title : null,
                 $subject->professional ? 'Operatore: '.$subject->professional->getFilamentName() : null,
                 'Stato: '.mb_strtolower($subject->status->getLabel()),
+            ],
+            $subject instanceof \App\Models\Scales\ScaleResult => [
+                $subject::scale()::name(),
+                $subject->patient ? 'Paziente: '.$subject->patient->full_name : null,
+                $subject->created_at ? 'Creato il '.$subject->created_at->copy()->setTimezone($tz)->format('d/m/Y') : null,
             ],
             $subject instanceof TreatmentNote, $subject instanceof PatientEvaluation, $subject instanceof BodyChart => [
                 $subject->patient ? 'Paziente: '.$subject->patient->full_name : null,

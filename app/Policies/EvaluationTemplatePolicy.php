@@ -29,6 +29,6 @@ class EvaluationTemplatePolicy
 
     public function delete(User $user, EvaluationTemplate $template): bool
     {
-        return $user->isPhysiotherapist() && ! $template->isStandard();
+        return $user->isPhysiotherapist();
     }
 }

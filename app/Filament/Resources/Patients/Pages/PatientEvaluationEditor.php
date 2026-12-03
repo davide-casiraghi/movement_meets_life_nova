@@ -12,7 +12,7 @@ use Filament\Notifications\Notification;
 /**
  * Writing an evaluation of a patient ("Valutazioni" > "Modifica" / a sheet chosen in
  * "Nuova valutazione"), with the editor of the Schede di valutazione. A new evaluation
- * starts from a copy of the sheet (?scheda=tpl:ID, lib:KEY or "vuota"; the default
+ * starts from a copy of the sheet (?scheda=tpl:ID or "vuota"; the default
  * sheet otherwise) and exists only once saved.
  */
 class PatientEvaluationEditor extends FormTemplateEditor
@@ -105,12 +105,9 @@ class PatientEvaluationEditor extends FormTemplateEditor
             return [null, null, ''];
         }
 
-        // "lib:<key>": the old links to a sheet shipped with the Scale di valutazione.
-        $sheet = match (true) {
-            (bool) preg_match('/^tpl:(\d+)$/', $choice, $match) => EvaluationTemplate::find((int) $match[1]),
-            (bool) preg_match('/^lib:([a-z0-9_]+)$/', $choice, $match) => EvaluationTemplate::standard($match[1]),
-            default => EvaluationTemplate::query()->where('is_default', true)->first(),
-        };
+        $sheet = preg_match('/^tpl:(\d+)$/', $choice, $match)
+            ? EvaluationTemplate::find((int) $match[1])
+            : EvaluationTemplate::query()->where('is_default', true)->first();
 
         return $sheet ? ['tpl:'.$sheet->id, $sheet->name, (string) $sheet->content] : [null, null, ''];
     }

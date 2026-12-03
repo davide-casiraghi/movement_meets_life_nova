@@ -5,12 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\AccessLog;
 use App\Models\QuestionnaireRequest;
 use App\Services\Gestionale\Questionnaires;
-use App\Support\TemplateHtml;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Http\Response;
-use InvalidArgumentException;
 
 /**
  * The link of "Invia questionario": the patient confirms the date of birth, then fills in
@@ -30,15 +28,17 @@ class QuestionnaireController extends Controller
             return $this->page(['state' => 'verify', 'questionnaire' => $questionnaire, 'token' => $token]);
         }
 
-        $html = (string) $questionnaire->sheet->content;
-        $old = (array) $request->old('answers', []);
+        $scale = $questionnaire->scale();
+        // The answers given before an error, only the valid ones.
+        $old = array_filter((array) $request->old('answers', []), fn ($value, $key) => $scale::isValidAnswer((string) $key, $value), ARRAY_FILTER_USE_BOTH);
 
         return $this->page([
             'state' => 'fill',
             'questionnaire' => $questionnaire,
             'token' => $token,
-            'title' => $questionnaire->sheet->name,
-            'sheet' => TemplateHtml::sanitize($old ? $this->safeFill($html, $old) : $html, images: true),
+            'title' => $scale::name(),
+            'scale' => $scale,
+            'answers' => $old,
         ]);
     }
 
@@ -68,7 +68,7 @@ class QuestionnaireController extends Controller
 
         $request->session()->put($this->sessionKey($questionnaire), true);
         $questionnaire->forceFill(['verified_at' => $questionnaire->verified_at ?? now()])->save();
-        AccessLog::record('questionnaire_opened', $questionnaire->patient, ['sheet' => $questionnaire->sheet->name]);
+        AccessLog::record('questionnaire_opened', $questionnaire->patient, ['sheet' => $questionnaire->scale()::name()]);
 
         return redirect()->route('questionnaire.show', ['token' => $token]);
     }
@@ -80,18 +80,18 @@ class QuestionnaireController extends Controller
             return redirect()->route('questionnaire.show', ['token' => $token]);
         }
 
-        $answers = array_values(array_map(fn ($value) => is_string($value) ? $value : '', (array) $request->input('answers', [])));
-        $fields = Questionnaires::fields((string) $questionnaire->sheet->content);
+        $input = (array) $request->input('answers', []);
+        $answers = Questionnaires::validAnswers($questionnaire->scale(), $input);
 
-        if (count($answers) !== count($fields) || in_array('', $answers, true)) {
-            return back()->withInput()->withErrors(['answers' => 'Rispondi a tutte le domande.']);
+        if ($answers === null) {
+            $missing = collect($questionnaire->scale()::questionKeys())->contains(fn (string $key) => blank($input[$key] ?? null));
+
+            return back()->withInput()->withErrors(['answers' => $missing
+                ? 'Rispondi a tutte le domande.'
+                : 'Alcune risposte non sono valide: controllale e invia di nuovo.']);
         }
 
-        try {
-            Questionnaires::complete($questionnaire, $answers);
-        } catch (InvalidArgumentException) {
-            return back()->withInput()->withErrors(['answers' => 'Alcune risposte non sono valide: controllale e invia di nuovo.']);
-        }
+        Questionnaires::complete($questionnaire, $answers);
 
         $request->session()->forget($this->sessionKey($questionnaire));
 
@@ -114,15 +114,5 @@ class QuestionnaireController extends Controller
     private function sessionKey(QuestionnaireRequest $questionnaire): string
     {
         return 'questionnaire.verified.'.$questionnaire->id;
-    }
-
-    /** The answers given before an error, ignoring the ones that are not valid. */
-    private function safeFill(string $html, array $answers): string
-    {
-        try {
-            return Questionnaires::fill($html, array_values($answers));
-        } catch (InvalidArgumentException) {
-            return $html;
-        }
     }
 }

@@ -6,6 +6,9 @@ use App\Filament\Pages\SchedeDiValutazione;
 use App\Filament\Resources\EvaluationTemplates\EvaluationTemplateResource;
 use App\Filament\Resources\EvaluationTemplates\Pages\EvaluationTemplateEditor;
 use App\Models\EvaluationTemplate;
+use App\Scales\AchillesTendon;
+use App\Scales\RolandMorris;
+use App\Scales\Scales;
 use App\Models\StudioSetting;
 use App\Support\Gestionale\Studio;
 use App\Support\TemplateHtml;
@@ -40,72 +43,46 @@ class SchedeDiValutazioneTest extends TestCase
     #[Test]
     public function libraryFlagCompilabileDalPazienteIsSavedAndUsedByTheQuestionnaire(): void
     {
-        $fillable = fn () => EvaluationTemplate::query()->library()->where('patient_fillable', true)->orderBy('library_key')->pluck('library_key')->all();
-
         // Defaults: the questionnaires the patient fills in.
-        $this->assertSame(['achilles', 'roland_morris'], $fillable());
+        $this->assertSame(['roland_morris', 'achilles'], Scales::patientFillable());
 
         Livewire::test(SchedeDiValutazione::class)
             ->set('tab', 'library')
             ->assertSee('Compilabile dal paziente')
-            ->call('updateTableColumnState', 'patient_fillable', (string) EvaluationTemplate::standard('barthel')->id, true)
-            ->call('updateTableColumnState', 'patient_fillable', (string) EvaluationTemplate::standard('achilles')->id, false);
+            ->call('updateTableColumnState', 'patient_fillable', 'achilles', false);
 
-        $this->assertSame(['barthel', 'roland_morris'], $fillable());
+        $this->assertSame(['roland_morris'], Scales::patientFillable());
+        $this->assertSame(['roland_morris'], StudioSetting::query()->first()->data['patient_fillable_scales']);
 
         // "Invia questionario" of the patient page lists only those.
         $patient = \App\Models\Patient::factory()->create();
         $page = Livewire::withQueryParams(['tab' => 'valutazioni'])
             ->test(\App\Filament\Resources\Patients\Pages\ViewPatient::class, ['record' => $patient->getRouteKey()]);
-        $this->assertSame(['Indice di Barthel', 'Roland and Morris Disability Questionnaire'], collect($page->instance()->questionnaireSheets())->pluck('name')->sort()->values()->all());
-        $page->call('sendQuestionnaire', (string) EvaluationTemplate::standard('achilles')->id, 'email')->assertNotified('Scheda non trovata');
+        $this->assertSame(['roland_morris'], collect($page->instance()->questionnaireSheets())->pluck('key')->all());
+        $page->call('sendQuestionnaire', 'achilles', 'email')->assertNotified('Scheda non trovata');
     }
 
     #[Test]
-    public function theLibrarySheetsCanBeEditedAndNewOnesAdded(): void
+    public function theScalesAreWrittenInCodeAndOnlyPreviewed(): void
     {
-        $barthel = EvaluationTemplate::standard('barthel');
+        $page = Livewire::test(SchedeDiValutazione::class)->set('tab', 'library');
 
-        // "Modifica" in the menu of a library sheet, like in "Le mie schede".
-        Livewire::test(SchedeDiValutazione::class)
-            ->set('tab', 'library')
-            ->assertTableActionVisible('edit', $barthel)
-            ->assertTableActionHasUrl('edit', EvaluationTemplateResource::getUrl('edit', ['record' => $barthel]), $barthel)
-            ->assertTableActionHidden('delete', $barthel);
+        // No editor for the scales: only "Anteprima".
+        $page->assertCountTableRecords(2)
+            ->assertTableActionExists('preview', record: 'roland_morris')
+            ->assertTableActionDoesNotExist('edit', record: 'roland_morris')
+            ->assertTableActionDoesNotExist('duplicate', record: 'roland_morris')
+            ->assertTableActionDoesNotExist('delete', record: 'roland_morris');
 
-        $editor = Livewire::test(EvaluationTemplateEditor::class, ['record' => $barthel->id])
-            ->assertSet('library', true)
-            ->set('name', 'Indice di Barthel modificato');
-        $this->assertTrue($editor->instance()->save('<p>Nuovo testo</p>'));
-        $this->assertSame(['Indice di Barthel modificato', '<p>Nuovo testo</p>', true], [$barthel->fresh()->name, $barthel->fresh()->content, $barthel->fresh()->library]);
-
-        // "Nuova scheda" adds to the tab that is open.
-        $page = Livewire::test(SchedeDiValutazione::class);
+        // "Nuova scheda" always adds to "Le mie schede".
         $page->assertActionHasUrl('newSheet', EvaluationTemplateResource::getUrl('create'));
-        $page->set('tab', 'library')->assertActionHasUrl('newSheet', EvaluationTemplateResource::getUrl('create', ['libreria' => 1]));
+        $this->assertSame('Nuova scheda', Livewire::withQueryParams(['libreria' => '1'])->test(EvaluationTemplateEditor::class)->instance()->getTitle());
+        $this->assertSame(8, EvaluationTemplate::count());
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('evaluation_templates', 'library'));
 
-        $mine = Livewire::test(EvaluationTemplateEditor::class)->set('name', 'Solo mia');
-        $mine->instance()->save('<p>x</p>');
-        $this->assertFalse(EvaluationTemplate::where('name', 'Solo mia')->sole()->library);
-
-        $new = Livewire::withQueryParams(['libreria' => '1'])->test(EvaluationTemplateEditor::class)
-            ->assertSet('library', true)
-            ->set('name', 'Scala di Oswestry');
-        $this->assertSame('Nuova scala di valutazione', $new->instance()->getTitle());
-        $new->instance()->save('<p>Domande</p>');
-        $oswestry = EvaluationTemplate::where('name', 'Scala di Oswestry')->sole();
-        $this->assertTrue($oswestry->library);
-        $this->assertNull($oswestry->library_key);
-
-        // The library tab lists it; a sheet added there can be deleted, the shipped ones cannot.
-        Livewire::test(SchedeDiValutazione::class)
-            ->set('tab', 'library')
-            ->assertCountTableRecords(8)
-            ->assertSee('Scala di Oswestry')
-            ->assertDontSee('Solo mia')
-            ->callTableAction('delete', $oswestry);
-        $this->assertNull($oswestry->fresh());
-        $this->assertFalse(auth()->user()->can('delete', $barthel));
+        // One table per scale, a column per answer.
+        $this->assertTrue(\Illuminate\Support\Facades\Schema::hasColumns('scale_roland_morris', ['patient_id', 'q1', 'q24', 'notes', 'filled_by']));
+        $this->assertTrue(\Illuminate\Support\Facades\Schema::hasColumns('scale_achilles_tendon', ['patient_id', 'q1', 'q7', 'notes', 'filled_by']));
     }
 
     #[Test]
@@ -123,18 +100,14 @@ class SchedeDiValutazioneTest extends TestCase
             ->callTableAction('duplicate', $default)
             ->assertNotified('«Esame dei bisogni del paziente (copia)» aggiunta alle tue schede')
             ->set('tab', 'library')
-            ->assertSee(['Roland and Morris Disability Questionnaire', 'Scheda AIFI', 'Trunk Impairment Scale (TIS)', 'Indice di Barthel', 'Motricity Index', 'Achilles tendon score', 'The Upper Extremity Functional Index'])
-            ->mountTableAction('preview', EvaluationTemplate::standard('tis'))
-            ->assertMountedActionModalSee(['Scheda valutazione', 'Scale di valutazione', 'Trunk Impairment Scale (TIS)', 'Usa come default', 'Duplica', 'Ultima modifica 12 nov 2026', 'Lorem ipsum dolor sit amet'])
-            ->unmountTableAction()
-            ->callTableAction('duplicate', EvaluationTemplate::standard('tis'))
-            ->assertSet('tab', 'mine');
-        $this->assertSame(10, EvaluationTemplate::query()->mine()->count());
-        $this->assertStringContainsString('Lorem ipsum', EvaluationTemplate::query()->mine()->where('name', 'Trunk Impairment Scale (TIS)')->firstOrFail()->content);
+            ->assertSee(['Roland and Morris Disability Questionnaire', 'Valutazione Tendinopatia Achillea (VISA-A-I)'])
+            ->mountTableAction('preview', 'achilles')
+            ->assertMountedActionModalSee(['Scala di valutazione', 'Valutazione Tendinopatia Achillea (VISA-A-I)', 'Ultima modifica 3 dic 2026', '6. Quanti saltelli a una gamba può fare senza aver dolore?', 'Parte del terapista', 'Totale:', '/ 70', 'Osservazioni:']);
+        $this->assertSame(9, EvaluationTemplate::count());
 
         Livewire::test(SchedeDiValutazione::class)
-            ->callTableAction('delete', EvaluationTemplate::query()->mine()->where('name', 'Trunk Impairment Scale (TIS)')->firstOrFail());
-        $this->assertSame(9, EvaluationTemplate::query()->mine()->count());
+            ->callTableAction('delete', EvaluationTemplate::where('name', 'Esame dei bisogni del paziente (copia)')->firstOrFail());
+        $this->assertSame(8, EvaluationTemplate::count());
     }
 
     #[Test]
@@ -284,11 +257,11 @@ class SchedeDiValutazioneTest extends TestCase
     #[Test]
     public function theSheetsWrittenInTheEditorAreLoadedByTheMigrations(): void
     {
-        $this->assertSame(8, EvaluationTemplate::query()->mine()->count());
+        $this->assertSame(8, EvaluationTemplate::count());
         $this->assertStringContainsString('Segno di POPEY', EvaluationTemplate::where('name', 'Valutazione di Spalla')->value('content'));
         $this->assertStringContainsString('Tinel', EvaluationTemplate::where('name', 'Valutazione tunnel carpale')->value('content'));
         $this->assertStringContainsString('ESAME SOGGETTIVO', EvaluationTemplate::where('name', 'Valutazione post amputazione')->value('content'));
-        $this->assertSame(7, EvaluationTemplate::query()->mine()->where('content', 'not like', '%Lorem ipsum%')->count());
+        $this->assertSame(7, EvaluationTemplate::where('content', 'not like', '%Lorem ipsum%')->count());
 
         $needs = EvaluationTemplate::where('name', 'Esame dei bisogni del paziente')->value('content');
         $this->assertStringContainsString('SCHEDA DI VALUTAZIONE FISIOTERAPICA', $needs);
@@ -303,34 +276,45 @@ class SchedeDiValutazioneTest extends TestCase
     }
 
     #[Test]
-    public function theRolandMorrisSheetIsShownAndCanBecomeTheDefault(): void
+    public function theRolandMorrisScaleIsPreviewedWithThePartOfThePhysiotherapist(): void
     {
-        $page = Livewire::test(SchedeDiValutazione::class)
+        Livewire::test(SchedeDiValutazione::class)
             ->set('tab', 'library')
-            ->mountTableAction('preview', EvaluationTemplate::standard('roland_morris'))
+            ->mountTableAction('preview', 'roland_morris')
             ->assertMountedActionModalSee([
-                'Roland and Morris Disability Questionnaire', 'Ultima modifica 16 nov 2026',
+                'Roland and Morris Disability Questionnaire', 'Ultima modifica 3 dic 2026',
                 '1. Sto a casa la maggior parte del tempo a causa della mia schiena.',
                 '24. Sto nel letto la maggior parte del tempo a causa della mia schiena.',
-                'Totale:', 'Osservazioni:', 'INTERPRETAZIONE DEL RISULTATO', 'Almeno 14 risposte SI:',
+                'Parte del terapista', 'Non visibile al paziente', 'Totale:', '/ 24', 'Osservazioni:',
+                'Interpretazione del risultato', 'Almeno 14 risposte SI:',
             ]);
-        $this->assertSame(24, substr_count(EvaluationTemplate::standard('roland_morris')->content, 'data-field="yesno"'));
 
-        $page->call('useLibraryAsDefault', EvaluationTemplate::standard('roland_morris')->id)
-            ->assertNotified('«Roland and Morris Disability Questionnaire» è ora la scheda di default')
-            ->assertSet('tab', 'mine');
+        // Every SI counts 1; the interpretation follows the total.
+        $this->assertSame(24, count(RolandMorris::questions()));
+        $answers = array_fill_keys(RolandMorris::questionKeys(), 'no');
+        $this->assertSame([0, 'Da 0 a 9 risposte SI'], [RolandMorris::score($answers), RolandMorris::interpretation(0)['label']]);
+        foreach (range(1, 12) as $n) {
+            $answers['q'.$n] = 'si';
+        }
+        $this->assertSame(12, RolandMorris::score($answers));
+        $this->assertStringStartsWith('Lombalgia sub-acuta o cronica a media disabilità', RolandMorris::interpretation(12)['text']);
+        $this->assertSame('Almeno 14 risposte SI', RolandMorris::interpretation(14)['label']);
+        $this->assertTrue(RolandMorris::isValidAnswer('q1', 'si'));
+        $this->assertFalse(RolandMorris::isValidAnswer('q1', 'forse'));
+        $this->assertFalse(RolandMorris::isValidAnswer('q25', 'si'));
+    }
 
-        $default = EvaluationTemplate::where('is_default', true)->sole();
-        $this->assertSame('Roland and Morris Disability Questionnaire', $default->name);
-        $this->assertStringContainsString('<div class="gest-total" data-field="total">', $default->content);
-
-        // Once more: no second copy.
-        Livewire::test(SchedeDiValutazione::class)->call('useLibraryAsDefault', EvaluationTemplate::standard('roland_morris')->id);
-        $this->assertSame(1, EvaluationTemplate::query()->mine()->where('name', 'Roland and Morris Disability Questionnaire')->count());
-
-        Livewire::test(SchedeDiValutazione::class)->call('duplicateLibrary', EvaluationTemplate::standard('roland_morris')->id);
-        $this->assertSame(2, EvaluationTemplate::query()->mine()->where('name', 'Roland and Morris Disability Questionnaire')->count());
-        $this->assertSame(1, EvaluationTemplate::where('is_default', true)->count());
+    #[Test]
+    public function theAchillesTendonScoreAddsUpItsAnswers(): void
+    {
+        $questions = AchillesTendon::questions();
+        $this->assertSame(['scale', 'scale', 'scale', 'scale', 'scale', 'scale', 'choice'], array_column($questions, 'type'));
+        $this->assertSame("10 = 100 minuti\n0 = 0 minuti", $questions[0]['hint']);
+        $this->assertSame(['0', '4', '7', '10'], array_map('strval', array_keys($questions[6]['options'])));
+        $this->assertSame(70, AchillesTendon::maxScore());
+        $this->assertSame(3 + 10 + 7, AchillesTendon::score(['q1' => '3', 'q2' => '10', 'q7' => '7']));
+        $this->assertFalse(AchillesTendon::isValidAnswer('q7', '5'));
+        $this->assertNull(AchillesTendon::interpretation(20));
     }
 
     #[Test]
@@ -347,52 +331,5 @@ class SchedeDiValutazioneTest extends TestCase
         $this->assertStringContainsString($html, $sheet->content);
         $this->assertStringNotContainsString('onclick', $sheet->content);
 
-        // The Roland and Morris questions sit in a section, so its Totale adds up the SI.
-        $this->assertMatchesRegularExpression('#<div class="gest-section" data-field="section"><div class="gest-section-body">\s*<div class="gest-yn"#', EvaluationTemplate::standard('roland_morris')->content);
-    }
-
-    #[Test]
-    public function theAifiSheetIsShownInTheLibrary(): void
-    {
-        Livewire::test(SchedeDiValutazione::class)
-            ->set('tab', 'library')
-            ->mountTableAction('preview', EvaluationTemplate::standard('aifi'))
-            ->assertMountedActionModalSee(['Scheda AIFI', 'Ultima modifica 16 nov 2026', 'Diagnosi fisioterapica', 'Valutazione di fine trattamento'])
-            ->assertMountedActionModalSeeHtml(['<h2>Motivi per i quali il paziente richiede l&#039;intervento del fisioterapista</h2>', '<span style="font-size: 13px">(ipotesi dei rapporti di causalità']);
-
-        $this->assertSame(7, substr_count(EvaluationTemplate::standard('aifi')->content, '<h2>'));
-    }
-
-    #[Test]
-    public function theAchillesTendonScoreIsShownInTheLibrary(): void
-    {
-        Livewire::test(SchedeDiValutazione::class)
-            ->set('tab', 'library')
-            ->mountTableAction('preview', EvaluationTemplate::standard('achilles'))
-            ->assertMountedActionModalSeeHtml(['10 &#61; 100 minuti'])
-            ->assertMountedActionModalSee(['Achilles tendon score', 'Ultima modifica 12 nov 2026', '6. Quanti saltelli a una gamba può fare senza aver dolore?', '7. Svolge regolarmente sport o attività fisica?', 'Totale:', 'Osservazioni:']);
-
-        $html = TemplateHtml::sanitize(EvaluationTemplate::standard('achilles')->content, images: true);
-        $this->assertSame(6, substr_count($html, 'data-field="nprs"'));
-        $this->assertSame(1, substr_count($html, 'data-field="choice"'));
-        $this->assertStringContainsString('<span class="gest-mc-option" data-value="10">Gare allo stesso livello', $html);
-        $this->assertMatchesRegularExpression('#<div class="gest-section" data-field="section"><div class="gest-section-body">\s*<div class="gest-nprs"#', $html);
-    }
-
-    #[Test]
-    public function theBarthelIndexAddsUpToOneHundred(): void
-    {
-        Livewire::test(SchedeDiValutazione::class)
-            ->set('tab', 'library')
-            ->mountTableAction('preview', EvaluationTemplate::standard('barthel'))
-            ->assertMountedActionModalSee(['Indice di Barthel', 'Ultima modifica 12 nov 2026', 'Indice di Barthel ADL', 'ALIMENTAZIONE', 'SCALE', 'In grado di salire e scendere le scale autonomamente', 'Totale:', 'Osservazioni:']);
-
-        $html = TemplateHtml::sanitize(EvaluationTemplate::standard('barthel')->content, images: true);
-        $this->assertSame(10, substr_count($html, 'data-field="choice"'));
-
-        // The best answer of every item: 100 in all.
-        preg_match_all('#<div class="gest-mc-options">(.*?)</div>#s', $html, $options);
-        $best = array_sum(array_map(fn (string $item) => max(array_map('intval', preg_match_all('/data-value="(\d+)"/', $item, $m) ? $m[1] : [0])), $options[1]));
-        $this->assertSame(100, $best);
     }
 }

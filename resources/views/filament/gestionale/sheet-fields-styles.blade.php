@@ -39,3 +39,23 @@
     .gest-editor-doc .gest-nprs-value { cursor: pointer; }
     .gest-editor-doc .gest-nprs-value:hover { border-color: #65a30d; background: #ecfccb; }
     .gest-nprs-value.gest-nprs-default, .gest-editor-doc .gest-nprs-value.gest-nprs-default:hover { border-color: #65a30d; background: #6aa84f; color: #fff; font-weight: 700; box-shadow: 0 1px 3px #0000002e; }
+    /* Scale di valutazione (filament.gestionale.scales.scale) */
+    .gest-scale button.gest-yn-answer, .gest-scale button.gest-nprs-value, .gest-scale button.gest-mc-option { font: inherit; cursor: pointer; }
+    .gest-scale button.gest-yn-answer { font-size: 0.8rem; font-weight: 600; }
+    .gest-scale button.gest-nprs-value { font-size: 0.85rem; }
+    .gest-scale button.gest-yn-answer:not(.gest-yn-default):hover, .gest-scale button.gest-mc-option:not(.gest-mc-default):hover { border-color: #3b82f6; background: #eff6ff; }
+    .gest-scale button.gest-nprs-value:not(.gest-nprs-default):hover { border-color: #65a30d; background: #ecfccb; }
+    .gest-scale .gest-missing { border-color: #fca5a5; background: #fef2f2; }
+    .gest-scale-hint { margin: 0.5rem 0 0; font-size: 0.8rem; color: #6b7280; white-space: pre-line; }
+    .gest-scale-therapist { margin-top: 1.75rem; padding-top: 1.25rem; border-top: 1px dashed #d1d5db; }
+    .gest-scale-therapist h3 { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.25rem; font-size: 1rem; font-weight: 700; color: #111827; }
+    .gest-scale-therapist h3 span { padding: 0.1rem 0.5rem; border-radius: 9999px; background: #fef3c7; color: #92400e; font-size: 0.7rem; font-weight: 600; }
+    .gest-scale-therapist .gest-total { margin: 0.75rem 0; }
+    .gest-total-value small { font-size: 0.8rem; font-weight: 500; color: #6b7280; }
+    .gest-scale-notes { margin: 1rem 0; font-size: 0.9rem; }
+    .gest-scale-notes p { margin: 0.3rem 0 0; white-space: pre-line; }
+    .gest-scale-notes-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem; }
+    .gest-scale-notes textarea { display: block; box-sizing: border-box; width: 100%; margin-top: 0.4rem; padding: 0.5rem 0.7rem; border: 1px solid #d1d5db; border-radius: 0.4rem; font: inherit; font-size: 0.9rem; }
+    .gest-scale-interpretation h4 { margin: 1.25rem 0 0.5rem; font-size: 0.95rem; font-weight: 700; text-transform: uppercase; color: #111827; }
+    .gest-scale-interpretation p { margin: 0.4rem 0; padding: 0.5rem 0.75rem; border: 1px solid transparent; border-radius: 0.35rem; font-size: 0.9rem; line-height: 1.45; }
+    .gest-scale-interpretation p.gest-scale-range-on { border-color: #3b82f6; background: #eff6ff; }

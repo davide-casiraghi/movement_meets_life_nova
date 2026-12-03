@@ -306,6 +306,11 @@
     .gest-patient-birth + .gest-patient-birth { margin-left: 1.1rem; }
     /* "Generali": "Elimina paziente" right under "Aggiorna dati paziente", as a red underlined link. */
     .gest-patient-delete-row { margin-top: -0.85rem; }
+    /* A scale filled in by the physiotherapist (PatientScaleEditor) */
+    .gest-scale-page { max-width: 52rem; margin: 0 auto; }
+    .gest-scale-page-head { margin-bottom: 1rem; }
+    .gest-scale-page-head h1 { margin: 0.2rem 0 0; font-size: 1.5rem; font-weight: 700; color: #111827; }
+    .gest-scale-page .gest-sheet-preview { padding: 1.25rem 1.75rem 1.75rem; border: 1px solid #e5e7eb; border-radius: 0.75rem; background: #fff; }
     .gest-patient-delete-link { text-decoration: underline; text-underline-offset: 2px; font-weight: 400; }
     .fi-resource-pazienti.fi-resource-view-record-page .fi-header-heading { font-size: 1.5rem; font-weight: 700; }
     .fi-resource-pazienti.fi-resource-view-record-page .fi-header-actions-ctn .fi-ac { flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem; max-width: 22rem; }
@@ -441,6 +446,7 @@
     .gest-ev-sep { width: 1px; height: 0.9rem; margin: 0 0.5rem; background: #d1d5db; }
     .gest-ev-actions { display: flex; gap: 0.35rem; }
     .gest-ev-btn { display: inline-flex; align-items: center; gap: 0.35rem; height: 2.2rem; padding: 0 0.6rem; border: 1px solid var(--gest-accent); border-radius: 0.45rem; background: #fff; color: var(--gest-accent); font-size: 0.9rem; font-weight: 500; }
+    .gest-ev-btn-primary { background: var(--gest-accent); color: #fff; }
     .gest-ev-btn:hover { background: #eef2ff; }
     .gest-ev-btn-icon { justify-content: center; width: 2.2rem; padding: 0; }
     .gest-ev-btn .gest-icon { width: 18px; height: 18px; }

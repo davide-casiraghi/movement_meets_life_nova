@@ -26,14 +26,13 @@
         .sheet h2 { font-size: 1.15rem; font-weight: 700; margin: 1rem 0 0.75rem; }
         .sheet p + p { margin-top: 0.75rem; }
         .sheet img { max-width: 100%; }
-        /* The score is for the physiotherapist. */
-        .sheet .gest-total, .sheet .gest-mc-score { display: none; }
         .sheet .gest-yn-answer, .sheet .gest-nprs-value, .sheet .gest-mc-option { cursor: pointer; font-size: 0.9rem; }
         .sheet .gest-yn-answer { min-width: 4rem; padding: 0.45rem 1rem; }
         .sheet .gest-mc-option { padding: 0.45rem 0.7rem; }
         .sheet .gest-yn-answer:hover, .sheet .gest-mc-option:hover { border-color: #3b82f6; background: #eff6ff; }
         .sheet .gest-nprs-value:hover { border-color: #65a30d; background: #ecfccb; }
         .sheet .gest-missing { border-color: #fca5a5 !important; background: #fef2f2 !important; }
+        [x-cloak] { display: none !important; }
         @include('filament.gestionale.sheet-fields-styles')
     </style>
 </head>
@@ -68,47 +67,17 @@
             @error('answers')<div class="error-box">{{ $message }}</div>@enderror
             <form method="post" action="{{ route('questionnaire.submit', ['token' => $token]) }}" id="questionnaire-form" novalidate>
                 @csrf
-                <div class="sheet" id="questionnaire-sheet">{!! $sheet !!}</div>
-                <div class="error-box" id="questionnaire-missing" hidden>Rispondi a tutte le domande evidenziate.</div>
-                <div id="questionnaire-answers"></div>
+                <div class="sheet" id="questionnaire-sheet">
+                    @include('filament.gestionale.scales.scale', ['scale' => $scale, 'mode' => 'patient', 'answers' => $answers])
+                </div>
                 <button type="submit" class="btn">Invia</button>
             </form>
         </main>
-        <script>
-            (() => {
-                const sheet = document.getElementById('questionnaire-sheet');
-                const kinds = { 'gest-yn-answer': ['.gest-yn', 'gest-yn-default'], 'gest-nprs-value': ['.gest-nprs', 'gest-nprs-default'], 'gest-mc-option': ['.gest-mc', 'gest-mc-default'] };
-                const fields = () => [...sheet.querySelectorAll('[data-field="yesno"], [data-field="nprs"], [data-field="choice"]')];
-
-                // A click chooses the answer (the same classes as the evaluation sheets).
-                sheet.addEventListener('click', (event) => {
-                    const answer = event.target.closest('.gest-yn-answer, .gest-nprs-value, .gest-mc-option');
-                    if (! answer) { return; }
-                    const kind = Object.keys(kinds).find((name) => answer.classList.contains(name));
-                    const [fieldSelector, chosen] = kinds[kind];
-                    const field = answer.closest(fieldSelector);
-                    field.querySelectorAll('.' + kind).forEach((other) => other.classList.remove(chosen));
-                    answer.classList.add(chosen);
-                    field.dataset.default = answer.dataset.value;
-                    field.classList.remove('gest-missing');
-                });
-
-                // Only the chosen values are sent, in order.
-                document.getElementById('questionnaire-form').addEventListener('submit', (event) => {
-                    const missing = fields().filter((field) => ! field.dataset.default);
-                    missing.forEach((field) => field.classList.add('gest-missing'));
-                    document.getElementById('questionnaire-missing').hidden = missing.length === 0;
-                    if (missing.length) {
-                        event.preventDefault();
-                        missing[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        return;
-                    }
-                    const box = document.getElementById('questionnaire-answers');
-                    box.replaceChildren(...fields().map((field) => Object.assign(document.createElement('input'), { type: 'hidden', name: 'answers[]', value: field.dataset.default })));
-                });
-            })();
-        </script>
     @endif
 </div>
+@if ($state === 'fill')
+    {{-- Alpine (bundled with Livewire, served by the app) for choosing the answers. --}}
+    @livewireScripts
+@endif
 </body>
 </html>

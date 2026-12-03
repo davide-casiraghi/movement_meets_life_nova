@@ -24,6 +24,7 @@ use App\Policies\InvoicePolicy;
 use App\Policies\BodyChartPolicy;
 use App\Policies\PatientEvaluationPolicy;
 use App\Policies\PatientPolicy;
+use App\Policies\ScaleResultPolicy;
 use App\Policies\SessionPackagePolicy;
 use App\Policies\TreatmentNotePolicy;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
@@ -48,6 +49,8 @@ class AuthServiceProvider extends ServiceProvider
         TreatmentNote::class => TreatmentNotePolicy::class,
         PatientEvaluation::class => PatientEvaluationPolicy::class,
         BodyChart::class => BodyChartPolicy::class,
+        // Every scale has its own model: the policy of their parent class.
+        \App\Models\Scales\ScaleResult::class => ScaleResultPolicy::class,
     ];
 
     /**

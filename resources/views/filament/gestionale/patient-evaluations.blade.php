@@ -1,6 +1,7 @@
 {{-- "Valutazioni" tab of the patient page (Concerns\ManagesEvaluationsTab). --}}
-@php($evaluations = $this->patientEvaluations())
+@php($evaluations = $this->evaluationItems())
 @php($shown = $this->shownEvaluation($evaluations))
+@php($shownScale = $shown instanceof \App\Models\Scales\ScaleResult)
 @php($default = $shown ? null : $this->defaultSheet())
 @php($timezone = config('gestionale.timezone'))
 @php($canWrite = auth()->user()->can('create', \App\Models\PatientEvaluation::class))
@@ -9,7 +10,7 @@
     <section class="gest-ev-main">
         <header class="gest-ev-head">
             <div>
-                <h2>{{ $shown?->title ?? 'Prima Valutazione' }}</h2>
+                <h2>{{ $shownScale ? $shown->title() : ($shown?->title ?? 'Prima Valutazione') }}</h2>
                 @if ($shown)
                     <p class="gest-ev-meta">
                         <span class="gest-dy-avatar" aria-hidden="true">{{ $this::initials($shown->author) }}</span>
@@ -26,7 +27,7 @@
                         <x-filament::icon icon="heroicon-m-plus" class="gest-icon" />
                     </button>
                 @endif
-                @if ($shown)
+                @if ($shown && ! $shownScale)
                     <button type="button" class="gest-ev-btn gest-ev-btn-icon" title="Invia valutazione" aria-label="Invia valutazione" wire:click="sendEvaluation">
                         <x-filament::icon icon="heroicon-s-paper-airplane" class="gest-icon" />
                     </button>
@@ -35,14 +36,18 @@
                     </a>
                 @endif
                 @if ($shown ? auth()->user()->can('update', $shown) : $canWrite)
-                    <a href="{{ $this->evaluationEditUrl($shown) }}" class="gest-ev-btn" title="Modifica valutazione">
+                    <a href="{{ $shownScale ? $this->scaleEditUrl($shown) : $this->evaluationEditUrl($shown) }}" class="gest-ev-btn" title="Modifica valutazione">
                         <x-filament::icon icon="heroicon-s-pencil" class="gest-icon" /> Modifica
                     </a>
                 @endif
             </div>
         </header>
         <div class="gest-ev-body gest-sheet-preview">
-            {!! \App\Support\TemplateHtml::sanitize($shown?->content ?? $default?->content, images: true) !!}
+            @if ($shownScale)
+                @include('filament.gestionale.scales.scale', ['scale' => $shown::scale(), 'mode' => 'show', 'result' => $shown])
+            @else
+                {!! \App\Support\TemplateHtml::sanitize($shown?->content ?? $default?->content, images: true) !!}
+            @endif
         </div>
     </section>
 
@@ -61,12 +66,15 @@
                 <input type="search" class="gest-ev-search" placeholder="Cerca valutazioni..." x-model="search" aria-label="Cerca valutazioni">
                 <ul class="gest-ev-list">
                     @foreach ($evaluations as $evaluation)
-                        <li wire:key="ev-{{ $evaluation->id }}" x-show="@js(mb_strtolower($evaluation->title)).includes(search.toLowerCase().trim())">
-                            <button type="button" wire:click="showEvaluation({{ $evaluation->id }})" @class(['gest-ev-item', 'gest-ev-item-on' => $shown?->id === $evaluation->id])>
-                                <strong>{{ $evaluation->title }}</strong>
+                        @php($isScale = $evaluation instanceof \App\Models\Scales\ScaleResult)
+                        @php($itemKey = $this::itemKey($evaluation))
+                        @php($title = $isScale ? $evaluation->title() : $evaluation->title)
+                        <li wire:key="ev-{{ $itemKey }}" x-show="@js(mb_strtolower($title)).includes(search.toLowerCase().trim())">
+                            <button type="button" @if ($isScale) wire:click="showScaleResult(@js($itemKey))" @else wire:click="showEvaluation({{ $evaluation->id }})" @endif @class(['gest-ev-item', 'gest-ev-item-scale' => $isScale, 'gest-ev-item-on' => $shown && $this::itemKey($shown) === $itemKey])>
+                                <strong>{{ $title }}</strong>
                                 <span class="gest-ev-item-meta">
                                     <span class="gest-dy-avatar" aria-hidden="true">{{ $this::initials($evaluation->author) }}</span>
-                                    @if ($evaluation->questionnaire)
+                                    @if ($isScale && $evaluation->filledByPatient())
                                         Compilata dal paziente
                                     @else
                                         {{ $evaluation->created_by === auth()->id() ? 'Creata da te' : 'Creata da '.($evaluation->author?->getFilamentName() ?? 'utente eliminato') }}
