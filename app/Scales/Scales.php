@@ -30,6 +30,8 @@ class Scales
         RotatorCuff::class,
         Fabq::class,
         CentralSensitization::class,
+        Fash::class,
+        Phat::class,
         TenMeterWalk::class,
         SixMinuteWalk::class,
     ];

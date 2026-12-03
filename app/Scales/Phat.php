@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Scales;
+
+use App\Models\Scales\PhatResult;
+
+/**
+ * Perth Hamstring Assessment Tool (PHAT), Italian translation by Claude (not official) of the
+ * English original (Blakeney WG et al., Knee Surg Sports Traumatol Arthrosc 2016, Appendix).
+ * 8 items: pain 1A-1C (10 - answer, 0-30), time without discomfort 2A-2C (0-45), activity level
+ * 3 (0-15), tenderness 4 (0-10). Total 0-100, higher is better.
+ */
+class Phat extends Scale
+{
+    public static function key(): string
+    {
+        return 'phat';
+    }
+
+    public static function name(): string
+    {
+        return 'Perth Hamstring Assessment Tool (PHAT)';
+    }
+
+    public static function category(): string
+    {
+        return 'Arto inferiore';
+    }
+
+    public static function subcategory(): string
+    {
+        return 'Anca';
+    }
+
+    public static function assesses(): string
+    {
+        return 'Dolore e funzione nell’avulsione prossimale degli hamstring';
+    }
+
+    public static function population(): string
+    {
+        return 'Avulsione prossimale dei tendini hamstring (prima e dopo la chirurgia)';
+    }
+
+    public static function description(): ?string
+    {
+        return 'Questionario breve per l’avulsione prossimale dei tendini hamstring dalla tuberosità ischiatica: dolore (da seduto, in allungamento, a riposo), tempo massimo senza fastidio da seduti, alla guida e nella corsa, livello di attività e dolorabilità locale.'
+            ."\n\n".'Punteggio da 0 a 100: più è alto, migliore è la funzione. Pensato per valutare la disabilità prima dell’intervento e seguire il recupero dopo. Secondo gli autori una variazione di più di 5,9 punti è significativa; la minima variazione rilevabile con il 95% di confidenza è di 16,4 punti.'
+            ."\n\n".'Originale: Blakeney et al., Knee Surg Sports Traumatol Arthrosc 2016. La traduzione italiana non è ufficiale: vedi la nota per il terapista.';
+    }
+
+    public static function updatedOn(): string
+    {
+        return '2026-12-03';
+    }
+
+    public static function model(): string
+    {
+        return PhatResult::class;
+    }
+
+    public static function patientFillableByDefault(): bool
+    {
+        return true;
+    }
+
+    public static function questions(): array
+    {
+        $pain = function (int $number, string $code, string $text, ?string $section = null) {
+            $question = ['code' => $code, 'section' => $section] + self::zeroToTen($number, $text, "0 = nessun dolore\n10 = dolore massimo");
+            // 0 (no pain) is 10 points, 10 (maximum pain) is 0.
+            foreach ($question['options'] as $value => $option) {
+                $question['options'][$value]['score'] = 10 - (int) $value;
+            }
+
+            return $question;
+        };
+        $time = fn (int $number, string $code, string $text, ?string $section = null) => ['code' => $code, 'section' => $section]
+            + self::choice($number, $text, [[0, '0 minuti'], [5, '1-10 minuti'], [8, '11-30 minuti'], [12, '31-60 minuti'], [15, '> 60 minuti']]);
+
+        return [
+            $pain(1, '1A', 'Stando seduto', '1. Indichi per ciascuna situazione il numero da 0 a 10 che descrive meglio il suo dolore (0 = nessun dolore, 10 = dolore massimo).'),
+            $pain(2, '1B', 'Allungandosi con un passo lungo (stride-out stretch)'),
+            $pain(3, '1C', 'A riposo'),
+            $time(4, '2A', 'Stare seduto su una sedia', '2. Qual è il tempo massimo per cui riesce a svolgere queste attività senza avvertire fastidio? (Una risposta per attività)'),
+            $time(5, '2B', 'Guidare l’auto'),
+            $time(6, '2C', 'Correre'),
+            ['code' => '3'] + self::choice(7, 'Quale descrive meglio il suo attuale livello di attività?', [
+                [15, 'Riesco a praticare pienamente lo sport'],
+                [10, 'Riesco a correre, ma non a praticare pienamente lo sport'],
+                [5, 'Non riesco a correre senza dolore'],
+                [0, 'Ho dolore camminando'],
+            ]),
+            ['code' => '4'] + self::choice(8, 'Ha dolorabilità locale (dolore alla pressione) sugli hamstring o sul gluteo?', [
+                [10, 'Nessuna'],
+                [5, 'Lieve'],
+                [0, 'Più che lieve'],
+            ]),
+        ];
+    }
+
+    public static function totalNote(): ?string
+    {
+        return 'Da 0 a 100, più alto è meglio: dolore 1A-1C (10 − risposta, 0-30), tempo senza fastidio 2A-2C (0-45), livello di attività (0-15), dolorabilità locale (0-10). '
+            .'Secondo gli autori una variazione di più di 5,9 punti è significativa (SEM); la minima variazione rilevabile (MDC 95%) è di 16,4 punti.';
+    }
+
+    public static function therapistNote(): ?string
+    {
+        return 'Traduzione italiana NON ufficiale e non validata, fatta da Claude (l’assistente AI del gestionale) dal questionario inglese originale (Blakeney et al., Knee Surg Sports Traumatol Arthrosc 2016, Appendice), perché manca una versione italiana. Confronta i punteggi con cautela con quelli della letteratura.'
+            ."\n\n".'Nell’originale il dolore (domanda 1) si segna su una linea da 0 a 10; qui si sceglie un numero intero. "Stride-out stretch" è l’allungamento degli hamstring fatto con un passo lungo in avanti.';
+    }
+}
