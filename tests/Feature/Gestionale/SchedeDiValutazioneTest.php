@@ -8,6 +8,8 @@ use App\Filament\Resources\EvaluationTemplates\Pages\EvaluationTemplateEditor;
 use App\Models\EvaluationTemplate;
 use App\Scales\AchillesRupture;
 use App\Scales\AchillesTendon;
+use App\Scales\BostonCarpalTunnel;
+use App\Scales\Prwhe;
 use App\Scales\GlutealTendon;
 use App\Scales\Hagos;
 use App\Scales\HamstringTendon;
@@ -57,21 +59,21 @@ class SchedeDiValutazioneTest extends TestCase
     public function libraryFlagCompilabileDalPazienteIsSavedAndUsedByTheQuestionnaire(): void
     {
         // Defaults: the questionnaires the patient fills in.
-        $this->assertSame(['roland_morris', 'achilles', 'oswestry', 'sf36', 'ndi', 'quickdash', 'tsk', 'atrs', 'womac', 'koos', 'visa_h', 'hagos', 'visa_g'], Scales::patientFillable());
+        $this->assertSame(['roland_morris', 'achilles', 'oswestry', 'sf36', 'ndi', 'quickdash', 'tsk', 'atrs', 'womac', 'koos', 'visa_h', 'hagos', 'visa_g', 'prwhe', 'bctq'], Scales::patientFillable());
 
         Livewire::test(SchedeDiValutazione::class)
             ->set('tab', 'library')
             ->assertSee('Compilabile dal paziente')
             ->call('updateTableColumnState', 'patient_fillable', 'achilles', false);
 
-        $this->assertSame(['roland_morris', 'oswestry', 'sf36', 'ndi', 'quickdash', 'tsk', 'atrs', 'womac', 'koos', 'visa_h', 'hagos', 'visa_g'], Scales::patientFillable());
-        $this->assertSame(['roland_morris' => true, 'achilles' => false, 'oswestry' => true, 'sf36' => true, 'ndi' => true, 'quickdash' => true, 'tsk' => true, 'atrs' => true, 'womac' => true, 'koos' => true, 'visa_h' => true, 'hagos' => true, 'visa_g' => true], StudioSetting::query()->first()->data['patient_fillable_scales']);
+        $this->assertSame(['roland_morris', 'oswestry', 'sf36', 'ndi', 'quickdash', 'tsk', 'atrs', 'womac', 'koos', 'visa_h', 'hagos', 'visa_g', 'prwhe', 'bctq'], Scales::patientFillable());
+        $this->assertSame(['roland_morris' => true, 'achilles' => false, 'oswestry' => true, 'sf36' => true, 'ndi' => true, 'quickdash' => true, 'tsk' => true, 'atrs' => true, 'womac' => true, 'koos' => true, 'visa_h' => true, 'hagos' => true, 'visa_g' => true, 'prwhe' => true, 'bctq' => true], StudioSetting::query()->first()->data['patient_fillable_scales']);
 
         // "Invia questionario" of the patient page lists only those.
         $patient = \App\Models\Patient::factory()->create();
         $page = Livewire::withQueryParams(['tab' => 'valutazioni'])
             ->test(\App\Filament\Resources\Patients\Pages\ViewPatient::class, ['record' => $patient->getRouteKey()]);
-        $this->assertSame(['roland_morris', 'oswestry', 'sf36', 'ndi', 'quickdash', 'tsk', 'atrs', 'womac', 'koos', 'visa_h', 'hagos', 'visa_g'], collect($page->instance()->questionnaireSheets())->pluck('key')->all());
+        $this->assertSame(['roland_morris', 'oswestry', 'sf36', 'ndi', 'quickdash', 'tsk', 'atrs', 'womac', 'koos', 'visa_h', 'hagos', 'visa_g', 'prwhe', 'bctq'], collect($page->instance()->questionnaireSheets())->pluck('key')->all());
         $page->call('sendQuestionnaire', 'achilles', 'email')->assertNotified('Scheda non trovata');
     }
 
@@ -89,7 +91,7 @@ class SchedeDiValutazioneTest extends TestCase
         $this->assertSame(\App\Scales\Scale::CATEGORIES, array_keys(\App\Scales\Scale::SUBCATEGORIES));
         $page->assertSee(['Categoria', 'Rachide', 'Arto inferiore', 'Sottocategoria', 'Lombare', 'Caviglia e piede', 'Cosa valuta', 'Popolazione', 'Lombalgia comune, cioè con disabilità lieve-moderata', 'Lombalgia con disabilità medio-alta', 'Severità, monitoraggio del trattamento'])
             ->sortTable('category')
-            ->assertCanSeeTableRecords(['hagos', 'visa_g', 'visa_h', 'atrs', 'achilles', 'koos', 'womac', 'quickdash', 'tsk', 'walk_10m', 'walk_6min', 'ndi', 'oswestry', 'roland_morris', 'sf36'], inOrder: true);
+            ->assertCanSeeTableRecords(['hagos', 'visa_g', 'visa_h', 'atrs', 'achilles', 'koos', 'womac', 'quickdash', 'bctq', 'prwhe', 'tsk', 'walk_10m', 'walk_6min', 'ndi', 'oswestry', 'roland_morris', 'sf36'], inOrder: true);
         // Filter by category and subcategory.
         $page->filterTable('category', ['value' => 'Rachide'])
             ->assertCountTableRecords(3)
@@ -97,7 +99,7 @@ class SchedeDiValutazioneTest extends TestCase
             ->filterTable('category', ['value' => 'Neurologia'])
             ->assertCountTableRecords(0)
             ->resetTableFilters()
-            ->assertCountTableRecords(15)
+            ->assertCountTableRecords(17)
             ->filterTable('category', ['subcategory' => 'Rachide › Lombare'])
             ->assertCountTableRecords(2)
             ->assertCanSeeTableRecords(['oswestry', 'roland_morris'])
@@ -107,7 +109,7 @@ class SchedeDiValutazioneTest extends TestCase
             ->assertCanSeeTableRecords(['quickdash'])
             ->assertCountTableRecords(1)
             ->resetTableFilters()
-            ->assertCountTableRecords(15);
+            ->assertCountTableRecords(17);
 
         // The subcategories follow the category chosen: only its own, all (grouped) without one.
         $this->assertSame(['Rachide › Lombare' => 'Lombare', 'Rachide › Cervicale' => 'Cervicale'], SchedeDiValutazione::subcategoryOptions('Rachide'));
@@ -121,7 +123,7 @@ class SchedeDiValutazioneTest extends TestCase
             ->assertSet('tableDeferredFilters.category.subcategory', null);
 
         // No editor for the scales: only "Anteprima".
-        $page->assertCountTableRecords(15)
+        $page->assertCountTableRecords(17)
             ->assertTableActionExists('preview', record: 'roland_morris')
             ->assertTableActionDoesNotExist('edit', record: 'roland_morris')
             ->assertTableActionDoesNotExist('duplicate', record: 'roland_morris')
@@ -426,6 +428,43 @@ class SchedeDiValutazioneTest extends TestCase
         auth()->logout();
         $this->post("/questionario/{$token}/verifica", ['birth_date' => '1980-01-15']);
         $this->get("/questionario/{$token}")->assertOk()->assertSee('regione del gluteo')->assertDontSee(['Nota per il terapista', 'NON ufficiale', 'Claude']);
+    }
+
+    #[Test]
+    public function theBostonCarpalTunnelHasTwoMeansFrom1To5(): void
+    {
+        $this->assertSame(19, count(BostonCarpalTunnel::questions()));
+        $answers = array_fill_keys(BostonCarpalTunnel::questionKeys(), '1');
+        $answers['q1'] = '5';
+        $answers['q12'] = '3';
+        $answers['q13'] = '4';
+        $domains = BostonCarpalTunnel::domainScores($answers);
+        // Symptoms: (5 + 10 x 1) / 11 = 1,4; function: (3 + 4 + 6 x 1) / 8 = 1,6.
+        $this->assertEquals([1.4, 5], [$domains['symptoms']['score'], $domains['symptoms']['max']]);
+        $this->assertEquals([1.6, 5], [$domains['function']['score'], $domains['function']['max']]);
+
+        Livewire::test(SchedeDiValutazione::class)
+            ->set('tab', 'library')
+            ->mountTableAction('preview', 'bctq')
+            ->assertMountedActionModalSee(['1ª Parte', 'a. Quanto è forte il dolore', 'l. Quante volte ti ha svegliato', '2ª Parte', '8. Fare il bagno e vestirsi', 'Impossibilità', 'Gravità dei sintomi (a-m)', '/ 5']);
+    }
+
+    #[Test]
+    public function thePrwheIsPainPlusHalfTheFunction(): void
+    {
+        $this->assertSame(100, (int) Prwhe::maxScore());
+        $this->assertSame(['q1', 'q2', 'q3', 'q4', 'q5'], Prwhe::requiredKeys());
+        // Pain 3 + 4 = 7, function (5 + 4) / 2 = 4,5; the aesthetics do not count.
+        $answers = ['q1' => '3', 'q2' => '4', 'q6' => '5', 'q12' => '4', 'importance' => 'molto', 'aesthetics' => '10', 'comments' => 'Cicatrice'];
+        $this->assertEquals(11.5, Prwhe::total($answers));
+        $domains = Prwhe::domainScores($answers);
+        $this->assertEquals([7, 50], [$domains['pain']['score'], $domains['pain']['max']]);
+        $this->assertEquals([4.5, 50], [$domains['function']['score'], $domains['function']['max']]);
+
+        Livewire::test(SchedeDiValutazione::class)
+            ->set('tab', 'library')
+            ->mountTableAction('preview', 'prwhe')
+            ->assertMountedActionModalSee(['Gentile Signora', '5. Quanto spesso avverte dolore?', '15. Attività ricreative', 'Aspetto estetico (opzionale)', 'Per nulla', 'Commenti', '/ 100']);
     }
 
     #[Test]

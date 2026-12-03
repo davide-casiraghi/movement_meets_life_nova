@@ -154,9 +154,10 @@ abstract class Scale
      * The scores of the domains (subscales): key => ['label' => ..., 'items' => [question keys],
      * 'sum' => bool, 'min' => int]. A domain is the mean of the points of its questions answered
      * (e.g. SF-36, QuickDASH: 0-100), or their sum with 'sum' => true (e.g. TSK 1 and TSK 2).
-     * With fewer than 'min' answers (default 1) it has no score.
+     * With fewer than 'min' answers (default 1) it has no score. 'max': the highest score shown
+     * (default 100 for a mean, the highest sum for a sum; e.g. 5 for a mean of answers from 1 to 5).
      *
-     * @return array<string, array{label: string, items: list<string>, sum?: bool, min?: int}>
+     * @return array<string, array{label: string, items: list<string>, sum?: bool, min?: int, max?: int}>
      */
     public static function domains(): array
     {
@@ -212,7 +213,7 @@ abstract class Scale
             $scores[$key] = [
                 'label' => $domain['label'],
                 'score' => $score,
-                'max' => $sum ? array_sum(array_intersect_key($highest, array_flip($domain['items']))) : 100,
+                'max' => $domain['max'] ?? ($sum ? array_sum(array_intersect_key($highest, array_flip($domain['items']))) : 100),
             ];
         }
 

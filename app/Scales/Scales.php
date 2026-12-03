@@ -23,6 +23,8 @@ class Scales
         HamstringTendon::class,
         Hagos::class,
         GlutealTendon::class,
+        Prwhe::class,
+        BostonCarpalTunnel::class,
         TenMeterWalk::class,
         SixMinuteWalk::class,
     ];
