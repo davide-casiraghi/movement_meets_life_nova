@@ -42,6 +42,11 @@ class Oswestry extends Scale
         return 'Lombalgia con disabilità medio-alta';
     }
 
+    public static function completionTime(): ?string
+    {
+        return 'Circa 5 minuti';
+    }
+
     public static function description(): ?string
     {
         return 'Indice di disabilità per la lombalgia: valuta quanto il mal di schiena limita la vita quotidiana in 10 aree (intensità del dolore, cura personale, sollevare pesi, camminare, stare seduti, stare in piedi, dormire, vita sessuale, vita sociale, viaggiare).'

@@ -40,6 +40,11 @@ class RolandMorris extends Scale
         return 'Lombalgia comune, cioè con disabilità lieve-moderata';
     }
 
+    public static function completionTime(): ?string
+    {
+        return 'Circa 5 minuti';
+    }
+
     public static function description(): ?string
     {
         return 'Questionario sulla disabilità dovuta al mal di schiena (lombalgia). Il paziente segna, tra 24 affermazioni sulle attività quotidiane, quelle che lo descrivono oggi.'

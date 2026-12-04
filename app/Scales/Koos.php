@@ -66,6 +66,11 @@ class Koos extends Scale
         return 'Lesioni del ginocchio e artrosi (OA) del ginocchio';
     }
 
+    public static function completionTime(): ?string
+    {
+        return 'Circa 10 minuti';
+    }
+
     public static function description(): ?string
     {
         return 'Questionario per i problemi del ginocchio, dal giovane sportivo con lesioni (legamento crociato, menisco, cartilagine) alla persona con artrosi. Contiene le domande del WOMAC e aggiunge sport e qualità di vita.'

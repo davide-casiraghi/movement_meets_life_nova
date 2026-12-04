@@ -44,6 +44,11 @@ class StartBack extends Scale
         return 'Lombalgia, soprattutto nella prima presa in carico';
     }
 
+    public static function completionTime(): ?string
+    {
+        return 'Circa 2 minuti';
+    }
+
     public static function description(): ?string
     {
         return 'Questionario breve (9 domande) per suddividere i pazienti con mal di schiena in tre gruppi di rischio di esito sfavorevole: basso, medio e alto. Le domande 1-4 riguardano aspetti fisici (dolore irradiato, dolore a spalla o collo, cammino, vestirsi), le domande 5-9 i fattori psicosociali (paura del movimento, ansia, catastrofizzazione, umore, fastidio).'

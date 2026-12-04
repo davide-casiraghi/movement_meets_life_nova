@@ -46,6 +46,11 @@ class BostonCarpalTunnel extends Scale
         return 'Sindrome del tunnel carpale (CTS)';
     }
 
+    public static function completionTime(): ?string
+    {
+        return 'Circa 5-10 minuti';
+    }
+
     public static function description(): ?string
     {
         return 'Questionario per la sindrome del tunnel carpale, in due parti: gravità dei sintomi (dolore, torpore, formicolio, debolezza, sintomi notturni) e stato funzionale (8 attività della mano).'

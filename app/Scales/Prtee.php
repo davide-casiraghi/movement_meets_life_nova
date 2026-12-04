@@ -45,6 +45,11 @@ class Prtee extends Scale
         return 'Epicondilite laterale (LET)';
     }
 
+    public static function completionTime(): ?string
+    {
+        return 'Circa 5 minuti';
+    }
+
     public static function description(): ?string
     {
         return 'Questionario per l\'epicondilite laterale (gomito del tennista): dolore e difficoltà nelle attività specifiche e abituali nell\'ultima settimana.'

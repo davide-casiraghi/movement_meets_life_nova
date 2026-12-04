@@ -45,6 +45,11 @@ class AchillesTendon extends Scale
         return 'Tendinopatia achillea cronica (NO rotture complete, donne incinte)';
     }
 
+    public static function completionTime(): ?string
+    {
+        return 'Circa 5 minuti';
+    }
+
     public static function description(): ?string
     {
         return 'Questionario specifico per la tendinopatia achillea (corpo del tendine). Valuta la gravità dei sintomi e quanto limitano le attività: rigidità e dolore, carico in piedi, saltelli, partecipazione allo sport.'

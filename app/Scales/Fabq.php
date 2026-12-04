@@ -44,6 +44,11 @@ class Fabq extends Scale
         return 'Lombalgia (acuta e cronica)';
     }
 
+    public static function completionTime(): ?string
+    {
+        return 'Circa 5 minuti';
+    }
+
     public static function description(): ?string
     {
         return 'Valuta quanto il paziente crede che l’attività fisica e il lavoro causino o peggiorino il suo mal di schiena: credenze che portano a evitare il movimento e che si associano a una maggiore disabilità e a un rientro al lavoro più difficile.'

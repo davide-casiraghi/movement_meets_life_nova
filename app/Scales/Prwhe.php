@@ -45,6 +45,11 @@ class Prwhe extends Scale
         return 'Disturbi muscoloscheletrici di mano e polso';
     }
 
+    public static function completionTime(): ?string
+    {
+        return 'Circa 5 minuti';
+    }
+
     public static function description(): ?string
     {
         return 'Questionario per i disturbi muscoloscheletrici di polso e mano (es. fratture del radio distale, artrosi, tendinopatie, esiti di chirurgia). Valuta dolore e funzione (attività specifiche e usuali); l\'aspetto estetico è facoltativo.'

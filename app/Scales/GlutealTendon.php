@@ -43,6 +43,11 @@ class GlutealTendon extends Scale
         return 'Sindrome dolorosa del grande trocantere (tendinopatia glutea)';
     }
 
+    public static function completionTime(): ?string
+    {
+        return 'Circa 5 minuti';
+    }
+
     public static function description(): ?string
     {
         return 'Questionario specifico per la tendinopatia glutea (sindrome dolorosa del grande trocantere): dolore, stare sdraiati sul fianco, scale, rampe, alzarsi dopo essere stati seduti, lavori domestici, esercizio, attività in carico.'

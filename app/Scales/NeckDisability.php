@@ -41,6 +41,11 @@ class NeckDisability extends Scale
         return 'Dolore cervicale';
     }
 
+    public static function completionTime(): ?string
+    {
+        return 'Circa 5 minuti';
+    }
+
     public static function description(): ?string
     {
         return 'Indice di disabilità per il dolore cervicale, derivato dall\'Oswestry. 10 aree: intensità del dolore, cura personale, sollevare pesi, leggere, mal di testa, concentrazione, lavoro, guidare, dormire, tempo libero.'

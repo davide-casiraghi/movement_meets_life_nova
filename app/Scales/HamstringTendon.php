@@ -44,6 +44,11 @@ class HamstringTendon extends Scale
         return 'Tendinopatia prossimale degli hamstring, soprattutto in sportivi';
     }
 
+    public static function completionTime(): ?string
+    {
+        return 'Circa 5 minuti';
+    }
+
     public static function description(): ?string
     {
         return 'Questionario specifico per la tendinopatia prossimale degli hamstring, con la stessa struttura degli altri VISA: dolore nelle posizioni e nelle attività che caricano il tendine e partecipazione allo sport.'

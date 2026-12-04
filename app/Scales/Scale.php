@@ -69,6 +69,15 @@ abstract class Scale
     /** "Popolazione": the patients the scale is meant for. */
     abstract public static function population(): string;
 
+    /**
+     * "Tempo" of the "Descrizione scala" (last, after "Compilazione"): to fill in the questionnaire
+     * or carry out the test, an indication as reported in the literature. Null: not shown.
+     */
+    public static function completionTime(): ?string
+    {
+        return null;
+    }
+
     /** When the scale was last changed (Y-m-d), shown as "Ultima modifica". */
     abstract public static function updatedOn(): string;
 

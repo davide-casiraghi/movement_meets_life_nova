@@ -77,6 +77,11 @@ class Cait extends Scale
         return 'Distorsioni di caviglia e instabilità cronica di caviglia (CAI)';
     }
 
+    public static function completionTime(): ?string
+    {
+        return 'Circa 2-3 minuti';
+    }
+
     public static function description(): ?string
     {
         return 'Questionario breve (9 domande) sulla percezione di instabilità della caviglia: dolore, sensazione di caviglia instabile nelle attività quotidiane, nei cambi di direzione, nelle scale, in appoggio monopodalico e nei salti, capacità di evitare il cedimento e tempo di recupero dopo una distorsione. È raccomandato dall’International Ankle Consortium per identificare l’instabilità cronica di caviglia.'

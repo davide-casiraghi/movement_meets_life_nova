@@ -66,6 +66,11 @@ class Hagos extends Scale
         return 'Giovani (>18 anni) fino a mezza età';
     }
 
+    public static function completionTime(): ?string
+    {
+        return 'Circa 10 minuti';
+    }
+
     public static function description(): ?string
     {
         return 'Questionario per il dolore d\'anca e d\'inguine nei giovani e negli adulti fisicamente attivi (es. pubalgia, conflitto femoro-acetabolare). Sei sezioni: sintomi, dolore, funzione nella vita quotidiana, funzione nello sport e nelle attività ricreative, partecipazione all\'attività fisica, qualità di vita.'

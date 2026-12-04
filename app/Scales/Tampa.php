@@ -43,6 +43,11 @@ class Tampa extends Scale
         return 'Dolore muscoloscheletrico, soprattutto cronico';
     }
 
+    public static function completionTime(): ?string
+    {
+        return 'Circa 5 minuti';
+    }
+
     public static function description(): ?string
     {
         return 'Valuta la kinesiofobia: la paura del movimento e di farsi male di nuovo legata al dolore. Il paziente indica quanto è d\'accordo con 13 affermazioni.'

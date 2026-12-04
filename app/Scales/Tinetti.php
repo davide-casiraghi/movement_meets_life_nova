@@ -42,6 +42,11 @@ class Tinetti extends Scale
         return 'Anziani, pazienti a rischio di caduta, patologie neurologiche';
     }
 
+    public static function completionTime(): ?string
+    {
+        return 'Circa 10 minuti';
+    }
+
     public static function description(): ?string
     {
         return 'Test osservazionale dell’equilibrio e del cammino: il terapista osserva il paziente da seduto, nell’alzarsi, in piedi (anche a occhi chiusi e con una spinta), nel girarsi di 360° e nel sedersi, poi durante il cammino (inizio, lunghezza e altezza del passo, simmetria, continuità, traiettoria, tronco, base d’appoggio).'

@@ -91,6 +91,11 @@ class SchedeDiValutazioneTest extends TestCase
         $this->assertStringContainsString('Cosa valuta', $oswestry['description']);
         $this->assertStringContainsString(e(\App\Scales\Oswestry::assesses()), $oswestry['description']);
         $page->assertSee('Descrizione scala');
+        // Every scale has its "Tempo", the last line after "Compilazione".
+        foreach (\App\Scales\Scales::all() as $scale) {
+            $this->assertNotNull($scale::completionTime(), $scale);
+        }
+        $this->assertMatchesRegularExpression('#<dt>Compilazione</dt>.*?</div>\s*<div><dt>Tempo</dt><dd>Circa 10 minuti</dd>#s', view('filament.gestionale.scales.description', ['scale' => \App\Scales\Tinetti::class])->render());
         $page->call('sendQuestionnaire', 'achilles', 'email')->assertNotified('Scheda non trovata');
     }
 
@@ -653,7 +658,7 @@ class SchedeDiValutazioneTest extends TestCase
         Livewire::test(SchedeDiValutazione::class)
             ->set('tab', 'library')
             ->mountTableAction('description', 'oswestry')
-            ->assertMountedActionModalSee(['Descrizione scala', 'Oswestry Disability Index (ODI)', 'Rachide › Lombare', 'Cosa valuta', 'Popolazione', 'Questionario, compilabile anche dal paziente', 'Monticone et al., Spine 2009'])
+            ->assertMountedActionModalSee(['Descrizione scala', 'Oswestry Disability Index (ODI)', 'Rachide › Lombare', 'Cosa valuta', 'Popolazione', 'Questionario, compilabile anche dal paziente', 'Circa 5 minuti', 'Monticone et al., Spine 2009'])
             ->assertMountedActionModalDontSee('Ultima modifica');
 
         Livewire::test(SchedeDiValutazione::class)

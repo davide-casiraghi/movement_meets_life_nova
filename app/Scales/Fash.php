@@ -44,6 +44,11 @@ class Fash extends Scale
         return 'Lesioni acute degli hamstring (sportivi)';
     }
 
+    public static function completionTime(): ?string
+    {
+        return 'Circa 10 minuti';
+    }
+
     public static function description(): ?string
     {
         return 'Misura la gravità e l’impatto dei sintomi di una lesione acuta degli hamstring (ischiocrurali) sulla funzione e sull’attività sportiva: dolore a riposo, nel cammino, nella corsa e nello sprint, negli allungamenti statico e dinamico e nell’affondo, ripresa dell’allenamento, esercizio Nordic e salti su una gamba.'

@@ -41,6 +41,11 @@ class TenMeterWalk extends Scale
         return 'Adulti con disturbi del cammino (neurologici, ortopedici, anziani)';
     }
 
+    public static function completionTime(): ?string
+    {
+        return 'Circa 5 minuti';
+    }
+
     public static function description(): ?string
     {
         return 'Test di performance: misura la velocità del cammino su 10 metri, a velocità confortevole e, se serve, massima. Il percorso è di 14 m e si cronometrano i 10 m centrali, per escludere accelerazione e decelerazione.'

@@ -56,6 +56,11 @@ class CentralSensitization extends Scale
         return 'Dolore cronico';
     }
 
+    public static function completionTime(): ?string
+    {
+        return 'Circa 5-10 minuti';
+    }
+
     public static function description(): ?string
     {
         return 'Questionario di screening dei sintomi associati alla sensibilizzazione centrale: un’aumentata risposta del sistema nervoso centrale che amplifica il dolore e si accompagna spesso a stanchezza, disturbi del sonno, della concentrazione e dell’umore, ipersensibilità a luce e odori.'

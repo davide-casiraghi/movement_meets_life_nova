@@ -42,6 +42,11 @@ class Phat extends Scale
         return 'Avulsione prossimale dei tendini hamstring (prima e dopo la chirurgia)';
     }
 
+    public static function completionTime(): ?string
+    {
+        return 'Circa 5 minuti';
+    }
+
     public static function description(): ?string
     {
         return 'Questionario breve per l’avulsione prossimale dei tendini hamstring dalla tuberosità ischiatica: dolore (da seduto, in allungamento, a riposo), tempo massimo senza fastidio da seduti, alla guida e nella corsa, livello di attività e dolorabilità locale.'

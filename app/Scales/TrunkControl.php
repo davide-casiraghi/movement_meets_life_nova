@@ -47,6 +47,11 @@ class TrunkControl extends Scale
         return 'Ictus e altre patologie neurologiche, soprattutto in fase acuta e subacuta';
     }
 
+    public static function completionTime(): ?string
+    {
+        return 'Circa 5 minuti';
+    }
+
     public static function description(): ?string
     {
         return 'Test osservazionale rapido del controllo del tronco: il paziente, sul lettino, rotola verso il lato malato e verso il lato sano, mantiene l’equilibrio seduto sul bordo del lettino senza appoggiare i piedi per almeno 30 secondi e si mette seduto dalla posizione distesa.'

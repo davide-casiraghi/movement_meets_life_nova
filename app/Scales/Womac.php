@@ -46,6 +46,11 @@ class Womac extends Scale
         return 'Artrosi (OA) di anca e ginocchio';
     }
 
+    public static function completionTime(): ?string
+    {
+        return 'Circa 5-10 minuti';
+    }
+
     public static function description(): ?string
     {
         return 'Questionario per l\'artrosi di anca e ginocchio: valuta dolore, rigidità e funzione fisica nella vita quotidiana con 24 domande.'

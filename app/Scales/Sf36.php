@@ -59,6 +59,11 @@ class Sf36 extends Scale
         return 'Adulti, qualsiasi condizione di salute';
     }
 
+    public static function completionTime(): ?string
+    {
+        return 'Circa 10 minuti';
+    }
+
     public static function description(): ?string
     {
         return 'Questionario generico sullo stato di salute e sulla qualità di vita, non legato a una patologia. 36 domande descrivono 8 dimensioni: attività fisica, limitazioni dovute alla salute fisica, dolore fisico, salute in generale, vitalità, attività sociali, limitazioni dovute allo stato emotivo, salute mentale.'

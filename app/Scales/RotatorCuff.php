@@ -54,6 +54,11 @@ class RotatorCuff extends Scale
         return 'Lesioni della cuffia dei rotatori';
     }
 
+    public static function completionTime(): ?string
+    {
+        return 'Circa 10 minuti';
+    }
+
     public static function description(): ?string
     {
         return 'Questionario sulla qualità di vita nelle patologie della cuffia dei rotatori, in 5 sezioni: sintomi e disturbi fisici, lavoro, sport e attività ricreative, stile di vita, aspetti sociali ed emotivi.'

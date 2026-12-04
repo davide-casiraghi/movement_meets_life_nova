@@ -60,6 +60,11 @@ class Hoos extends Scale
         return 'Disturbi dell’anca e artrosi (OA) dell’anca';
     }
 
+    public static function completionTime(): ?string
+    {
+        return 'Circa 10 minuti';
+    }
+
     public static function description(): ?string
     {
         return 'Questionario per i problemi dell’anca, dal giovane attivo con dolore o lesioni dell’anca alla persona con artrosi o protesi. È la versione per l’anca del KOOS: contiene le domande del WOMAC e aggiunge sport, tempo libero e qualità della vita.'
