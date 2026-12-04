@@ -546,6 +546,20 @@
     .gest-ev-sheet-menu button { display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.5rem 0.6rem; border-radius: 0.35rem; font-size: 0.875rem; color: #374151; text-align: left; }
     .gest-ev-sheet-menu button:hover { background: #f3f4f6; }
     .gest-ev-description-backdrop { z-index: 45; }
+    /* "Invia questionario" › "Anteprima del messaggio". */
+    .gest-ev-chooser-step { display: contents; }
+    .gest-ev-message { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.5rem 1.5rem 0.75rem; overflow-y: auto; }
+    .gest-ev-message-sheet { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.4rem; font-size: 0.85rem; font-weight: 600; color: var(--gest-accent); }
+    .gest-ev-message label { font-size: 0.85rem; font-weight: 600; color: #374151; }
+    .gest-ev-message-field { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 0.4rem; }
+    .gest-ev-message input[type="text"] { width: 100%; padding: 0.5rem 0.75rem; border: 1px solid #d1d5db; border-radius: 0.45rem; font-size: 0.9rem; }
+    .gest-ev-message input[type="text"]:focus { outline: none; border-color: var(--gest-accent); box-shadow: 0 0 0 2px #c7d2fe; }
+    .gest-ev-message textarea { width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #d1d5db; border-radius: 0.45rem; font-size: 0.9rem; line-height: 1.45; resize: vertical; }
+    .gest-ev-message textarea:focus { outline: none; border-color: var(--gest-accent); box-shadow: 0 0 0 2px #c7d2fe; }
+    .gest-ev-message-count { align-self: flex-end; font-size: 0.75rem; color: #9ca3af; }
+    .gest-ev-message-auto { padding: 0.6rem 0.75rem; border-radius: 0.45rem; background: #f3f4f6; font-size: 0.8rem; color: #4b5563; white-space: pre-line; }
+    .gest-ev-message-auto strong { display: block; margin-bottom: 0.2rem; color: #374151; }
+    .gest-ev-message-privacy { font-size: 0.75rem; color: #6b7280; }
     .gest-ev-description { display: flex; flex-direction: column; width: 100%; max-width: 42rem; max-height: 88vh; border-radius: 0.6rem; background: #fff; box-shadow: 0 20px 40px #0000004d; }
     .gest-ev-description-body { padding: 1.5rem; overflow-y: auto; }
     /* Violet title band, as the "Descrizione scala" modal of the Scale di valutazione. */

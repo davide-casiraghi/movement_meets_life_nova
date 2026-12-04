@@ -1,7 +1,14 @@
 <x-mail::message>
+@if (filled($body))
+@foreach (preg_split('/\n\s*\n/', $body) as $paragraph)
+{!! nl2br(e($paragraph)) !!}
+
+@endforeach
+@else
 Ciao {{ $firstName }},
 
 {{ $studio ?: 'lo studio' }} ti chiede di compilare un breve questionario. Bastano pochi minuti.
+@endif
 
 <x-mail::button :url="$url">
 Compila il questionario

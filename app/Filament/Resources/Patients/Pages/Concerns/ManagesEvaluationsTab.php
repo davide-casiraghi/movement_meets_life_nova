@@ -199,6 +199,8 @@ trait ManagesEvaluationsTab
                 'date' => 'Scale di valutazione · '.Carbon::parse($scale::updatedOn())->locale('it')->translatedFormat('j M Y'),
                 'time' => Carbon::parse($scale::updatedOn())->timestamp,
                 'subcategory' => $scale::category().' › '.$scale::subcategory(),
+                // The message proposed in "Anteprima del messaggio", with the time of this sheet.
+                'message' => Questionnaires::defaultMessage($this->getRecord(), $scale),
                 'description' => view('filament.gestionale.scales.description', ['scale' => $scale])->render(),
             ])->values()->all();
     }
@@ -229,18 +231,46 @@ trait ManagesEvaluationsTab
             'email' => filled($patient->email),
             'whatsapp' => $patient->whatsappNumber() !== null,
             'birthDate' => $patient->birth_date !== null,
+            // "Anteprima del messaggio": to whom, and the message proposed.
+            'emailAddress' => (string) $patient->email,
+            'mobile' => (string) $patient->mobile,
+            'linkNote' => Questionnaires::linkNote(),
+            'messageMax' => Questionnaires::MESSAGE_MAX,
+            'subject' => Questionnaires::defaultSubject(),
+            'subjectMax' => Questionnaires::SUBJECT_MAX,
         ];
     }
 
     /**
-     * "Invia questionario": the link to the chosen sheet, by email (sent here) or WhatsApp
-     * (returns the wa.me URL with the message ready, opened by the browser). Null when not sent.
+     * "Invia questionario": the link to the chosen sheet with the message of "Anteprima del
+     * messaggio" (the proposed one when null), by email (sent here) or WhatsApp (returns the wa.me
+     * URL with the message ready, opened by the browser). Null when not sent.
      */
-    public function sendQuestionnaire(string $sheet, string $channel = 'email'): ?string
+    public function sendQuestionnaire(string $sheet, string $channel = 'email', ?string $message = null, ?string $subject = null): ?string
     {
         abort_unless(auth()->user()->can('create', PatientEvaluation::class), 403);
 
         $patient = $this->getRecord();
+        if ($message !== null && blank($message)) {
+            Notification::make()->title('Scrivi il messaggio')->danger()->send();
+
+            return null;
+        }
+        if ($message !== null && mb_strlen($message) > Questionnaires::MESSAGE_MAX) {
+            Notification::make()->title('Il messaggio può avere al massimo '.Questionnaires::MESSAGE_MAX.' caratteri')->danger()->send();
+
+            return null;
+        }
+        if ($channel === 'email' && $subject !== null && blank($subject)) {
+            Notification::make()->title('Scrivi l’oggetto dell’email')->danger()->send();
+
+            return null;
+        }
+        if ($subject !== null && mb_strlen($subject) > Questionnaires::SUBJECT_MAX) {
+            Notification::make()->title('L’oggetto può avere al massimo '.Questionnaires::SUBJECT_MAX.' caratteri')->danger()->send();
+
+            return null;
+        }
         if ($problem = Questionnaires::problem($patient, $sheet, $channel)) {
             Notification::make()->title($problem)->danger()->send();
 
@@ -248,7 +278,7 @@ trait ManagesEvaluationsTab
         }
 
         try {
-            $url = Questionnaires::send($patient, $sheet, $channel);
+            $url = Questionnaires::send($patient, $sheet, $channel, $message, $channel === 'email' ? $subject : null);
         } catch (\Throwable $e) {
             report($e);
             Notification::make()->title('Invio non riuscito')->body('Riprova tra poco.')->danger()->send();

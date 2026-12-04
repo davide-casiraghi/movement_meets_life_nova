@@ -48,11 +48,42 @@ class Questionnaires
         };
     }
 
+    /** The longest message and subject the physiotherapist can write ("Anteprima del messaggio"). */
+    public const MESSAGE_MAX = 2000;
+
+    public const SUBJECT_MAX = 150;
+
+    /** The email subject proposed in "Anteprima del messaggio". */
+    public static function defaultSubject(): string
+    {
+        return QuestionnaireMail::defaultSubject(self::studioName());
+    }
+
     /**
-     * Creates the link and sends it: by email right away, for WhatsApp returns the wa.me URL
-     * with the message ready (sent from WhatsApp by the physiotherapist).
+     * The message proposed in "Anteprima del messaggio", that the physiotherapist can change, with
+     * the time it takes ("Tempo" of the scale). No health data: not even the name of the
+     * questionnaire. The link is added after it.
+     *
+     * @param  class-string<Scale>|null  $scale
      */
-    public static function send(Patient $patient, string $scaleKey, string $channel): ?string
+    public static function defaultMessage(Patient $patient, ?string $scale = null): string
+    {
+        $studio = self::studioName();
+        $time = $scale ? $scale::completionTime() : null;
+
+        return 'Ciao '.trim((string) $patient->first_name).",\n\n"
+            .'prima della nostra sessione ti chiedo di compilare un breve questionario: '
+            ."mi aiuterà a capire da dove partiamo, a fissare insieme gli obiettivi e a monitorare i tuoi miglioramenti.\n\n"
+            .($time ? 'Per compilarlo servono '.mb_strtolower(mb_substr($time, 0, 1)).mb_substr($time, 1).".\n\n" : '')
+            .'Grazie e a presto'.($studio ? ",\n{$studio}" : '!');
+    }
+
+    /**
+     * Creates the link and sends it with the message (the proposed one when null): by email right
+     * away, for WhatsApp returns the wa.me URL with the message ready (sent from WhatsApp by the
+     * physiotherapist). The link and how it works are always added after the message.
+     */
+    public static function send(Patient $patient, string $scaleKey, string $channel, ?string $message = null, ?string $subject = null): ?string
     {
         if ($problem = self::problem($patient, $scaleKey, $channel)) {
             throw new InvalidArgumentException($problem);
@@ -61,6 +92,7 @@ class Questionnaires
         [$request, $token] = QuestionnaireRequest::issue($patient, $scaleKey, $channel);
         $url = $request->url($token);
         $studio = self::studioName();
+        $message = filled($message) ? trim(str_replace("\r\n", "\n", $message)) : self::defaultMessage($patient, self::scale($scaleKey));
 
         AccessLog::record('questionnaire_sent', $patient, ['sheet' => self::scale($scaleKey)::name(), 'channel' => $channel]);
 
@@ -70,14 +102,14 @@ class Questionnaires
                 studio: $studio,
                 url: $url,
                 days: QuestionnaireRequest::DAYS,
+                body: $message,
+                customSubject: filled($subject) ? trim($subject) : null,
             ));
 
             return null;
         }
 
-        // No health data in the message: only the link.
-        $text = "Ciao {$patient->first_name}, ".($studio ?: 'lo studio')." ti chiede di compilare un breve questionario: {$url}\n"
-            .'Il link vale '.QuestionnaireRequest::DAYS.' giorni e ti verrà chiesta la tua data di nascita.';
+        $text = $message."\n\n".self::linkNote($url);
 
         return 'https://wa.me/'.$patient->whatsappNumber().'?text='.rawurlencode($text);
     }
@@ -135,6 +167,13 @@ class Questionnaires
 
             return $result;
         });
+    }
+
+    /** Added after the WhatsApp message: the link and how it works. */
+    public static function linkNote(?string $url = null): string
+    {
+        return 'Compila il questionario qui: '.($url ?? '[link al questionario]')."\n"
+            .'Il link vale '.QuestionnaireRequest::DAYS.' giorni e ti verrà chiesta la tua data di nascita.';
     }
 
     private static function studioName(): string

@@ -169,6 +169,16 @@
                     search: '', subcategory: '', page: 0, perPage: 6, selected: null, sending: false,
                     {{-- The sheet whose three-dot menu is open, and the one whose "Descrizione scala" is shown. --}}
                     menu: null, described: null,
+                    {{-- "Anteprima del messaggio": the channel chosen and the message, editable before sending. --}}
+                    channel: null, message: '', subject: '',
+                    preview(channel) {
+                        if (! this.selected) { return; }
+                        // The message proposed for this sheet, unless the physiotherapist has already written one.
+                        const sheet = this.sheets.find((s) => s.key === this.selected);
+                        if (this.message.trim() === '' || this.sheets.some((s) => s.message === this.message)) { this.message = sheet.message; }
+                        if (this.subject.trim() === '') { this.subject = this.contacts.subject; }
+                        this.channel = channel;
+                    },
                     get filtered() {
                         const term = this.search.toLowerCase().trim();
                         const list = this.sheets.filter((s) => s.name.toLowerCase().includes(term) && (! this.subcategory || s.subcategory === this.subcategory));
@@ -176,25 +186,51 @@
                     },
                     get pages() { return Math.max(1, Math.ceil(this.filtered.length / this.perPage)); },
                     get visible() { return this.filtered.slice(this.page * this.perPage, (this.page + 1) * this.perPage); },
-                    async send(channel) {
-                        if (! this.selected || this.sending) { return; }
+                    async send() {
+                        const channel = this.channel;
+                        if (! this.selected || ! channel || this.sending || this.message.trim() === '' || (channel === 'email' && this.subject.trim() === '')) { return; }
                         this.sending = true;
                         // WhatsApp: the tab is opened now (a tab opened after the answer would be blocked).
                         const tab = channel === 'whatsapp' ? window.open('', '_blank') : null;
-                        const url = await $wire.sendQuestionnaire(this.selected, channel);
+                        const url = await $wire.sendQuestionnaire(this.selected, channel, this.message, channel === 'email' ? this.subject : null);
                         this.sending = false;
                         if (tab) { url ? (tab.location.href = url) : tab.close(); }
-                        if (url !== null || channel === 'email') { questionnaire = false; this.selected = null; }
+                        if (url !== null) { questionnaire = false; this.selected = null; this.channel = null; this.message = ''; this.subject = ''; }
                     },
                  }"
                  x-effect="search; subcategory; page = Math.min(page, pages - 1)">
                 <header class="gest-ev-chooser-head">
                     <div>
-                        <h2 id="gest-ev-questionnaire-title">Invia questionario</h2>
-                        <p>Scegli una scheda delle Scale di valutazione da inviare al paziente.</p>
+                        <h2 id="gest-ev-questionnaire-title" x-text="channel ? 'Anteprima del messaggio' : 'Invia questionario'">Invia questionario</h2>
+                        <p x-show="! channel">Scegli una scheda delle Scale di valutazione da inviare al paziente.</p>
+                        <p x-show="channel" x-cloak x-text="channel === 'email' ? 'Per email a ' + contacts.emailAddress : 'Su WhatsApp al ' + contacts.mobile"></p>
                     </div>
-                    <button type="button" x-on:click="questionnaire = false" aria-label="Chiudi"><x-filament::icon icon="heroicon-m-x-mark" class="gest-icon" /></button>
+                    <button type="button" x-on:click="questionnaire = false; channel = null" aria-label="Chiudi"><x-filament::icon icon="heroicon-m-x-mark" class="gest-icon" /></button>
                 </header>
+                {{-- Step 2: the message, editable; the link is added after it. --}}
+                <div class="gest-ev-message" x-show="channel" x-cloak>
+                    <p class="gest-ev-message-sheet">
+                        <x-filament::icon icon="heroicon-s-document-text" class="gest-icon-sm" />
+                        <span x-text="sheets.find((s) => s.key === selected)?.name"></span>
+                    </p>
+                    <template x-if="channel === 'email'">
+                        <div class="gest-ev-message-field">
+                            <label for="gest-ev-message-subject">Oggetto</label>
+                            <input id="gest-ev-message-subject" type="text" x-model="subject" x-bind:maxlength="contacts.subjectMax">
+                        </div>
+                    </template>
+                    <label for="gest-ev-message-text">Messaggio</label>
+                    <textarea id="gest-ev-message-text" rows="9" x-model="message" x-bind:maxlength="contacts.messageMax"></textarea>
+                    <small class="gest-ev-message-count" x-text="message.length + ' / ' + contacts.messageMax"></small>
+                    <div class="gest-ev-message-auto">
+                        <strong>Aggiunto in automatico in fondo</strong>
+                        <p x-show="channel === 'email'">Il pulsante «Compila il questionario» e la nota: il link vale {{ \App\Models\QuestionnaireRequest::DAYS }} giorni, si può usare una sola volta e chiede la data di nascita.</p>
+                        <p x-show="channel === 'whatsapp'" x-text="contacts.linkNote"></p>
+                    </div>
+                    <p class="gest-ev-message-privacy">Il nome del questionario non viene scritto nel messaggio, per non rivelare dati sulla salute.</p>
+                </div>
+
+                <div class="gest-ev-chooser-step" x-show="! channel">
                 <div class="gest-ev-chooser-tools">
                     <label class="gest-ev-chooser-search">
                         <x-filament::icon icon="heroicon-m-magnifying-glass" class="gest-icon" />
@@ -260,14 +296,23 @@
                     </div>
                 </div>
                 <p class="gest-ev-chooser-note" x-show="! contacts.birthDate">Per inviare il questionario inserisci la data di nascita del paziente: al paziente verrà chiesta per aprirlo.</p>
-                <div class="gest-ev-chooser-buttons">
+                </div>
+                <div class="gest-ev-chooser-buttons" x-show="channel" x-cloak>
+                    <button type="button" class="gest-hours-btn-light" x-on:click="channel = null">Indietro</button>
+                    <button type="button" class="gest-hours-btn" x-bind:class="channel === 'whatsapp' && 'gest-ev-btn-whatsapp'" x-on:click="send()" x-bind:disabled="sending || message.trim() === '' || (channel === 'email' && subject.trim() === '')">
+                        <span x-show="channel === 'email'"><x-filament::icon icon="heroicon-m-envelope" class="gest-icon-sm" /></span>
+                        <img x-show="channel === 'whatsapp'" src="{{ asset('images/gestionale/whatsapp.png') }}" alt="" width="18" height="18">
+                        <span x-text="channel === 'email' ? 'Invia' : 'Apri WhatsApp e invia'"></span>
+                    </button>
+                </div>
+                <div class="gest-ev-chooser-buttons" x-show="! channel">
                     <button type="button" class="gest-hours-btn-light" x-on:click="questionnaire = false">Annulla</button>
-                    <button type="button" class="gest-hours-btn" x-on:click="send('email')" x-bind:disabled="! selected || sending || ! contacts.birthDate || ! contacts.email"
-                            x-bind:title="contacts.email ? 'Invia il link per email' : 'Il paziente non ha un indirizzo email'">
+                    <button type="button" class="gest-hours-btn" x-on:click="preview('email')" x-bind:disabled="! selected || sending || ! contacts.birthDate || ! contacts.email"
+                            x-bind:title="contacts.email ? 'Anteprima del messaggio per email' : 'Il paziente non ha un indirizzo email'">
                         <x-filament::icon icon="heroicon-m-envelope" class="gest-icon-sm" /> Invia per email
                     </button>
-                    <button type="button" class="gest-hours-btn gest-ev-btn-whatsapp" x-on:click="send('whatsapp')" x-bind:disabled="! selected || sending || ! contacts.birthDate || ! contacts.whatsapp"
-                            x-bind:title="contacts.whatsapp ? 'Prepara il messaggio su WhatsApp' : 'Il paziente non ha un cellulare valido'">
+                    <button type="button" class="gest-hours-btn gest-ev-btn-whatsapp" x-on:click="preview('whatsapp')" x-bind:disabled="! selected || sending || ! contacts.birthDate || ! contacts.whatsapp"
+                            x-bind:title="contacts.whatsapp ? 'Anteprima del messaggio su WhatsApp' : 'Il paziente non ha un cellulare valido'">
                         <img src="{{ asset('images/gestionale/whatsapp.png') }}" alt="" width="18" height="18"> Invia su WhatsApp
                     </button>
                 </div>

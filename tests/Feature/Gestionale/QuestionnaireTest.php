@@ -91,6 +91,44 @@ class QuestionnaireTest extends TestCase
     }
 
     #[Test]
+    public function theMessageIsProposedAndCanBeChangedBeforeSending(): void
+    {
+        // The proposed message: greeting and why the questionnaire, no name of the questionnaire.
+        $proposed = collect($this->page()->instance()->questionnaireSheets())->firstWhere('key', 'roland_morris')['message'];
+        $this->assertStringStartsWith('Ciao Mario,', $proposed);
+        $this->assertStringContainsString('prima della nostra sessione ti chiedo di compilare un breve questionario', $proposed);
+        $this->assertStringContainsString('capire da dove partiamo, a fissare insieme gli obiettivi e a monitorare i tuoi miglioramenti', $proposed);
+        // The time of the sheet, before the greeting.
+        $this->assertStringContainsString("Per compilarlo servono circa 5 minuti.\n\nGrazie e a presto", $proposed);
+        $this->assertStringContainsString('servono circa 10 minuti.', collect($this->page()->instance()->questionnaireSheets())->firstWhere('key', 'sf36')['message']);
+
+        // By email: the message changed, then the button with the link.
+        Mail::fake();
+        $this->assertStringStartsWith('Questionario da compilare', $this->page()->instance()->questionnaireContacts()['subject']);
+        $this->page()->call('sendQuestionnaire', 'roland_morris', 'email', "Ciao Mario,\n\nci vediamo giovedì: compila questo prima, grazie!", 'Prima della seduta di giovedì')
+            ->assertNotified('Questionario inviato per email');
+        Mail::assertSent(QuestionnaireMail::class, function (QuestionnaireMail $mail) {
+            $html = $mail->render();
+
+            return $mail->envelope()->subject === 'Prima della seduta di giovedì'
+                && str_contains($html, 'ci vediamo giovedì: compila questo prima, grazie!')
+                && str_contains($html, 'Compila il questionario')
+                && ! str_contains($html, 'da dove partiamo');
+        });
+
+        // On WhatsApp: the message changed, then the link.
+        $url = $this->page()->instance()->sendQuestionnaire('roland_morris', 'whatsapp', 'Ciao Mario, a giovedì!');
+        $text = rawurldecode(substr($url, strpos($url, '=') + 1));
+        $this->assertStringStartsWith("Ciao Mario, a giovedì!\n\nCompila il questionario qui: ", $text);
+        $this->assertStringContainsString('/questionario/', $text);
+
+        // An empty message is not sent.
+        $this->page()->call('sendQuestionnaire', 'roland_morris', 'email', '   ')->assertNotified('Scrivi il messaggio');
+        $this->page()->call('sendQuestionnaire', 'roland_morris', 'email', 'Ciao', ' ')->assertNotified('Scrivi l’oggetto dell’email');
+        $this->assertSame(2, QuestionnaireRequest::count());
+    }
+
+    #[Test]
     public function itCannotBeSentWithoutBirthDateOrContacts(): void
     {
         $this->patient->update(['birth_date' => null]);
