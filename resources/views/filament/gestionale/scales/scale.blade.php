@@ -48,7 +48,7 @@
      @endif
 >
     @if ($scale::instructions())
-        {{-- A blank line in the instructions starts a new paragraph. --}}
+        {{-- A blank line in the instructions starts a new paragraph, a single line break a new line. --}}
         <div class="gest-scale-instructions">
             @foreach (preg_split('/\n\s*\n/', $scale::instructions()) as $paragraph)
                 <p>{{ $paragraph }}</p>

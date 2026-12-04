@@ -13,6 +13,7 @@ use App\Scales\Tinetti;
 use App\Scales\StartBack;
 use App\Scales\Cait;
 use App\Scales\Hoos;
+use App\Scales\Lefs;
 use App\Scales\Phat;
 use App\Scales\Fash;
 use App\Scales\CentralSensitization;
@@ -71,21 +72,21 @@ class SchedeDiValutazioneTest extends TestCase
     public function libraryFlagCompilabileDalPazienteIsSavedAndUsedByTheQuestionnaire(): void
     {
         // Defaults: the questionnaires the patient fills in.
-        $this->assertSame(['roland_morris', 'achilles', 'oswestry', 'sf36', 'ndi', 'quickdash', 'tsk', 'atrs', 'womac', 'koos', 'visa_h', 'hagos', 'visa_g', 'prwhe', 'bctq', 'prtee', 'kjoc', 'rcqol', 'fabq', 'csi', 'fash', 'phat', 'hoos', 'cait', 'sbst'], Scales::patientFillable());
+        $this->assertSame(['roland_morris', 'achilles', 'oswestry', 'sf36', 'ndi', 'quickdash', 'tsk', 'atrs', 'womac', 'koos', 'visa_h', 'hagos', 'visa_g', 'prwhe', 'bctq', 'prtee', 'kjoc', 'rcqol', 'fabq', 'csi', 'fash', 'phat', 'hoos', 'cait', 'lefs', 'sbst'], Scales::patientFillable());
 
         Livewire::test(SchedeDiValutazione::class)
             ->set('tab', 'library')
             ->assertSee('Compilabile dal paziente')
             ->call('updateTableColumnState', 'patient_fillable', 'achilles', false);
 
-        $this->assertSame(['roland_morris', 'oswestry', 'sf36', 'ndi', 'quickdash', 'tsk', 'atrs', 'womac', 'koos', 'visa_h', 'hagos', 'visa_g', 'prwhe', 'bctq', 'prtee', 'kjoc', 'rcqol', 'fabq', 'csi', 'fash', 'phat', 'hoos', 'cait', 'sbst'], Scales::patientFillable());
-        $this->assertSame(['roland_morris' => true, 'achilles' => false, 'oswestry' => true, 'sf36' => true, 'ndi' => true, 'quickdash' => true, 'tsk' => true, 'atrs' => true, 'womac' => true, 'koos' => true, 'visa_h' => true, 'hagos' => true, 'visa_g' => true, 'prwhe' => true, 'bctq' => true, 'prtee' => true, 'kjoc' => true, 'rcqol' => true, 'fabq' => true, 'csi' => true, 'fash' => true, 'phat' => true, 'hoos' => true, 'cait' => true, 'sbst' => true], StudioSetting::query()->first()->data['patient_fillable_scales']);
+        $this->assertSame(['roland_morris', 'oswestry', 'sf36', 'ndi', 'quickdash', 'tsk', 'atrs', 'womac', 'koos', 'visa_h', 'hagos', 'visa_g', 'prwhe', 'bctq', 'prtee', 'kjoc', 'rcqol', 'fabq', 'csi', 'fash', 'phat', 'hoos', 'cait', 'lefs', 'sbst'], Scales::patientFillable());
+        $this->assertSame(['roland_morris' => true, 'achilles' => false, 'oswestry' => true, 'sf36' => true, 'ndi' => true, 'quickdash' => true, 'tsk' => true, 'atrs' => true, 'womac' => true, 'koos' => true, 'visa_h' => true, 'hagos' => true, 'visa_g' => true, 'prwhe' => true, 'bctq' => true, 'prtee' => true, 'kjoc' => true, 'rcqol' => true, 'fabq' => true, 'csi' => true, 'fash' => true, 'phat' => true, 'hoos' => true, 'cait' => true, 'lefs' => true, 'sbst' => true], StudioSetting::query()->first()->data['patient_fillable_scales']);
 
         // "Invia questionario" of the patient page lists only those.
         $patient = \App\Models\Patient::factory()->create();
         $page = Livewire::withQueryParams(['tab' => 'valutazioni'])
             ->test(\App\Filament\Resources\Patients\Pages\ViewPatient::class, ['record' => $patient->getRouteKey()]);
-        $this->assertSame(['roland_morris', 'oswestry', 'sf36', 'ndi', 'quickdash', 'tsk', 'atrs', 'womac', 'koos', 'visa_h', 'hagos', 'visa_g', 'prwhe', 'bctq', 'prtee', 'kjoc', 'rcqol', 'fabq', 'csi', 'fash', 'phat', 'hoos', 'cait', 'sbst'], collect($page->instance()->questionnaireSheets())->pluck('key')->all());
+        $this->assertSame(['roland_morris', 'oswestry', 'sf36', 'ndi', 'quickdash', 'tsk', 'atrs', 'womac', 'koos', 'visa_h', 'hagos', 'visa_g', 'prwhe', 'bctq', 'prtee', 'kjoc', 'rcqol', 'fabq', 'csi', 'fash', 'phat', 'hoos', 'cait', 'lefs', 'sbst'], collect($page->instance()->questionnaireSheets())->pluck('key')->all());
         // Three dots › "Descrizione scala": the same description as in Schede di valutazione.
         $oswestry = collect($page->instance()->questionnaireSheets())->firstWhere('key', 'oswestry');
         $this->assertStringContainsString('Cosa valuta', $oswestry['description']);
@@ -119,7 +120,7 @@ class SchedeDiValutazioneTest extends TestCase
         $this->assertSame(\App\Scales\Scale::CATEGORIES, array_keys(\App\Scales\Scale::SUBCATEGORIES));
         $page->assertSee(['Categoria', 'Rachide', 'Arto inferiore', 'Sottocategoria', 'Lombare', 'Caviglia e piede', 'Cosa valuta', 'Popolazione', 'Lombalgia comune, cioè con disabilità lieve-moderata', 'Lombalgia con disabilità medio-alta', 'Severità, monitoraggio del trattamento'])
             ->sortTable('category')
-            ->assertCanSeeTableRecords(['hagos', 'fash', 'hoos', 'phat', 'visa_g', 'visa_h', 'atrs', 'cait', 'achilles', 'koos', 'womac', 'quickdash', 'prtee', 'kjoc', 'bctq', 'prwhe', 'rcqol', 'fabq', 'tsk', 'csi', 'tinetti', 'walk_10m', 'walk_6min', 'tct', 'ndi', 'oswestry', 'roland_morris', 'sbst', 'sf36'], inOrder: true);
+            ->assertCanSeeTableRecords(['hagos', 'fash', 'hoos', 'phat', 'visa_g', 'visa_h', 'atrs', 'cait', 'achilles', 'lefs', 'koos', 'womac', 'quickdash', 'prtee', 'kjoc', 'bctq', 'prwhe', 'rcqol', 'fabq', 'tsk', 'csi', 'tinetti', 'walk_10m', 'walk_6min', 'tct', 'ndi', 'oswestry', 'roland_morris', 'sbst', 'sf36'], inOrder: true);
         // Filter by category and subcategory.
         $page->filterTable('category', ['value' => 'Rachide'])
             ->assertCountTableRecords(4)
@@ -130,17 +131,18 @@ class SchedeDiValutazioneTest extends TestCase
             ->filterTable('category', ['value' => 'Autonomia (ADL)'])
             ->assertCountTableRecords(0)
             ->resetTableFilters()
-            ->assertCountTableRecords(29)
+            ->assertCountTableRecords(30)
             ->filterTable('category', ['subcategory' => 'Rachide › Lombare'])
             ->assertCountTableRecords(3)
             ->assertCanSeeTableRecords(['oswestry', 'roland_morris', 'sbst'])
             ->filterTable('category', ['subcategory' => 'Arto inferiore › Generale'])
-            ->assertCountTableRecords(0)
+            ->assertCountTableRecords(1)
+            ->assertCanSeeTableRecords(['lefs'])
             ->filterTable('category', ['value' => 'Arto superiore', 'subcategory' => 'Arto superiore › Generale'])
             ->assertCanSeeTableRecords(['quickdash'])
             ->assertCountTableRecords(1)
             ->resetTableFilters()
-            ->assertCountTableRecords(29);
+            ->assertCountTableRecords(30);
 
         // The subcategories follow the category chosen: only its own, all (grouped) without one.
         $this->assertSame(['Rachide › Lombare' => 'Lombare', 'Rachide › Cervicale' => 'Cervicale'], SchedeDiValutazione::subcategoryOptions('Rachide'));
@@ -154,7 +156,7 @@ class SchedeDiValutazioneTest extends TestCase
             ->assertSet('tableDeferredFilters.category.subcategory', null);
 
         // No editor for the scales: only "Anteprima".
-        $page->assertCountTableRecords(29)
+        $page->assertCountTableRecords(30)
             ->assertTableActionExists('preview', record: 'roland_morris')
             ->assertTableActionDoesNotExist('edit', record: 'roland_morris')
             ->assertTableActionDoesNotExist('duplicate', record: 'roland_morris')
@@ -560,6 +562,24 @@ class SchedeDiValutazioneTest extends TestCase
             ->mountTableAction('preview', 'cait')
             ->assertMountedActionModalSee(['Caviglia SINISTRA', 'Caviglia DESTRA', '1. Provo dolore alla caviglia', 'Non mi si è mai girata la caviglia', 'Caviglia sinistra', '/ 30', '24,75'])
             ->assertMountedActionModalDontSee('Totale:');
+    }
+
+    #[Test]
+    public function theLefsIsFrom0To80WithTheAffectedLimb(): void
+    {
+        $scored = array_filter(Lefs::questions(), fn (array $question) => $question['number'] !== null);
+        $this->assertCount(20, $scored);
+        $this->assertSame(80, Lefs::maxScore());
+        $best = array_fill_keys(array_map(fn (int $n) => 'q'.$n, range(1, 20)), '4');
+        $this->assertSame(80, Lefs::total($best));
+        $this->assertSame(60, Lefs::total(['side' => 'destro'] + array_fill_keys(array_keys($best), '3')));
+        $this->assertNotContains('side', Lefs::requiredKeys());
+        $this->assertContains('lefs', Scales::patientFillable());
+
+        Livewire::test(SchedeDiValutazione::class)
+            ->set('tab', 'library')
+            ->mountTableAction('preview', 'lefs')
+            ->assertMountedActionModalSee(['Arto interessato', 'Gentile Signore/Signora, siamo interessati a sapere se Lei', 'Le chiediamo cortesemente di indicare una risposta per ogni attività.', 'Oggi, Lei ha o potrebbe avere qualche difficoltà in attività come:', '1. Svolgere le sue abituali attività di lavoro', '20. Girarsi nel letto.', 'Difficoltà estrema o impossibile', 'Nessuna difficoltà', 'NON ufficiale', '/ 80']);
     }
 
     #[Test]

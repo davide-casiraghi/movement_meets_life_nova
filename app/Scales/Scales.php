@@ -34,6 +34,7 @@ class Scales
         Phat::class,
         Hoos::class,
         Cait::class,
+        Lefs::class,
         StartBack::class,
         Tinetti::class,
         TrunkControl::class,
