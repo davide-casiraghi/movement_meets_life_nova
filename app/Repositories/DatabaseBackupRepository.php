@@ -2,49 +2,59 @@
 
 namespace App\Repositories;
 
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
+/**
+ * The database backups written by spatie/laravel-backup (gestionale:backup): the .zip files in
+ * the folder backup.backup.name of the first disk of backup.backup.destination.disks.
+ * Read from the config, never from env(): with "php artisan config:cache" env() returns null
+ * outside the config files, and the list would be empty.
+ */
 class DatabaseBackupRepository
 {
-
     /**
-     * Get all backup files from /storage/app/Laravel.
+     * The names of the backup files, the latest first.
      *
-     * @return array
+     * @return list<string>
      */
     public function getAll(): array
     {
-        $fileNames = Storage::files(env('APP_NAME'));
-        $backupFileNames = [];
-        foreach($fileNames as $fileName){
-            if (str_ends_with($fileName, '.zip')) {
-                $backupFileNames[] = substr($fileName, strrpos($fileName, '/' )+1);
-            }
-        }
+        $files = array_filter($this->disk()->files($this->folder()), fn (string $file) => str_ends_with($file, '.zip'));
+        $names = array_map('basename', $files);
+        rsort($names);
 
-        return $backupFileNames;
+        return array_values($names);
     }
 
-    /**
-     * Download db backup file
-     *
-     * @param $file_name
-     * @return StreamedResponse
-     */
-    function downloadFile(string $file_name): StreamedResponse
+    public function downloadFile(string $file_name): StreamedResponse
     {
-        return Storage::download(env('APP_NAME').'/'.$file_name);
+        return $this->disk()->download($this->path($file_name));
     }
 
-    /**
-     * Delete db backup file
-     *
-     * @param  string  $file_name
-     * @return void
-     */
     public function delete(string $file_name): void
     {
-        Storage::delete(env('APP_NAME').'/'.$file_name);
+        $this->disk()->delete($this->path($file_name));
+    }
+
+    private function disk(): Filesystem
+    {
+        return Storage::disk(config('backup.backup.destination.disks')[0] ?? 'local');
+    }
+
+    private function folder(): string
+    {
+        return (string) config('backup.backup.name');
+    }
+
+    /** Only an existing backup of the folder of the backups (no "../"), otherwise 404. */
+    private function path(string $file_name): string
+    {
+        abort_unless(str_ends_with($file_name, '.zip') && $file_name === basename($file_name), 404);
+        $path = $this->folder().'/'.$file_name;
+        abort_unless($this->disk()->exists($path), 404);
+
+        return $path;
     }
 }
