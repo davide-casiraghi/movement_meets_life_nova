@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Glossary;
+use App\Services\EventService;
 use App\Services\GlossaryService;
 use App\Services\InsightService;
 use App\Services\PostService;
@@ -32,7 +33,8 @@ class DashboardController extends Controller
         InsightService $insightService,
         QuoteService $quoteService,
         PostService $postService,
-        TestimonialService $testimonialService
+        TestimonialService $testimonialService,
+        private EventService $eventService,
     ) {
         $this->glossaryService = $glossaryService;
         $this->insightService = $insightService;
@@ -55,7 +57,7 @@ class DashboardController extends Controller
         $latestInsights = $this->insightService->getLatestInsights(5);
         $quote = $this->quoteService->getQuoteOfTheDay('backend');
 
-        $totalPublishedInsightsNumber = $this->insightService->getPublishedInsightsNumber();
+        $totalPublishedEventsNumber = $this->eventService->getPublishedEventsNumber();
         $totalPublishedPostsNumber = $this->postService->getPublishedPostsNumber();
         $totalPublishedTestimonialsNumber = $this->testimonialService->getPublishedTestimonialsNumber();
 
@@ -63,8 +65,8 @@ class DashboardController extends Controller
             'unpublishedGlossaryTerms' => $unpublishedGlossaryTerms,
             'latestInsights' => $latestInsights,
             'quote' => $quote,
-            'totalInsights' => $totalPublishedInsightsNumber,
             'totalPosts' => $totalPublishedPostsNumber,
+            'totalEvents' => $totalPublishedEventsNumber,
             'totalTestimonials' => $totalPublishedTestimonialsNumber,
         ]);
     }

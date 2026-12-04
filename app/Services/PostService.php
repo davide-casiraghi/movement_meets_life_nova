@@ -201,10 +201,9 @@ class PostService
      *
      * @return int
      */
+    /** The posts whose current status is "published" (spatie/laravel-model-status). */
     public function getPublishedPostsNumber(): int
     {
-        $searchParameters = ['is_published' => 1];
-        $publishedPosts = $this->postRepository->getAll(null, $searchParameters);
-        return count($publishedPosts);
+        return \App\Models\Post::query()->currentStatus('published')->count();
     }
 }

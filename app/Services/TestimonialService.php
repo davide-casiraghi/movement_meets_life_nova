@@ -96,11 +96,10 @@ class TestimonialService
      *
      * @return int
      */
+    /** The testimonials whose current status is "published" (spatie/laravel-model-status). */
     public function getPublishedTestimonialsNumber(): int
     {
-        $searchParameters = ['is_published' => 1];
-        $publishedTestimonials = $this->testimonialRepository->getAll(null, $searchParameters);
-        return count($publishedTestimonials);
+        return \App\Models\Testimonial::query()->currentStatus('published')->count();
     }
 
 }

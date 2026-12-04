@@ -499,5 +499,9 @@ class EventService
         }
     }
 
-
+    /** The events marked as published (is_published). */
+    public function getPublishedEventsNumber(): int
+    {
+        return \App\Models\Event::query()->where('is_published', 1)->count();
+    }
 }
