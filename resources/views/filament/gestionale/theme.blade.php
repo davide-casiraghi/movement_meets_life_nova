@@ -547,7 +547,11 @@
     .gest-ev-sheet-menu button:hover { background: #f3f4f6; }
     .gest-ev-description-backdrop { z-index: 45; }
     .gest-ev-description { display: flex; flex-direction: column; width: 100%; max-width: 42rem; max-height: 88vh; border-radius: 0.6rem; background: #fff; box-shadow: 0 20px 40px #0000004d; }
-    .gest-ev-description-body { padding: 0.5rem 1.5rem 1.5rem; overflow-y: auto; }
+    .gest-ev-description-body { padding: 1.5rem; overflow-y: auto; }
+    /* Violet title band, as the "Descrizione scala" modal of the Scale di valutazione. */
+    .gest-ev-description-head { align-items: center; padding: 1.25rem 1.5rem; border-top-left-radius: 0.6rem; border-top-right-radius: 0.6rem; background: var(--gest-accent); }
+    .gest-ev-description-head h2 { font-size: 1.25rem; color: #fff; }
+    .gest-ev-description-head button { color: #fff; }
     .gest-ev-chooser-buttons { display: flex; justify-content: flex-end; gap: 0.5rem; padding: 0.7rem 1.5rem 1rem; }
     .gest-ev-chooser-buttons .gest-hours-btn, .gest-ev-chooser-buttons .gest-hours-btn-light { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.55rem 1.2rem; }
     .gest-ev-chooser-buttons .gest-hours-btn:disabled { opacity: 0.5; cursor: default; }

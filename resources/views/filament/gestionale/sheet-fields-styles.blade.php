@@ -73,7 +73,10 @@
     .gest-scale-description { font-size: 0.9rem; line-height: 1.5; color: #374151; }
     .gest-scale-description dl { display: grid; gap: 0.35rem; margin: 0 0 1rem; padding: 0.75rem 0.9rem; border-radius: 0.4rem; background: #f3f4f6; }
     .gest-scale-description dl > div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 0.75rem; }
-    .gest-scale-description dt { font-weight: 600; color: #4b5563; }
+    /* A thin grey line between the lines. */
+    .gest-scale-description dl > div + div { padding-top: 0.35rem; border-top: 1px solid #d1d5db; }
+    /* The same violet as the header band of the modals (--gest-accent). */
+    .gest-scale-description dt { font-weight: 600; color: var(--gest-accent, #4f46e5); }
     .gest-scale-description dd { margin: 0; }
     .gest-scale-description p { margin: 0 0 0.75rem; }
     .gest-scale-description p:last-child { margin-bottom: 0; }

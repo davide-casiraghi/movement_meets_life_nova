@@ -243,7 +243,7 @@
                 {{-- "Descrizione scala" of a sheet, over the list. --}}
                 <div class="gest-pa-dialog-backdrop gest-ev-description-backdrop" x-show="described" x-cloak x-on:keydown.escape.window="described = null">
                     <div class="gest-ev-description" role="dialog" aria-modal="true" x-on:click.outside="described = null">
-                        <header class="gest-ev-chooser-head">
+                        <header class="gest-ev-chooser-head gest-ev-description-head">
                             <div>
                                 <span class="gest-preview-eyebrow">Descrizione scala</span>
                                 <h2 x-text="described?.name"></h2>
