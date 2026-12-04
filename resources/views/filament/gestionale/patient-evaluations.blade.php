@@ -22,11 +22,6 @@
                 @endif
             </div>
             <div class="gest-ev-actions">
-                @if ($canWrite)
-                    <button type="button" class="gest-ev-btn gest-ev-btn-icon" title="Nuova valutazione" aria-label="Nuova valutazione" x-on:click="chooser = true">
-                        <x-filament::icon icon="heroicon-m-plus" class="gest-icon" />
-                    </button>
-                @endif
                 @if ($shown && ! $shownScale)
                     <button type="button" class="gest-ev-btn gest-ev-btn-icon" title="Invia valutazione" aria-label="Invia valutazione" wire:click="sendEvaluation">
                         <x-filament::icon icon="heroicon-s-paper-airplane" class="gest-icon" />

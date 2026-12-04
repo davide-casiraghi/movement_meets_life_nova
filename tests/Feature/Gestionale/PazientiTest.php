@@ -688,8 +688,8 @@ class PazientiTest extends TestCase
         Livewire::withQueryParams(['tab' => 'valutazioni'])
             ->test(ViewPatient::class, ['record' => $patient->getRouteKey()])
             ->assertSee(['Prima valutazione', 'Creato il', '01/12/2026', 'Modificato il', '01/12/2026, 15:05', 'Mal di schiena', 'Valutazioni', 'Cerca valutazioni...', 'Creata da te', '01/12, 15:05'])
-            // The + "Nuova valutazione" button on the left of Modifica.
-            ->assertSeeInOrder(['aria-label="Nuova valutazione"', 'Modifica'], false)
+            // No + button on the left of Modifica: "Nuova" is in the Valutazioni box (always shown).
+            ->assertDontSeeHtml('aria-label="Nuova valutazione"')
             ->call('sendEvaluation')
             ->assertNotified('Invio della valutazione disponibile a breve')
             // "Invia questionario" next to "Nuova" (not implemented yet).
