@@ -231,13 +231,13 @@ class GestionaleTest extends TestCase
 
         Livewire::test(CreatePatient::class)
             ->fillForm([
-                'first_name' => 'Maria', 'last_name' => 'Rossi', 'sex' => 'F', 'allergies' => 'Lattice', 'fiscal_code' => 'rssmra80a01h501u',
+                'first_name' => 'Maria', 'last_name' => 'Rossi', 'sex' => 'F', 'notes' => 'Preferisce il mattino', 'fiscal_code' => 'rssmra80a01h501u',
                 'address' => 'Via Roma 10', 'city' => 'Roma', 'province' => 'rm', 'postal_code' => '00100',
             ])
             ->call('create')
             ->assertHasNoFormErrors();
         $created = Patient::where('last_name', 'Rossi')->firstOrFail();
-        $this->assertSame('Lattice', $created->allergies);
+        $this->assertSame('Preferisce il mattino', $created->notes);
         $this->assertSame('RSSMRA80A01H501U', $created->fiscal_code);
 
     }

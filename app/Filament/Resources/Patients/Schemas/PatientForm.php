@@ -11,7 +11,6 @@ use App\Support\CodiceFiscale;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
@@ -29,26 +28,27 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Str;
 
 /**
- * Patient form ("Nuovo paziente" / edit), in dark collapsible sections:
- * Generali, Contatti, Domicilio, Dati sanitari, Anamnesi e privacy, Rappresentanti legali.
+ * Patient form ("Nuovo paziente", "Modifica paziente" and "Generali" of the patient page), in dark
+ * collapsible sections: Generali, Contatti, Domicilio, Dati sanitari, Rappresentanti legali.
+ * The clinical fields of the first version ("Anamnesi e privacy") are no longer in the form:
+ * the data already saved stays in the database, untouched.
  */
 class PatientForm
 {
-    /** The fields of "Anamnesi e privacy", left out of the form of the patient page. */
+    /** The fields of the old "Anamnesi e privacy": never in the form, never sent to the page. */
     public const CLINICAL_FIELDS = ['current_complaint', 'medical_history', 'medications', 'allergies', 'clinical_notes', 'occupation', 'privacy_notice_signed_at'];
 
-    public static function configure(Schema $schema, bool $withClinical = true): Schema
+    public static function configure(Schema $schema): Schema
     {
         return $schema
             ->columns(1)
-            ->components(array_values(array_filter([
+            ->components([
                 self::general(),
                 self::contacts(),
                 self::home(),
                 self::health(),
-                $withClinical ? self::clinical() : null,
                 self::representatives(),
-            ])));
+            ]);
     }
 
     /** Dark header band with icon, title and a short description. */
@@ -252,27 +252,6 @@ class PatientForm
                     ->default(true)
                     ->inline()
                     ->required(),
-            ]);
-    }
-
-    /** Clinical history from the first version of the panel: kept, but folded away. */
-    private static function clinical(): Section
-    {
-        return self::darkSection('Anamnesi e privacy', 'Anamnesi, note cliniche e informativa privacy', Heroicon::ClipboardDocumentList)
-            ->collapsed(fn (string $operation, Get $get) => $operation === 'create' || blank($get('current_complaint').$get('medical_history').$get('clinical_notes')))
-            ->columns(2)
-            ->schema([
-                Textarea::make('current_complaint')->label(FormHelpers::optional('Motivo della visita / anamnesi prossima'))->rows(4),
-                Textarea::make('medical_history')->label(FormHelpers::optional('Anamnesi remota (patologie, interventi, traumi)'))->rows(4),
-                Textarea::make('medications')->label(FormHelpers::optional('Farmaci'))->rows(2),
-                Textarea::make('allergies')->label(FormHelpers::optional('Allergie'))->rows(2),
-                Textarea::make('clinical_notes')->label(FormHelpers::optional('Note cliniche'))->rows(4),
-                TextInput::make('occupation')->label(FormHelpers::optional('Professione / attività'))->maxLength(255),
-                DateTimePicker::make('privacy_notice_signed_at')
-                    ->label(FormHelpers::optional('Informativa privacy firmata il'))
-                    ->native(false)
-                    ->displayFormat('d-m-Y H:i')
-                    ->seconds(false),
             ]);
     }
 

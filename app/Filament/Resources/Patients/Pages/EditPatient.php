@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Patients\Pages;
 use App\Filament\Concerns\FillsHiddenAttributes;
 use App\Filament\Concerns\LogsRecordView;
 use App\Filament\Resources\Patients\PatientResource;
+use App\Filament\Resources\Patients\Schemas\PatientForm;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
@@ -12,6 +13,7 @@ use Filament\Actions\RestoreAction;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Support\Enums\Alignment;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Arr;
 
 class EditPatient extends EditRecord
 {
@@ -35,6 +37,18 @@ class EditPatient extends EditRecord
     public function getBreadcrumbs(): array
     {
         return [];
+    }
+
+    /**
+     * The encrypted fields the form shows (see FillsHiddenAttributes), never the clinical ones of
+     * the old "Anamnesi e privacy": not in the form, they are not sent to the page and saving
+     * leaves them as they are.
+     */
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        $record = $this->getRecord();
+
+        return Arr::except([...$data, ...$record->only($record->getHidden())], PatientForm::CLINICAL_FIELDS);
     }
 
     /** The sessions list stays on the patient page only. */

@@ -97,10 +97,10 @@ class ViewPatient extends ViewRecord
         return auth()->user()?->can('update', $this->getRecord()) ?? false;
     }
 
-    /** The form of "Generali", without "Anamnesi e privacy". */
+    /** The form of "Generali". */
     public function form(Schema $schema): Schema
     {
-        return PatientForm::configure($schema, withClinical: false);
+        return PatientForm::configure($schema);
     }
 
     /**

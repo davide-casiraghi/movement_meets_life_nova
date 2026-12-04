@@ -68,6 +68,7 @@ class PazientiTest extends TestCase
     {
         Livewire::test(CreatePatient::class)
             ->assertSee(['Nuovo paziente', 'Raccogli tutte le informazioni principali del paziente.', 'Generali', 'Contatti', 'Domicilio', 'Dati sanitari', 'Rappresentanti legali', 'Nessun rappresentante legale'])
+            ->assertDontSee(['Anamnesi e privacy', 'Motivo della visita', 'Informativa privacy firmata il'])
             ->assertSchemaStateSet(['person_type' => PersonType::Individual, 'nationality' => 'IT', 'address_country' => 'IT', 'ts_transmission' => true])
             ->fillForm([
                 ...self::REQUIRED,
@@ -174,8 +175,10 @@ class PazientiTest extends TestCase
         ]);
 
         Livewire::test(EditPatient::class, ['record' => $patient->getRouteKey()])
-            // The encrypted fields are loaded into the form (they are hidden from toArray()).
-            ->assertSchemaStateSet(['allergies' => 'Lattice', 'notes' => 'Nota riservata', 'fiscal_code' => 'RSSMRA80A01H501U'])
+            // The encrypted fields of the form are loaded (they are hidden from toArray()); the clinical
+            // ones of the old "Anamnesi e privacy" are not in the form and do not reach the page.
+            ->assertSchemaStateSet(['notes' => 'Nota riservata', 'fiscal_code' => 'RSSMRA80A01H501U'])
+            ->assertDontSee(['Anamnesi e privacy', 'Lattice'])
             ->assertSee('Tutore · Luca Verdi')
             ->callAction(
                 TestAction::make('editRepresentative')
