@@ -198,8 +198,26 @@ trait ManagesEvaluationsTab
                 'name' => $scale::name(),
                 'date' => 'Scale di valutazione · '.Carbon::parse($scale::updatedOn())->locale('it')->translatedFormat('j M Y'),
                 'time' => Carbon::parse($scale::updatedOn())->timestamp,
+                'subcategory' => $scale::category().' › '.$scale::subcategory(),
                 'description' => view('filament.gestionale.scales.description', ['scale' => $scale])->render(),
             ])->values()->all();
+    }
+
+    /**
+     * The filter "Sottocategoria" of "Invia questionario": the subcategories of the sheets it can send,
+     * grouped by category in the order of Scale::CATEGORIES.
+     *
+     * @return array<string, list<string>> category => ["Category › Subcategory", ...]
+     */
+    public function questionnaireSubcategories(): array
+    {
+        $present = collect(Questionnaires::sheets())->map(fn (string $scale) => [$scale::category(), $scale::subcategory()]);
+
+        return collect(\App\Scales\Scale::SUBCATEGORIES)
+            ->map(fn (array $subcategories, string $category) => collect($subcategories)
+                ->filter(fn (string $subcategory) => $present->contains([$category, $subcategory]))
+                ->map(fn (string $subcategory) => $category.' › '.$subcategory)->values()->all())
+            ->filter()->all();
     }
 
     /** What the popup of "Invia questionario" needs to know about the patient's contacts. */

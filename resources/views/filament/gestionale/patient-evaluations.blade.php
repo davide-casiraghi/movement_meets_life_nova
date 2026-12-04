@@ -166,13 +166,13 @@
                  x-data="{
                     sheets: @js($this->questionnaireSheets()),
                     contacts: @js($this->questionnaireContacts()),
-                    search: '', sort: 'name', page: 0, perPage: 6, selected: null, sending: false,
+                    search: '', subcategory: '', page: 0, perPage: 6, selected: null, sending: false,
                     {{-- The sheet whose three-dot menu is open, and the one whose "Descrizione scala" is shown. --}}
                     menu: null, described: null,
                     get filtered() {
                         const term = this.search.toLowerCase().trim();
-                        const list = this.sheets.filter((s) => s.name.toLowerCase().includes(term));
-                        return list.sort((a, b) => this.sort === 'name' ? a.name.localeCompare(b.name, 'it') : b.time - a.time);
+                        const list = this.sheets.filter((s) => s.name.toLowerCase().includes(term) && (! this.subcategory || s.subcategory === this.subcategory));
+                        return list.sort((a, b) => a.name.localeCompare(b.name, 'it'));
                     },
                     get pages() { return Math.max(1, Math.ceil(this.filtered.length / this.perPage)); },
                     get visible() { return this.filtered.slice(this.page * this.perPage, (this.page + 1) * this.perPage); },
@@ -187,7 +187,7 @@
                         if (url !== null || channel === 'email') { questionnaire = false; this.selected = null; }
                     },
                  }"
-                 x-effect="search; sort; page = Math.min(page, pages - 1)">
+                 x-effect="search; subcategory; page = Math.min(page, pages - 1)">
                 <header class="gest-ev-chooser-head">
                     <div>
                         <h2 id="gest-ev-questionnaire-title">Invia questionario</h2>
@@ -200,10 +200,16 @@
                         <x-filament::icon icon="heroicon-m-magnifying-glass" class="gest-icon" />
                         <input type="search" placeholder="Cerca per nome..." x-model="search" x-on:input="page = 0" aria-label="Cerca per nome">
                     </label>
-                    <label class="gest-ev-sort">Ordina:
-                        <select x-model="sort" x-on:change="page = 0">
-                            <option value="name">Nome (A-Z)</option>
-                            <option value="recent">Più recenti</option>
+                    <label class="gest-ev-sort">Sottocategoria:
+                        <select x-model="subcategory" x-on:change="page = 0">
+                            <option value="">Tutte</option>
+                            @foreach ($this->questionnaireSubcategories() as $category => $subcategories)
+                                <optgroup label="{{ $category }}">
+                                    @foreach ($subcategories as $subcategory)
+                                        <option value="{{ $subcategory }}">{{ \Illuminate\Support\Str::after($subcategory, ' › ') }}</option>
+                                    @endforeach
+                                </optgroup>
+                            @endforeach
                         </select>
                     </label>
                 </div>

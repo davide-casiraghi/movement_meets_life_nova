@@ -91,6 +91,12 @@ class SchedeDiValutazioneTest extends TestCase
         $this->assertStringContainsString('Cosa valuta', $oswestry['description']);
         $this->assertStringContainsString(e(\App\Scales\Oswestry::assesses()), $oswestry['description']);
         $page->assertSee('Descrizione scala');
+        // The filter "Sottocategoria" (instead of "Ordina"): only the subcategories of the sheets it can send.
+        $subcategories = $page->instance()->questionnaireSubcategories();
+        $this->assertContains('Rachide › Lombare', $subcategories['Rachide']);
+        $this->assertArrayNotHasKey('Neurologia', $subcategories);
+        $this->assertSame('Rachide › Lombare', $oswestry['subcategory']);
+        $page->assertSee('Sottocategoria:');
         // Every scale has its "Tempo", the last line after "Compilazione".
         foreach (\App\Scales\Scales::all() as $scale) {
             $this->assertNotNull($scale::completionTime(), $scale);
