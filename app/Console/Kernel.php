@@ -35,16 +35,19 @@ class Kernel extends ConsoleKernel
 
         $schedule->command('sitemap:generate')->daily();
 
+        // The gestionale runs even while the public site is down for maintenance (php artisan down):
+        // backups of the health data, reminders and scheduled messages must not stop.
+
         // Encrypted database backup every night, then retention clean-up and health check
         // (the monitor emails if the latest backup is older than one day).
-        $schedule->command('gestionale:backup')->dailyAt('02:30')->appendOutputTo($logPath);
-        $schedule->command('backup:clean')->dailyAt('03:15')->appendOutputTo($logPath);
-        $schedule->command('backup:monitor')->dailyAt('09:00');
+        $schedule->command('gestionale:backup')->dailyAt('02:30')->evenInMaintenanceMode()->appendOutputTo($logPath);
+        $schedule->command('backup:clean')->dailyAt('03:15')->evenInMaintenanceMode()->appendOutputTo($logPath);
+        $schedule->command('backup:monitor')->dailyAt('09:00')->evenInMaintenanceMode();
 
         // Notifications of the reminders of the panel (Reminders page).
-        $schedule->command('gestionale:send-reminders')->everyMinute()->withoutOverlapping();
+        $schedule->command('gestionale:send-reminders')->everyMinute()->withoutOverlapping()->evenInMaintenanceMode();
         // Scheduled messages to the patients, by email (Reminders › Scheduled messages).
-        $schedule->command('gestionale:send-scheduled-messages')->everyMinute()->withoutOverlapping();
+        $schedule->command('gestionale:send-scheduled-messages')->everyMinute()->withoutOverlapping()->evenInMaintenanceMode();
 
         // Removes access log entries older than AccessLog::RETENTION_MONTHS.
         $schedule->command('model:prune', ['--model' => [AccessLog::class]])->monthly();
