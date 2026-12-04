@@ -6,8 +6,10 @@ use App\Services\DatabaseBackupService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class DatabaseBackupsController extends Controller
 {
@@ -43,6 +45,22 @@ class DatabaseBackupsController extends Controller
     public function download(string $databaseBackupFileName): StreamedResponse
     {
         return $this->databaseBackupService->downloadDbBackupFile($databaseBackupFileName);
+    }
+
+    /** "Backup now": the same encrypted backup as the one of every night (gestionale:backup). */
+    public function run(): RedirectResponse
+    {
+        try {
+            $ok = Artisan::call('gestionale:backup') === 0;
+        } catch (Throwable $e) {
+            report($e);
+            $ok = false;
+        }
+
+        return redirect()->route('databaseBackups.index')->with(
+            $ok ? 'success' : 'error',
+            $ok ? 'Backup completato.' : 'Backup non riuscito: '.trim(Artisan::output() ?: 'vedi storage/logs/laravel.log.'),
+        );
     }
 
     /** "Elimina selezionati". */

@@ -216,6 +216,7 @@ Route::group(['middleware' => ['auth:sanctum', 'verified', 'role:Super Admin|Adm
         Route::get('/databaseBackups', [DatabaseBackupsController::class, 'index'])->name('index');
         Route::get('/databaseBackups/{fileName}', [DatabaseBackupsController::class, 'download'])->name('download');
         Route::delete('/databaseBackups', [DatabaseBackupsController::class, 'destroyMany'])->name('destroyMany');
+        Route::post('/databaseBackups/run', [DatabaseBackupsController::class, 'run'])->name('run');
     });
 
     // Sitemap (regenerates public/sitemap.xml)

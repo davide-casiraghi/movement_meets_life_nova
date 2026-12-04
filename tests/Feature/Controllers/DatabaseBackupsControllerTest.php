@@ -3,6 +3,7 @@
 namespace Tests\Feature\Controllers;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -140,5 +141,42 @@ class DatabaseBackupsControllerTest extends TestCase
 
         $this->delete(route('databaseBackups.destroyMany'), ['files' => $names])->assertForbidden();
         Storage::disk('local')->assertExists("Studio/{$names[0]}");
+    }
+
+    #[Test]
+    public function backupNowRunsTheEncryptedBackup(): void
+    {
+        $this->authenticateAsSuperAdmin();
+
+        // The button at the top right, posting to databaseBackups.run.
+        $html = $this->get(route('databaseBackups.index'))->getContent();
+        $this->assertMatchesRegularExpression('#<div class="float-right">\s*\{?\{?-?-?.*?<form action="'.preg_quote(route('databaseBackups.run'), '#').'" method="POST"#s', $html);
+        $this->assertStringContainsString('Backup now', $html);
+
+        Artisan::shouldReceive('call')->once()->with('gestionale:backup')->andReturn(0);
+        $this->post(route('databaseBackups.run'))
+            ->assertRedirect(route('databaseBackups.index'))
+            ->assertSessionHas('success', 'Backup completato.');
+    }
+
+    #[Test]
+    public function backupNowSaysWhenItFails(): void
+    {
+        $this->authenticateAsSuperAdmin();
+
+        // E.g. without BACKUP_ARCHIVE_PASSWORD: gestionale:backup refuses to run.
+        Artisan::shouldReceive('call')->once()->with('gestionale:backup')->andReturn(1);
+        Artisan::shouldReceive('output')->andReturn("BACKUP_ARCHIVE_PASSWORD mancante o più corta di 20 caratteri: backup non eseguito.\n");
+        $this->post(route('databaseBackups.run'))
+            ->assertSessionHas('error', 'Backup non riuscito: BACKUP_ARCHIVE_PASSWORD mancante o più corta di 20 caratteri: backup non eseguito.');
+    }
+
+    #[Test]
+    public function onlyTheSuperAdminCanRunABackup(): void
+    {
+        $this->actingAs(\App\Models\User::factory()->create());
+        Artisan::shouldReceive('call')->never();
+
+        $this->post(route('databaseBackups.run'))->assertForbidden();
     }
 }

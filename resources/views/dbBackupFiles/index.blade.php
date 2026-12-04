@@ -4,11 +4,28 @@
     Database backup files
 @endsection
 
+@section('buttons')
+    {{-- Runs the encrypted backup now (POST), then comes back here. --}}
+    <form action="{{ route('databaseBackups.run') }}" method="POST" x-data="{ running: false }" x-on:submit="running = true">
+        @csrf
+        <button type="submit" x-bind:disabled="running"
+                class="inline-flex items-center border font-medium focus:outline-hidden focus:ring-2 focus:ring-offset-2 border-transparent shadow-xs text-white bg-indigo-600 hover:bg-indigo-700 px-2.5 py-1.5 text-xs rounded-sm mb-4 disabled:opacity-60 disabled:cursor-wait">
+            <svg class="h-4 w-4 mr-1.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
+            </svg>
+            <span x-text="running ? 'Backup in corso…' : 'Backup now'">Backup now</span>
+        </button>
+    </form>
+@endsection
+
 @section('content')
     {{-- The list with checkboxes ("seleziona tutti" = the backups of this page) and "Elimina selezionati"
          (the only way to delete); the checkboxes are tied to the bulk form by form="…". --}}
     @if (session('success'))
         <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-sm mb-4" role="alert">{{ session('success') }}</div>
+    @endif
+    @if (session('error'))
+        <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-sm mb-4" role="alert">{{ session('error') }}</div>
     @endif
     @error('files')
         <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-sm mb-4" role="alert">{{ $message }}</div>
