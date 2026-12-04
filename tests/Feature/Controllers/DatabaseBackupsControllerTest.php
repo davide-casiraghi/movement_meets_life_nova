@@ -25,13 +25,14 @@ class DatabaseBackupsControllerTest extends TestCase
     public function itListsTheBackupsLatestFirst(): void
     {
         Storage::disk('local')->put('Studio/2026-12-01-02-30-00.zip', 'a');
-        Storage::disk('local')->put('Studio/2026-12-03-02-30-00.zip', 'b');
+        Storage::disk('local')->put('Studio/2026-12-03-02-30-00.zip', str_repeat('b', 264_817));
         Storage::disk('local')->put('Studio/notes.txt', 'x');
         $this->authenticateAsSuperAdmin();
 
         $this->get(route('databaseBackups.index'))
             ->assertOk()
-            ->assertSeeInOrder(['2026-12-03-02-30-00.zip', '2026-12-01-02-30-00.zip'])
+            // With the size of each file.
+            ->assertSeeInOrder(['2026-12-03-02-30-00.zip', '258,6 KB', '2026-12-01-02-30-00.zip', '1 B'])
             ->assertDontSee('notes.txt')
             ->assertDontSee('Nessun backup trovato.');
 
@@ -53,13 +54,91 @@ class DatabaseBackupsControllerTest extends TestCase
         Storage::disk('local')->put('secret.zip', 'x');
         $this->authenticateAsSuperAdmin();
 
-        $this->delete(route('databaseBackups.destroy', '2026-12-01-02-30-00.zip'))->assertRedirect(route('databaseBackups.index'));
-        Storage::disk('local')->assertMissing('Studio/2026-12-01-02-30-00.zip');
+        // No delete button on each row: only "Elimina selezionati".
+        $this->get(route('databaseBackups.index'))->assertDontSee('>Delete<', false);
+        $this->delete('/databaseBackups/2026-12-01-02-30-00.zip')->assertStatus(405);
+        Storage::disk('local')->assertExists('Studio/2026-12-01-02-30-00.zip');
 
         // Outside the folder of the backups, or a file that does not exist: 404.
         $this->get('/databaseBackups/..%2Fsecret.zip')->assertNotFound();
-        $this->delete('/databaseBackups/..%2Fsecret.zip')->assertNotFound();
         $this->get(route('databaseBackups.download', '2026-01-01-00-00-00.zip'))->assertNotFound();
         Storage::disk('local')->assertExists('secret.zip');
+    }
+
+    /** 85 backups: 2026-01-01 … 2026-03-26 (one a day). */
+    private function makeBackups(int $count = 85): array
+    {
+        $names = [];
+        for ($i = 0; $i < $count; $i++) {
+            $names[] = $name = now()->setDate(2026, 1, 1)->addDays($i)->format('Y-m-d').'-02-30-00.zip';
+            Storage::disk('local')->put("Studio/{$name}", 'x');
+        }
+
+        return array_reverse($names);
+    }
+
+    #[Test]
+    public function itShows20PerPageOr40Or80WithCheckboxesAndSelectAll(): void
+    {
+        $names = $this->makeBackups();
+        $this->authenticateAsSuperAdmin();
+
+        $html = $this->get(route('databaseBackups.index'))->assertOk()
+            ->assertSee(['Seleziona tutti quelli mostrati nella pagina', 'Elimina selezionati', 'Per pagina:'])
+            ->assertSee($names[0])->assertSee($names[19])->assertDontSee($names[20])
+            ->getContent();
+        $this->assertSame(20, substr_count($html, 'name="files[]"'));
+        $this->assertStringContainsString('form="backups-bulk-delete"', $html);
+        $this->assertStringContainsString(route('databaseBackups.index', ['perPage' => 40]), $html);
+        $this->assertStringContainsString(route('databaseBackups.index', ['perPage' => 80]), $html);
+
+        $this->get(route('databaseBackups.index', ['page' => 2]))->assertSee($names[20])->assertDontSee($names[19]);
+
+        $html = $this->get(route('databaseBackups.index', ['perPage' => 40]))->getContent();
+        $this->assertSame(40, substr_count($html, 'name="files[]"'));
+        // Page 2 keeps "per pagina".
+        $this->assertStringContainsString('perPage=40&amp;page=2', $html);
+
+        $html = $this->get(route('databaseBackups.index', ['perPage' => 80, 'page' => 2]))->getContent();
+        $this->assertSame(5, substr_count($html, 'name="files[]"'));
+
+        // Any other value: 20.
+        $html = $this->get(route('databaseBackups.index', ['perPage' => 1000]))->getContent();
+        $this->assertSame(20, substr_count($html, 'name="files[]"'));
+    }
+
+    #[Test]
+    public function itDeletesTheSelectedBackups(): void
+    {
+        $names = $this->makeBackups(25);
+        $this->authenticateAsSuperAdmin();
+
+        $this->delete(route('databaseBackups.destroyMany'), ['files' => [$names[0], $names[3]], 'page' => 2, 'perPage' => 20])
+            ->assertRedirect(route('databaseBackups.index', ['page' => 2, 'perPage' => 20]))
+            ->assertSessionHas('success', '2 backup eliminati.');
+        Storage::disk('local')->assertMissing("Studio/{$names[0]}");
+        Storage::disk('local')->assertMissing("Studio/{$names[3]}");
+        Storage::disk('local')->assertExists("Studio/{$names[1]}");
+        $this->get(route('databaseBackups.index'))->assertSee('2 backup eliminati.');
+
+        // Nothing selected.
+        $this->from(route('databaseBackups.index'))->delete(route('databaseBackups.destroyMany'), [])
+            ->assertSessionHasErrors('files');
+        $this->assertCount(23, Storage::disk('local')->files('Studio'));
+
+        // A file outside the backups: 404, nothing deleted.
+        Storage::disk('local')->put('secret.zip', 'x');
+        $this->delete(route('databaseBackups.destroyMany'), ['files' => ['../secret.zip']])->assertNotFound();
+        Storage::disk('local')->assertExists('secret.zip');
+    }
+
+    #[Test]
+    public function onlyTheSuperAdminCanDelete(): void
+    {
+        $names = $this->makeBackups(1);
+        $this->actingAs(\App\Models\User::factory()->create());
+
+        $this->delete(route('databaseBackups.destroyMany'), ['files' => $names])->assertForbidden();
+        Storage::disk('local')->assertExists("Studio/{$names[0]}");
     }
 }

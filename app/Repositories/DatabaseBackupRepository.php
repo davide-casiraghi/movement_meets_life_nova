@@ -28,6 +28,12 @@ class DatabaseBackupRepository
         return array_values($names);
     }
 
+    /** The size in bytes of a backup of the folder of the backups. */
+    public function size(string $file_name): int
+    {
+        return $this->disk()->size($this->path($file_name));
+    }
+
     public function downloadFile(string $file_name): StreamedResponse
     {
         return $this->disk()->download($this->path($file_name));

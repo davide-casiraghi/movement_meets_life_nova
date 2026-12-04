@@ -3,56 +3,69 @@
 namespace App\Http\Controllers;
 
 use App\Services\DatabaseBackupService;
-use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DatabaseBackupsController extends Controller
 {
-    private DatabaseBackupService $databaseBackupService;
+    /** The choices of "per pagina" (the first is the default). */
+    public const PER_PAGE = [20, 40, 80];
 
-    public function __construct(
-        DatabaseBackupService $databaseBackupService
-    ) {
-        $this->databaseBackupService = $databaseBackupService;
-    }
+    public function __construct(private DatabaseBackupService $databaseBackupService) {}
 
-    /**
-     * Display a listing of the resource.
-     *
-     * @return Application|\Illuminate\Contracts\View\Factory|\Illuminate\Contracts\View\View|\Illuminate\View\View
-     */
-    public function index()
+    /** The backups, the latest first, PER_PAGE per page. */
+    public function index(Request $request): View
     {
-        $databaseBackupFiles = $this->databaseBackupService->getDbBackups();
+        $perPage = in_array($request->integer('perPage'), self::PER_PAGE, true) ? $request->integer('perPage') : self::PER_PAGE[0];
+        $files = $this->databaseBackupService->getDbBackups();
+        $page = max(1, min($request->integer('page', 1), (int) ceil(count($files) / $perPage) ?: 1));
+
+        $databaseBackupFiles = (new LengthAwarePaginator(
+            array_slice($files, ($page - 1) * $perPage, $perPage),
+            count($files),
+            $perPage,
+            $page,
+            ['path' => $request->url(), 'pageName' => 'page'],
+        ))->withQueryString();
 
         return view('dbBackupFiles.index', [
             'databaseBackupFiles' => $databaseBackupFiles,
+            'perPage' => $perPage,
+            'perPageOptions' => self::PER_PAGE,
+            // Only of the backups of this page.
+            'sizes' => collect($databaseBackupFiles->items())->mapWithKeys(fn (string $file) => [$file => $this->databaseBackupService->getDbBackupSize($file)])->all(),
         ]);
     }
 
-    /**
-     * Download db backup file.
-     *
-     * @param  string  $databaseBackupFileName
-     * @return StreamedResponse
-     */
     public function download(string $databaseBackupFileName): StreamedResponse
     {
         return $this->databaseBackupService->downloadDbBackupFile($databaseBackupFileName);
     }
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  string  $databaseBackupFileName
-     * @return RedirectResponse
-     */
-    public function destroy(string $databaseBackupFileName): RedirectResponse
+    /** "Elimina selezionati". */
+    public function destroyMany(Request $request): RedirectResponse
     {
-        $this->databaseBackupService->deleteDbBackup($databaseBackupFileName);
+        $validated = $request->validate([
+            'files' => ['required', 'array', 'min:1'],
+            'files.*' => ['required', 'string', 'distinct'],
+        ], ['files.required' => 'Seleziona almeno un backup.']);
 
-        return redirect()->route('databaseBackups.index')
-            ->with('success', 'Database backups deleted successfully');
+        foreach ($validated['files'] as $file) {
+            $this->databaseBackupService->deleteDbBackup($file);
+        }
+
+        $count = count($validated['files']);
+
+        return $this->backToList($request, $count === 1 ? '1 backup eliminato.' : "{$count} backup eliminati.");
+    }
+
+    /** Back to the list, on the same page and "per pagina". */
+    private function backToList(Request $request, string $message): RedirectResponse
+    {
+        return redirect()->route('databaseBackups.index', array_filter($request->only('page', 'perPage')))
+            ->with('success', $message);
     }
 }
