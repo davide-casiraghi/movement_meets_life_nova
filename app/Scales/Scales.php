@@ -38,6 +38,7 @@ class Scales
         StartBack::class,
         Tinetti::class,
         TrunkControl::class,
+        FuglMeyer::class,
         Ashworth::class,
         Updrs::class,
         Barthel::class,

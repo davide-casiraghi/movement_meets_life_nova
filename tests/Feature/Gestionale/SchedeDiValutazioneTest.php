@@ -14,6 +14,7 @@ use App\Scales\StartBack;
 use App\Scales\Cait;
 use App\Scales\Ashworth;
 use App\Scales\Barthel;
+use App\Scales\FuglMeyer;
 use App\Scales\Hoos;
 use App\Scales\TimedUpAndGo;
 use App\Scales\Updrs;
@@ -124,21 +125,21 @@ class SchedeDiValutazioneTest extends TestCase
         $this->assertSame(\App\Scales\Scale::CATEGORIES, array_keys(\App\Scales\Scale::SUBCATEGORIES));
         $page->assertSee(['Categoria', 'Rachide', 'Arto inferiore', 'Sottocategoria', 'Lombare', 'Caviglia e piede', 'Cosa valuta', 'Popolazione', 'Lombalgia comune, cioè con disabilità lieve-moderata', 'Lombalgia con disabilità medio-alta', 'Severità, monitoraggio del trattamento'])
             ->sortTable('category')
-            ->assertCanSeeTableRecords(['hagos', 'fash', 'hoos', 'phat', 'visa_g', 'visa_h', 'atrs', 'cait', 'achilles', 'lefs', 'koos', 'womac', 'quickdash', 'prtee', 'kjoc', 'bctq', 'prwhe', 'rcqol', 'fabq', 'tsk', 'csi', 'tinetti', 'tug', 'walk_10m', 'walk_6min', 'tct', 'updrs', 'mas', 'ndi', 'oswestry', 'roland_morris', 'sbst', 'sf36'], inOrder: true);
+            ->assertCanSeeTableRecords(['hagos', 'fash', 'hoos', 'phat', 'visa_g', 'visa_h', 'atrs', 'cait', 'achilles', 'lefs', 'koos', 'womac', 'quickdash', 'prtee', 'kjoc', 'bctq', 'prwhe', 'rcqol', 'fabq', 'tsk', 'csi', 'tinetti', 'tug', 'walk_10m', 'walk_6min', 'fugl_meyer', 'tct', 'updrs', 'mas', 'ndi', 'oswestry', 'roland_morris', 'sbst', 'sf36'], inOrder: true);
         // Filter by category and subcategory.
         $page->filterTable('category', ['value' => 'Rachide'])
             ->assertCountTableRecords(4)
             ->assertCanNotSeeTableRecords(['achilles'])
             ->filterTable('category', ['value' => 'Neurologia'])
-            ->assertCountTableRecords(3)
-            ->assertCanSeeTableRecords(['tct', 'mas', 'updrs'])
+            ->assertCountTableRecords(4)
+            ->assertCanSeeTableRecords(['tct', 'mas', 'updrs', 'fugl_meyer'])
             ->filterTable('category', ['value' => 'Autonomia (ADL)'])
             ->assertCountTableRecords(1)
             ->assertCanSeeTableRecords(['barthel'])
             ->filterTable('category', ['value' => 'Cardiorespiratorio'])
             ->assertCountTableRecords(0)
             ->resetTableFilters()
-            ->assertCountTableRecords(34)
+            ->assertCountTableRecords(35)
             ->filterTable('category', ['subcategory' => 'Rachide › Lombare'])
             ->assertCountTableRecords(3)
             ->assertCanSeeTableRecords(['oswestry', 'roland_morris', 'sbst'])
@@ -149,7 +150,7 @@ class SchedeDiValutazioneTest extends TestCase
             ->assertCanSeeTableRecords(['quickdash'])
             ->assertCountTableRecords(1)
             ->resetTableFilters()
-            ->assertCountTableRecords(34);
+            ->assertCountTableRecords(35);
 
         // The subcategories follow the category chosen: only its own, all (grouped) without one.
         $this->assertSame(['Rachide › Lombare' => 'Lombare', 'Rachide › Cervicale' => 'Cervicale'], SchedeDiValutazione::subcategoryOptions('Rachide'));
@@ -163,7 +164,7 @@ class SchedeDiValutazioneTest extends TestCase
             ->assertSet('tableDeferredFilters.category.subcategory', null);
 
         // No editor for the scales: only "Anteprima".
-        $page->assertCountTableRecords(34)
+        $page->assertCountTableRecords(35)
             ->assertTableActionExists('preview', record: 'roland_morris')
             ->assertTableActionDoesNotExist('edit', record: 'roland_morris')
             ->assertTableActionDoesNotExist('duplicate', record: 'roland_morris')
@@ -662,6 +663,30 @@ class SchedeDiValutazioneTest extends TestCase
             ->set('tab', 'library')
             ->mountTableAction('preview', 'tug')
             ->assertMountedActionModalSee(['3 m dalla sedia', 'Prove cronometrate', 'Prova 1', 'Prova 3', 'Tempo medio', '13,5 s o più', 'scritti da Claude']);
+    }
+
+    #[Test]
+    public function theFuglMeyerHasItsPartsTheMotorScoreAndTheTotal(): void
+    {
+        $this->assertTrue(FuglMeyer::therapistOnly());
+        $this->assertCount(113, FuglMeyer::questions());
+        $this->assertSame(226, FuglMeyer::maxScore());
+        $this->assertSame(['upper' => 66, 'lower' => 34, 'motor' => 100, 'balance' => 14, 'sensation' => 24, 'rom' => 44, 'pain' => 44], array_map(fn ($domain) => $domain['max'], FuglMeyer::domainScores([])));
+        // The upper limb all at the best (reflexes 2): 66; the lower limb not rated: no lower and motor score.
+        $upper = array_fill_keys(array_map(fn (int $n) => 'q'.$n, range(64, 96)), '2');
+        $scores = FuglMeyer::domainScores($upper);
+        $this->assertSame(66, $scores['upper']['score']);
+        $this->assertNull($scores['lower']['score']);
+        $this->assertNull($scores['motor']['score']);
+        $this->assertSame(66, FuglMeyer::total($upper));
+        $all = array_fill_keys(FuglMeyer::questionKeys(), '2');
+        $this->assertSame(226, FuglMeyer::total($all));
+        $this->assertSame(100, FuglMeyer::domainScores($all)['motor']['score']);
+
+        Livewire::test(SchedeDiValutazione::class)
+            ->set('tab', 'library')
+            ->mountTableAction('preview', 'fugl_meyer')
+            ->assertMountedActionModalSee(['Ampiezza articolare (44)', 'Dolore articolare (44)', 'Sensibilità propriocettiva (16)', 'Equilibrio (14)', '(VI) Riflessi (2)', 'punteggio di 6 al punto precedente', 'La matita viene fermamente tenuta', 'Prensione 5', 'Valutazione motoria arto inferiore (34)', 'Forza muscolare quasi normale', 'Punteggio motorio', '/ 226']);
     }
 
     #[Test]
