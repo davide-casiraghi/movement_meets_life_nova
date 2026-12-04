@@ -536,6 +536,18 @@
     .gest-ev-badge { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.05rem 0.45rem; border-radius: 999px; background: #e0e7ff; color: var(--gest-accent); font-size: 0.7rem; font-weight: 500; }
     .gest-ev-sheets > button.gest-ev-sheet { width: 100%; text-align: left; }
     .gest-ev-sheet-check { color: var(--gest-accent); flex-shrink: 0; }
+    /* "Invia questionario": three dots next to each sheet, with "Descrizione scala". */
+    .gest-ev-sheet-row { display: flex; align-items: center; gap: 0.25rem; }
+    .gest-ev-sheet-row > .gest-ev-sheet { flex: 1; min-width: 0; text-align: left; }
+    .gest-ev-sheet-more { position: relative; flex: none; }
+    .gest-ev-sheet-more-btn { display: inline-flex; padding: 0.4rem; border-radius: 0.4rem; color: #6b7280; }
+    .gest-ev-sheet-more-btn:hover, .gest-ev-sheet-more-btn[aria-expanded="true"] { background: #f3f4f6; color: #111827; }
+    .gest-ev-sheet-menu { position: absolute; right: 0; top: calc(100% + 0.25rem); z-index: 10; min-width: 12rem; padding: 0.25rem; border: 1px solid #e5e7eb; border-radius: 0.5rem; background: #fff; box-shadow: 0 10px 25px #0000001f; }
+    .gest-ev-sheet-menu button { display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.5rem 0.6rem; border-radius: 0.35rem; font-size: 0.875rem; color: #374151; text-align: left; }
+    .gest-ev-sheet-menu button:hover { background: #f3f4f6; }
+    .gest-ev-description-backdrop { z-index: 45; }
+    .gest-ev-description { display: flex; flex-direction: column; width: 100%; max-width: 42rem; max-height: 88vh; border-radius: 0.6rem; background: #fff; box-shadow: 0 20px 40px #0000004d; }
+    .gest-ev-description-body { padding: 0.5rem 1.5rem 1.5rem; overflow-y: auto; }
     .gest-ev-chooser-buttons { display: flex; justify-content: flex-end; gap: 0.5rem; padding: 0.7rem 1.5rem 1rem; }
     .gest-ev-chooser-buttons .gest-hours-btn, .gest-ev-chooser-buttons .gest-hours-btn-light { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.55rem 1.2rem; }
     .gest-ev-chooser-buttons .gest-hours-btn:disabled { opacity: 0.5; cursor: default; }
@@ -1098,9 +1110,10 @@
     .gest-calendar .fc .gest-event-completed { opacity: 0.8; }
     .gest-calendar .fc .gest-event-no_show { background-image: repeating-linear-gradient(45deg, transparent 0 6px, rgb(255 255 255 / .45) 6px 12px); }
     .gest-calendar .fc .fc-highlight { background: rgb(79 70 229 / .12); }
-    /* Reminders: the ones marked "Fatto" are struck through. */
-    .gest-reminders .fc .gest-reminder-done { opacity: 0.7; text-decoration: line-through; }
+    /* Reminders: the ones marked "Fatto" (green) are struck through. */
+    .gest-reminders .fc .gest-reminder-done { text-decoration: line-through; }
     .gest-reminders { height: calc(100dvh - 10rem); }
+    .gest-tab-description { margin: 1rem 0 0.75rem; color: #4b5563; font-size: 0.95rem; line-height: 1.5; }
     /* Reminders › Scheduled messages. */
     .gest-scheduled { display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem; }
     .gest-scheduled-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; color: #4b5563; }

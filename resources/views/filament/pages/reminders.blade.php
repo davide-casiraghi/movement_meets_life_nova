@@ -12,6 +12,10 @@
         @if ($tab === 'reminders')
             @vite('resources/js/gestionale-reminders.js')
 
+            <p class="gest-tab-description">
+                I tuoi promemoria personali: scegli giorno e ora, e ti arriva una notifica per email o WhatsApp. Se non lo segni come fatto, la notifica si ripete con la frequenza che hai scelto. Solo tu vedi i tuoi reminder.
+            </p>
+
             {{-- The personal reminders, in a calendar like the one of the Calendario. --}}
             <div class="gest-calendar gest-reminders" x-data="gestionaleReminders({ $wire, initialView: 'timeGridWeek' })">
                 <div class="gest-calendar-toolbar">
@@ -71,7 +75,7 @@
                     <x-filament::empty-state
                         icon="heroicon-o-paper-airplane"
                         heading="Nessun messaggio programmato"
-                        description="Crea il primo con &quot;Nuovo messaggio&quot;."
+                        description="Crea il primo con «Nuovo messaggio»."
                     />
                 @else
                     <table class="gest-scheduled-table">

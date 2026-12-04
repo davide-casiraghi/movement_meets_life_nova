@@ -55,10 +55,12 @@ class RemindersTest extends TestCase
         $this->assertFalse(Reminders::shouldRegisterNavigation());
 
         Livewire::test(Reminders::class)
-            ->assertSee(['Reminders', 'Scheduled messages', 'Nuovo reminder', 'Mostra fatti'])
+            ->assertSee(['Reminders', 'Scheduled messages', 'Nuovo reminder', 'Mostra fatti', 'I tuoi promemoria personali'])
             ->assertDontSee('Nuovo messaggio')
             ->set('tab', 'scheduled')
-            ->assertSee(['Nuovo messaggio', 'Nessun messaggio programmato'])
+            ->assertDontSee('I tuoi promemoria personali')
+            ->assertSee(['Nuovo messaggio', 'Nessun messaggio programmato', 'Crea il primo con «Nuovo messaggio».'])
+            ->assertDontSee('&amp;quot;', false)
             ->assertDontSee('Nuovo reminder');
 
         Livewire::withQueryParams(['tab' => 'other'])->test(Reminders::class)->assertSet('tab', 'reminders');
@@ -119,7 +121,9 @@ class RemindersTest extends TestCase
         $this->assertNull($reminder->next_notification_at);
 
         $page = Livewire::test(Reminders::class);
-        $this->assertSame('✓ Chiamare il signor Rossi', $page->instance()->getReminders('2026-12-07T00:00:00+01:00', '2026-12-14T00:00:00+01:00')[0]['title']);
+        $event = $page->instance()->getReminders('2026-12-07T00:00:00+01:00', '2026-12-14T00:00:00+01:00')[0];
+        // Done: green (to do: light yellow).
+        $this->assertSame(['✓ Chiamare il signor Rossi', '#bbf7d0'], [$event['title'], $event['backgroundColor']]);
         $this->assertSame([], $page->instance()->getReminders('2026-12-07T00:00:00+01:00', '2026-12-14T00:00:00+01:00', showDone: false));
 
         // Not done again and moved: it will be notified at the new time.

@@ -86,6 +86,11 @@ class SchedeDiValutazioneTest extends TestCase
         $page = Livewire::withQueryParams(['tab' => 'valutazioni'])
             ->test(\App\Filament\Resources\Patients\Pages\ViewPatient::class, ['record' => $patient->getRouteKey()]);
         $this->assertSame(['roland_morris', 'oswestry', 'sf36', 'ndi', 'quickdash', 'tsk', 'atrs', 'womac', 'koos', 'visa_h', 'hagos', 'visa_g', 'prwhe', 'bctq', 'prtee', 'kjoc', 'rcqol', 'fabq', 'csi', 'fash', 'phat', 'hoos', 'cait', 'sbst'], collect($page->instance()->questionnaireSheets())->pluck('key')->all());
+        // Three dots › "Descrizione scala": the same description as in Schede di valutazione.
+        $oswestry = collect($page->instance()->questionnaireSheets())->firstWhere('key', 'oswestry');
+        $this->assertStringContainsString('Cosa valuta', $oswestry['description']);
+        $this->assertStringContainsString(e(\App\Scales\Oswestry::assesses()), $oswestry['description']);
+        $page->assertSee('Descrizione scala');
         $page->call('sendQuestionnaire', 'achilles', 'email')->assertNotified('Scheda non trovata');
     }
 

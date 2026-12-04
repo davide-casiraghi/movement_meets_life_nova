@@ -186,7 +186,10 @@ trait ManagesEvaluationsTab
         Notification::make()->title('Invio della valutazione disponibile a breve')->info()->send();
     }
 
-    /** The sheets that "Invia questionario" can send: the Scale di valutazione ones marked "Compilabile dal paziente". */
+    /**
+     * The sheets that "Invia questionario" can send: the Scale di valutazione ones marked "Compilabile
+     * dal paziente", with their "Descrizione scala" (the same as in Schede di valutazione).
+     */
     public function questionnaireSheets(): array
     {
         return collect(Questionnaires::sheets())
@@ -195,6 +198,7 @@ trait ManagesEvaluationsTab
                 'name' => $scale::name(),
                 'date' => 'Scale di valutazione · '.Carbon::parse($scale::updatedOn())->locale('it')->translatedFormat('j M Y'),
                 'time' => Carbon::parse($scale::updatedOn())->timestamp,
+                'description' => view('filament.gestionale.scales.description', ['scale' => $scale])->render(),
             ])->values()->all();
     }
 

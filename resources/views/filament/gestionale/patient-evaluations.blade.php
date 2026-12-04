@@ -22,11 +22,6 @@
                 @endif
             </div>
             <div class="gest-ev-actions">
-                @if ($canWrite)
-                    <button type="button" class="gest-ev-btn gest-ev-btn-icon" title="Nuova valutazione" aria-label="Nuova valutazione" x-on:click="chooser = true">
-                        <x-filament::icon icon="heroicon-m-plus" class="gest-icon" />
-                    </button>
-                @endif
                 @if ($shown && ! $shownScale)
                     <button type="button" class="gest-ev-btn gest-ev-btn-icon" title="Invia valutazione" aria-label="Invia valutazione" wire:click="sendEvaluation">
                         <x-filament::icon icon="heroicon-s-paper-airplane" class="gest-icon" />
@@ -172,6 +167,8 @@
                     sheets: @js($this->questionnaireSheets()),
                     contacts: @js($this->questionnaireContacts()),
                     search: '', sort: 'name', page: 0, perPage: 6, selected: null, sending: false,
+                    {{-- The sheet whose three-dot menu is open, and the one whose "Descrizione scala" is shown. --}}
+                    menu: null, described: null,
                     get filtered() {
                         const term = this.search.toLowerCase().trim();
                         const list = this.sheets.filter((s) => s.name.toLowerCase().includes(term));
@@ -212,14 +209,27 @@
                 </div>
                 <div class="gest-ev-sheets" role="radiogroup" aria-label="Scale di valutazione">
                     <template x-for="sheet in visible" x-bind:key="sheet.key">
-                        <button type="button" role="radio" class="gest-ev-sheet" x-bind:aria-checked="selected === sheet.key" x-bind:class="selected === sheet.key && 'gest-ev-sheet-default'" x-on:click="selected = sheet.key">
-                            <span class="gest-ev-sheet-icon"><x-filament::icon icon="heroicon-s-document-text" class="gest-icon" /></span>
-                            <span class="gest-ev-sheet-text">
-                                <strong x-text="sheet.name"></strong>
-                                <small x-text="sheet.date"></small>
-                            </span>
-                            <x-filament::icon icon="heroicon-s-check-circle" class="gest-icon gest-ev-sheet-check" x-show="selected === sheet.key" />
-                        </button>
+                        <div class="gest-ev-sheet-row">
+                            <button type="button" role="radio" class="gest-ev-sheet" x-bind:aria-checked="selected === sheet.key" x-bind:class="selected === sheet.key && 'gest-ev-sheet-default'" x-on:click="selected = sheet.key">
+                                <span class="gest-ev-sheet-icon"><x-filament::icon icon="heroicon-s-document-text" class="gest-icon" /></span>
+                                <span class="gest-ev-sheet-text">
+                                    <strong x-text="sheet.name"></strong>
+                                    <small x-text="sheet.date"></small>
+                                </span>
+                                <x-filament::icon icon="heroicon-s-check-circle" class="gest-icon gest-ev-sheet-check" x-show="selected === sheet.key" />
+                            </button>
+                            {{-- Three dots: "Descrizione scala", as in Schede di valutazione. --}}
+                            <div class="gest-ev-sheet-more" x-on:click.outside="menu === sheet.key && (menu = null)">
+                                <button type="button" class="gest-ev-sheet-more-btn" x-on:click="menu = menu === sheet.key ? null : sheet.key" x-bind:aria-expanded="menu === sheet.key" aria-label="Altre azioni">
+                                    <x-filament::icon icon="heroicon-m-ellipsis-vertical" class="gest-icon" />
+                                </button>
+                                <div class="gest-ev-sheet-menu" x-show="menu === sheet.key" x-cloak>
+                                    <button type="button" x-on:click="described = sheet; menu = null">
+                                        <x-filament::icon icon="heroicon-o-information-circle" class="gest-icon-sm" /> Descrizione scala
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
                     </template>
                     <p class="gest-ev-none" x-show="filtered.length === 0">Nessuna scheda trovata.</p>
                 </div>
@@ -230,6 +240,19 @@
                         <button type="button" x-on:click="page++" x-bind:disabled="page >= pages - 1" aria-label="Pagina successiva"><x-filament::icon icon="heroicon-m-chevron-right" class="gest-icon" /></button>
                     </span>
                 </footer>
+                {{-- "Descrizione scala" of a sheet, over the list. --}}
+                <div class="gest-pa-dialog-backdrop gest-ev-description-backdrop" x-show="described" x-cloak x-on:keydown.escape.window="described = null">
+                    <div class="gest-ev-description" role="dialog" aria-modal="true" x-on:click.outside="described = null">
+                        <header class="gest-ev-chooser-head">
+                            <div>
+                                <span class="gest-preview-eyebrow">Descrizione scala</span>
+                                <h2 x-text="described?.name"></h2>
+                            </div>
+                            <button type="button" x-on:click="described = null" aria-label="Chiudi"><x-filament::icon icon="heroicon-m-x-mark" class="gest-icon" /></button>
+                        </header>
+                        <div class="gest-ev-description-body" x-html="described?.description"></div>
+                    </div>
+                </div>
                 <p class="gest-ev-chooser-note" x-show="! contacts.birthDate">Per inviare il questionario inserisci la data di nascita del paziente: al paziente verrà chiesta per aprirlo.</p>
                 <div class="gest-ev-chooser-buttons">
                     <button type="button" class="gest-hours-btn-light" x-on:click="questionnaire = false">Annulla</button>

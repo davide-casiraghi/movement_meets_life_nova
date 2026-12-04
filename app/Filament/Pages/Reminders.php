@@ -80,8 +80,9 @@ class Reminders extends Page
                 'id' => (string) $reminder->id,
                 'title' => ($reminder->isDone() ? '✓ ' : '').$reminder->title,
                 'start' => $reminder->remind_at->copy()->setTimezone($tz)->toIso8601String(),
-                'backgroundColor' => $reminder->isDone() ? '#e5e7eb' : '#fde68a',
-                'borderColor' => $reminder->isDone() ? '#9ca3af' : '#f59e0b',
+                // Done: green; to do: light yellow, like a post-it.
+                'backgroundColor' => $reminder->isDone() ? '#bbf7d0' : '#fff9b0',
+                'borderColor' => $reminder->isDone() ? '#22c55e' : '#f5d000',
                 'textColor' => '#111827',
                 'classNames' => $reminder->isDone() ? ['gest-reminder-done'] : ['gest-reminder'],
             ])
