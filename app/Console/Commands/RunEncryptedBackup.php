@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\PatientAttachment;
 use Illuminate\Console\Command;
 
 /**
@@ -13,7 +14,7 @@ class RunEncryptedBackup extends Command
 {
     protected $signature = 'gestionale:backup';
 
-    protected $description = 'Backup cifrato (AES-256) del database. Si rifiuta di partire senza BACKUP_ARCHIVE_PASSWORD.';
+    protected $description = 'Backup cifrato (AES-256) del database e degli allegati dei pazienti. Si rifiuta di partire senza BACKUP_ARCHIVE_PASSWORD.';
 
     public function handle(): int
     {
@@ -32,6 +33,9 @@ class RunEncryptedBackup extends Command
             return self::FAILURE;
         }
 
-        return $this->call('backup:run', ['--only-db' => true]);
+        // The database and the attachments of the patients (config backup.backup.source.files.include).
+        PatientAttachment::disk()->makeDirectory(PatientAttachment::FOLDER);
+
+        return $this->call('backup:run');
     }
 }

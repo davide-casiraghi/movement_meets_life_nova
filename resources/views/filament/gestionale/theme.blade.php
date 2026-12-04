@@ -546,6 +546,27 @@
     .gest-ev-sheet-menu button { display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.5rem 0.6rem; border-radius: 0.35rem; font-size: 0.875rem; color: #374151; text-align: left; }
     .gest-ev-sheet-menu button:hover { background: #f3f4f6; }
     .gest-ev-description-backdrop { z-index: 45; }
+    /* Scheda paziente › Allegati. */
+    .gest-pat { display: flex; flex-direction: column; gap: 0.75rem; }
+    .gest-pat-head h2 { margin: 0; font-size: 1.6rem; font-weight: 700; line-height: 1.2; color: var(--gest-accent, #4f46e5); }
+    .gest-pat-head p { margin: 0.15rem 0 0; font-size: 0.8rem; color: #6b7280; }
+    .gest-pat-drop { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 1.5rem 1rem 1.75rem; border: 2px dashed #d1d5db; border-radius: 0.5rem; background: #fff; cursor: pointer; text-align: center; transition: border-color 0.15s, background 0.15s; }
+    .gest-pat-drop:hover, .gest-pat-drop:focus-within { border-color: var(--gest-accent, #4f46e5); background: #fafaff; }
+    .gest-pat-drop-busy { cursor: wait; opacity: 0.75; }
+    .gest-pat-input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .gest-pat-cloud { width: 3.25rem; height: 3.25rem; color: #d1d5db; }
+    .gest-pat-cta { font-size: 1rem; font-weight: 500; color: var(--gest-accent, #4f46e5); }
+    .gest-pat-hint { font-size: 0.75rem; color: #6b7280; }
+    .gest-pat-error { margin: 0; font-size: 0.85rem; color: #dc2626; }
+    .gest-pat-list { display: flex; flex-direction: column; gap: 0.4rem; }
+    .gest-pat-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.75rem; border: 1px solid #e5e7eb; border-radius: 0.5rem; background: #fff; }
+    .gest-pat-icon { display: inline-grid; place-items: center; flex: none; width: 2.25rem; height: 2.25rem; border-radius: 0.4rem; background: #eef2ff; color: var(--gest-accent, #4f46e5); }
+    .gest-pat-icon-pdf { background: #fef2f2; color: #dc2626; }
+    .gest-pat-name { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 0.1rem; text-align: left; }
+    .gest-pat-name strong { overflow: hidden; font-size: 0.9rem; color: #111827; text-overflow: ellipsis; white-space: nowrap; }
+    .gest-pat-name:hover strong { color: var(--gest-accent, #4f46e5); text-decoration: underline; }
+    .gest-pat-name small { font-size: 0.75rem; color: #6b7280; }
+    .gest-pat-none { font-size: 0.875rem; color: #6b7280; }
     /* Valutazioni: three dots next to each evaluation, with "Cancella valutazione". */
     .gest-ev-item-row { display: flex; align-items: flex-start; gap: 0.25rem; }
     .gest-ev-item-row > .gest-ev-item { flex: 1; min-width: 0; }

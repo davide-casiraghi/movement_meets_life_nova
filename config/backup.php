@@ -18,8 +18,8 @@ return [
                  * The list of directories and files that will be included in the backup.
                  */
                 'include' => [
-                    // Decomment to include project files in the backup
-                    // base_path(),
+                    // The attachments of the patients (already encrypted files), see App\Models\PatientAttachment.
+                    storage_path('app/patient-attachments'),
                 ],
 
                 /*
@@ -47,7 +47,8 @@ return [
                  * Set to `null` to include complete absolute path
                  * Example: base_path()
                  */
-                'relative_path' => null,
+                // In the zip: patient-attachments/… (not the whole path of the server).
+                'relative_path' => storage_path('app'),
             ],
 
             /*

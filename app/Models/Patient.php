@@ -98,6 +98,13 @@ class Patient extends Model implements ContainsHealthData
         'ts_transmission' => true,
     ];
 
+    protected static function booted(): void
+    {
+        // Deleted for good: the rows of the attachments go with the patient (cascade), their
+        // encrypted files on the disk must go too.
+        static::forceDeleting(fn (self $patient) => $patient->attachments()->get()->each->delete());
+    }
+
     public function bodyCharts(): HasMany
     {
         return $this->hasMany(BodyChart::class);
@@ -106,6 +113,11 @@ class Patient extends Model implements ContainsHealthData
     public function evaluations(): HasMany
     {
         return $this->hasMany(PatientEvaluation::class);
+    }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(PatientAttachment::class);
     }
 
     public function treatmentNotes(): HasMany

@@ -1,0 +1,135 @@
+<?php
+
+namespace Tests\Feature\Gestionale;
+
+use App\Filament\Resources\Patients\Pages\ViewPatient;
+use App\Models\AccessLog;
+use App\Models\Patient;
+use App\Models\PatientAttachment;
+use App\Models\User;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\TestCase;
+
+class AllegatiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed();
+        Filament::setCurrentPanel(Filament::getPanel('gestionale'));
+        Storage::fake(PatientAttachment::DISK);
+
+        $this->user = User::factory()->create();
+        $this->user->assignRole(User::PHYSIOTHERAPIST_ROLE);
+        $this->actingAs($this->user);
+    }
+
+    private function page(Patient $patient)
+    {
+        return Livewire::withQueryParams(['tab' => 'allegati'])->test(ViewPatient::class, ['record' => $patient->getRouteKey()]);
+    }
+
+    #[Test]
+    public function theTabHasTheUploadBox(): void
+    {
+        $this->page(Patient::factory()->create())
+            ->assertSee(['Allegati', 'Carica e gestisci gli allegati dei tuoi pazienti', 'Clicca per caricare un allegato', 'PNG, JPG, PDF fino a 5MB'])
+            ->assertDontSee('Under construction');
+    }
+
+    #[Test]
+    public function anUploadedFileIsEncryptedListedDownloadedAndDeleted(): void
+    {
+        $patient = Patient::factory()->create();
+        $pdf = UploadedFile::fake()->createWithContent('Referto RX ginocchio.pdf', '%PDF-1.4 contenuto del referto');
+
+        $page = $this->page($patient)
+            ->set('attachmentUpload', $pdf)
+            ->assertHasNoErrors()
+            ->assertNotified('Allegato caricato')
+            ->assertSet('attachmentUpload', null)
+            ->assertSee(['Referto RX ginocchio.pdf', 'Caricato da te', 'Scarica', 'Cancella allegato']);
+
+        $attachment = PatientAttachment::sole();
+        $this->assertSame($patient->id, $attachment->patient_id);
+        $this->assertStringStartsWith(PatientAttachment::FOLDER.'/', $attachment->path);
+        // Encrypted on the disk and in the database (the name).
+        $stored = Storage::disk(PatientAttachment::DISK)->get($attachment->path);
+        $this->assertStringNotContainsString('contenuto del referto', $stored);
+        $this->assertSame('%PDF-1.4 contenuto del referto', Crypt::decrypt($stored));
+        $this->assertStringNotContainsString('ginocchio', (string) \DB::table('patient_attachments')->value('original_name'));
+        $this->assertTrue(AccessLog::where(['event' => 'created', 'subject_type' => $attachment->getMorphClass(), 'subject_id' => $attachment->id])->exists());
+
+        // "Scarica": the decrypted file, in the access log.
+        $page->call('downloadAttachment', $attachment->id)->assertFileDownloaded('Referto RX ginocchio.pdf', '%PDF-1.4 contenuto del referto');
+        $this->assertTrue(AccessLog::where(['event' => 'viewed', 'subject_type' => $attachment->getMorphClass(), 'subject_id' => $attachment->id, 'user_id' => $this->user->id])->exists());
+
+        // "Cancella allegato": the row and the file.
+        $page->call('deleteAttachment', $attachment->id)->assertNotified('Allegato cancellato')->assertDontSee('Referto RX ginocchio.pdf');
+        $this->assertModelMissing($attachment);
+        Storage::disk(PatientAttachment::DISK)->assertMissing($attachment->path);
+        $this->assertTrue(AccessLog::where(['event' => 'force_deleted', 'subject_type' => $attachment->getMorphClass(), 'subject_id' => $attachment->id])->exists());
+    }
+
+    #[Test]
+    public function onlyPngJpgAndPdfUpTo5Mb(): void
+    {
+        $patient = Patient::factory()->create();
+
+        $this->page($patient)
+            ->set('attachmentUpload', UploadedFile::fake()->create('documento.docx', 10))
+            ->assertHasErrors(['attachmentUpload'])
+            ->assertSee('Puoi caricare solo file PNG, JPG o PDF.')
+            ->set('attachmentUpload', UploadedFile::fake()->create('grande.pdf', PatientAttachment::MAX_KB + 1, 'application/pdf'))
+            ->assertSee('Il file può essere al massimo di 5MB.')
+            ->set('attachmentUpload', UploadedFile::fake()->image('foto.jpg'))
+            ->assertHasNoErrors()
+            ->assertSee('foto.jpg');
+
+        $this->assertSame(['foto.jpg'], PatientAttachment::all()->pluck('original_name')->all());
+    }
+
+    #[Test]
+    public function theAttachmentsOfAnotherPatientAreNotReachable(): void
+    {
+        $patient = Patient::factory()->create();
+        $other = PatientAttachment::store(Patient::factory()->create(), UploadedFile::fake()->createWithContent('altro.pdf', 'altro'));
+
+        $this->page($patient)
+            ->assertDontSee('altro.pdf')
+            ->call('downloadAttachment', $other->id)->assertStatus(404)
+            ->call('deleteAttachment', $other->id)->assertStatus(404);
+        $this->assertModelExists($other);
+    }
+
+    #[Test]
+    public function deletingThePatientForGoodDeletesTheFiles(): void
+    {
+        $patient = Patient::factory()->create();
+        $attachment = PatientAttachment::store($patient, UploadedFile::fake()->createWithContent('a.pdf', 'a'));
+
+        $patient->delete();
+        Storage::disk(PatientAttachment::DISK)->assertExists($attachment->path);
+
+        $patient->forceDelete();
+        Storage::disk(PatientAttachment::DISK)->assertMissing($attachment->path);
+        $this->assertModelMissing($attachment);
+    }
+
+    #[Test]
+    public function theNightlyBackupIncludesTheAttachments(): void
+    {
+        $this->assertSame([storage_path('app/'.PatientAttachment::FOLDER)], config('backup.backup.source.files.include'));
+    }
+}

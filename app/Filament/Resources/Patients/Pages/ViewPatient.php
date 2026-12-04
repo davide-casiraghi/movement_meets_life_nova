@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Patients\Pages;
 
 use App\Filament\Concerns\LogsRecordView;
 use App\Filament\Resources\Patients\Pages\Concerns\ManagesAppointmentsTab;
+use App\Filament\Resources\Patients\Pages\Concerns\ManagesAttachmentsTab;
 use App\Filament\Resources\Patients\Pages\Concerns\ManagesEvaluationsTab;
 use App\Filament\Resources\Patients\Pages\Concerns\ManagesTreatmentDiary;
 use App\Filament\Pages\Modulistica;
@@ -37,8 +38,8 @@ use Livewire\Attributes\Url;
 /**
  * The patient page, in tabs. The header (status, name, birth date, "Crea Fattura"
  * and the ⋮ menu) is the same in every tab. "Generali" is the registry, "Fatture"
- * the patient's documents, "Consensi" the consents of the "Catalogo Consensi"; the
- * other tabs are still to be built ("Under construction").
+ * the patient's documents, "Consensi" the consents of the "Catalogo Consensi", "Allegati"
+ * the patient's files (encrypted); the other tabs are still to be built ("Under construction").
  */
 class ViewPatient extends ViewRecord
 {
@@ -46,6 +47,7 @@ class ViewPatient extends ViewRecord
         mount as mountAndLogView;
     }
     use ManagesAppointmentsTab;
+    use ManagesAttachmentsTab;
     use ManagesEvaluationsTab;
     use ManagesTreatmentDiary;
 
@@ -177,6 +179,7 @@ class ViewPatient extends ViewRecord
                 'generali' => [$this->canEditPatient() ? $this->patientFormComponent() : $this->getInfolistContentComponent()],
                 'valutazioni' => [View::make('filament.gestionale.patient-evaluations')],
                 'diario' => [View::make('filament.gestionale.patient-diary')],
+                'allegati' => [View::make('filament.gestionale.patient-attachments')],
                 'appuntamenti' => [View::make('filament.gestionale.patient-appointments')],
                 'fatture' => [View::make('filament.gestionale.patient-invoices')],
                 'consensi' => [View::make('filament.gestionale.patient-consents')],

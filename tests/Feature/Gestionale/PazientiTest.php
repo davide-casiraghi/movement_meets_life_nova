@@ -300,15 +300,15 @@ class PazientiTest extends TestCase
             ->assertSet('data.allergies', null)
             ->assertDontSee('Under construction')
             ->set('tab', 'allegati')
-            ->assertSee('Under construction')
-            ->assertDontSee('Dati sanitari')
+            ->assertSee('Clicca per caricare un allegato')
+            ->assertDontSee(['Under construction', 'Dati sanitari'])
             ->set('tab', 'qualcosa')
             ->assertSet('tab', 'generali')
             ->assertSee('Dati sanitari');
 
         Livewire::withQueryParams(['tab' => 'allegati'])
             ->test(ViewPatient::class, ['record' => $patient->getRouteKey()])
-            ->assertSee('Under construction');
+            ->assertSee('Clicca per caricare un allegato');
     }
 
     #[Test]
