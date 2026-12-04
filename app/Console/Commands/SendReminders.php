@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Filament\Pages\Reminders;
+use App\Http\Controllers\ReminderDoneController;
 use App\Mail\ReminderMail;
 use App\Models\Reminder;
 use Carbon\CarbonImmutable;
@@ -33,7 +33,8 @@ class SendReminders extends Command
                     Mail::to($reminder->user->email)->send(new ReminderMail(
                         $reminder,
                         ucfirst($reminder->remind_at->copy()->setTimezone($tz)->locale('it')->isoFormat('dddd D MMMM YYYY, HH:mm')),
-                        Reminders::getUrl(panel: 'gestionale'),
+                        // "Segna come fatto": signed link, works without logging in.
+                        ReminderDoneController::url($reminder),
                     ));
                     $sent++;
                 } catch (Throwable $e) {

@@ -7,8 +7,8 @@
 {{ $reminder->description }}
 @endif
 
-<x-mail::button :url="$url">
-Apri i reminders
+<x-mail::button :url="$url" color="success">
+Segna come fatto
 </x-mail::button>
 
 @if ($reminder->repeat->minutes())

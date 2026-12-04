@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Gestionale;
 
+use App\Http\Controllers\ReminderDoneController;
 use App\Enums\ReminderRepeat;
 use App\Filament\Pages\Reminders;
 use App\Mail\ReminderMail;
@@ -276,5 +277,64 @@ class RemindersTest extends TestCase
             ->callMountedAction()
             ->assertDontSee('Segreto');
         $this->assertSame(0, ScheduledMessage::count());
+    }
+
+    #[Test]
+    public function segnaComeFattoInTheEmailMarksTheReminderDoneWithoutLoggingIn(): void
+    {
+        Mail::fake();
+        $this->travelTo(CarbonImmutable::parse('2026-12-10 08:00:00'));
+        $reminder = Reminder::create(['user_id' => $this->user->id, 'title' => 'Chiamare il signor Rossi', 'remind_at' => now(), 'channels' => ['email'], 'repeat' => '1h']);
+
+        $this->artisan('gestionale:send-reminders')->assertSuccessful();
+        $url = null;
+        Mail::assertSent(ReminderMail::class, function (ReminderMail $mail) use (&$url) {
+            $url = $mail->url;
+
+            return str_contains($mail->render(), 'Segna come fatto') && ! str_contains($mail->render(), 'Apri i reminders');
+        });
+
+        // Logged out: the link opens the page, which sends the POST by itself; only the POST marks it done
+        // (the link scanners of the mail services only open the link).
+        auth()->logout();
+        $this->get($url)->assertOk()->assertSee(['Segna come fatto', 'Chiamare il signor Rossi', 'reminder-done'], false);
+        $this->assertFalse($reminder->refresh()->isDone());
+
+        $this->post($url)->assertOk()->assertSee('Reminder segnato come fatto');
+        $reminder->refresh();
+        $this->assertTrue($reminder->isDone());
+        $this->assertNull($reminder->next_notification_at);
+        $this->assertTrue(AccessLog::where('subject_type', Reminder::class)->where('event', 'updated')->where('user_id', $this->user->id)->exists());
+        $this->assertGuest();
+
+        // Again: already done. No more notifications.
+        $this->post($url)->assertOk()->assertSee('già segnato come fatto');
+        Mail::fake();
+        $this->travel(2)->hours();
+        $this->artisan('gestionale:send-reminders')->assertSuccessful();
+        Mail::assertNothingSent();
+
+        // A link changed (to another reminder) or expired does not work.
+        $other = Reminder::create(['user_id' => $this->user->id, 'title' => 'Altro', 'remind_at' => now(), 'channels' => ['email'], 'repeat' => 'never']);
+        $this->post(str_replace('/'.$reminder->id.'/', '/'.$other->id.'/', $url))->assertForbidden();
+        $this->assertFalse($other->refresh()->isDone());
+        $this->travel(ReminderDoneController::DAYS + 1)->days();
+        $this->post($url)->assertForbidden();
+    }
+
+    #[Test]
+    public function segnaComeFattoWorksWhileTheSiteIsDown(): void
+    {
+        $reminder = Reminder::create(['user_id' => $this->user->id, 'title' => 'Fattura', 'remind_at' => now(), 'channels' => ['email'], 'repeat' => 'never']);
+        auth()->logout();
+        $this->artisan('down');
+
+        try {
+            $this->post(ReminderDoneController::url($reminder))->assertOk();
+            $this->get('/')->assertStatus(503);
+        } finally {
+            $this->artisan('up');
+        }
+        $this->assertTrue($reminder->refresh()->isDone());
     }
 }

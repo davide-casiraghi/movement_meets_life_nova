@@ -7,7 +7,7 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
-/** The notification of a reminder, to its owner (the user of the panel who wrote it). */
+/** The notification of a reminder, to its owner (the user of the panel who wrote it); $url: "Segna come fatto" (signed link). */
 class ReminderMail extends Mailable
 {
     public function __construct(

@@ -13,6 +13,7 @@
 
 use App\Http\Controllers\BookATreatmentController;
 use App\Http\Controllers\QuestionnaireController;
+use App\Http\Controllers\ReminderDoneController;
 use Livewire\Livewire;
 use App\Http\Controllers\ContactMeController;
 use App\Http\Controllers\EventCategoryController;
@@ -235,6 +236,10 @@ Route::group(['middleware' => ['auth:sanctum', 'verified', 'role:Super Admin|Adm
 Route::get('/questionario/{token}', [QuestionnaireController::class, 'show'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:30,1')->name('questionnaire.show');
 Route::post('/questionario/{token}/verifica', [QuestionnaireController::class, 'verify'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:10,1')->name('questionnaire.verify');
 Route::post('/questionario/{token}', [QuestionnaireController::class, 'submit'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:30,1')->name('questionnaire.submit');
+
+// "Segna come fatto" of the email of a reminder of the gestionale: signed link, without logging in.
+Route::get('/reminder/{reminder}/fatto', [ReminderDoneController::class, 'show'])->middleware(['signed', 'throttle:30,1'])->name('reminders.done');
+Route::post('/reminder/{reminder}/fatto', [ReminderDoneController::class, 'store'])->middleware(['signed', 'throttle:30,1'])->name('reminders.done.store');
 
 // The old Italian URL of the booking page now redirects to the translated one.
 Route::redirect('/it/book-a-treatment', '/it/prenota-un-trattamento', 301);

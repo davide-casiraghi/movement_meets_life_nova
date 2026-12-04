@@ -12,6 +12,7 @@ class PreventRequestsDuringMaintenance extends Middleware
      * @var array
      */
     protected $except = [
-        //
+        // "Segna come fatto" of the email of a reminder of the gestionale (signed link).
+        'reminder/*',
     ];
 }
