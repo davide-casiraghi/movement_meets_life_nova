@@ -148,18 +148,11 @@
                         'url' => route('medias.edit'),
                     ])
 
-                @include('partials.dashboard.navigation.menuButton', [
-                        'kind' => 'mobile',
-                        'heroIconPath' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />',
-                        'label' => 'Update sitemap',
-                        'url' => route('sitemap.generate'),
-                    ])
-
                 @include('partials.dashboard.navigation.menuItem', [
                         'active' => request()->routeIs('sitemap.show'),
                         'kind' => 'mobile',
                         'heroIconPath' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16" />',
-                        'label' => 'Show sitemap',
+                        'label' => 'Sitemap',
                         'url' => route('sitemap.show'),
                     ])
 
