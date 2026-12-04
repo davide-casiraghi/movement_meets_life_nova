@@ -10,6 +10,7 @@ use App\Models\Quote;
 use App\Models\Teacher;
 use App\Models\Testimonial;
 use App\Models\Venue;
+use App\Services\QuoteService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -29,7 +30,6 @@ class DashboardControllerTest extends TestCase
     public function theThreeBoxesCountWhatIsPublished(): void
     {
         $user = $this->authenticateAsSuperAdmin();
-        // The quote of the day of the dashboard needs a published one (with none, QuoteService loops).
         Quote::factory()->create(['is_published' => 1, 'show_where' => 'backend']);
         $category = PostCategory::firstOrFail();
         Teacher::factory()->count(3)->create();
@@ -53,5 +53,27 @@ class DashboardControllerTest extends TestCase
             ->assertViewHas('totalTestimonials', 2)
             ->assertSeeInOrder(['Published posts', '3', 'Published events', '4', 'Published testimonials', '2'])
             ->assertDontSee(['Last 30 days', '12%', 'Increased by', 'Published Insights']);
+    }
+
+    #[Test]
+    public function withoutAPublishedQuoteTheDashboardOpensWithoutInspiration(): void
+    {
+        $this->authenticateAsSuperAdmin();
+        // Only quotes that are not published or not for the backend (it looped until the memory ran out).
+        Quote::factory()->create(['is_published' => 0, 'show_where' => 'backend']);
+        Quote::factory()->create(['is_published' => 1, 'show_where' => 'frontend']);
+
+        $this->get(route('dashboard.index'))->assertOk()->assertDontSee('Inspiration')->assertSee('Latest insights');
+        $this->assertNull(app(QuoteService::class)->getQuoteOfTheDay('backend'));
+    }
+
+    #[Test]
+    public function whenEveryQuoteWasShownTheyStartAgain(): void
+    {
+        $this->authenticateAsSuperAdmin();
+        $quote = Quote::factory()->create(['is_published' => 1, 'show_where' => 'both', 'description' => 'Muoversi è vivere', 'shown_backend_on' => now()->subDays(3)->startOfDay()]);
+
+        $this->get(route('dashboard.index'))->assertOk()->assertSee(['Inspiration', 'Muoversi è vivere']);
+        $this->assertTrue(\Illuminate\Support\Carbon::parse($quote->fresh()->shown_backend_on)->isToday());
     }
 }

@@ -60,6 +60,8 @@
 
             {{-- Latest insights --}}
             <div class="md:col-span-4">
+                {{-- No published quote for the backend: no box. --}}
+                @if ($quote)
                 <div class="mb-4">
                     <h2 class="mb-4">Inspiration</h2>
                     <div class="bg-amber-100 overflow-hidden shadow rounded-lg p-6">
@@ -71,6 +73,7 @@
                         </div>
                     </div>
                 </div>
+                @endif
 
                 <div>
                     <h2 class="mb-4">Latest insights</h2>

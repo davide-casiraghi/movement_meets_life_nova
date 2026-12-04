@@ -111,11 +111,22 @@ class QuoteService
           })->first();
       });
 
-      // Reset the quotes shown when all the quotes has already been shown
+      // Reset the quotes shown when all the quotes has already been shown, then look again once.
+      // Still none (no published quote for $where): null, never call itself again (it looped
+      // until the memory ran out).
       if ($quote == null) {
         Quote::whereIn('show_where', [$where, 'both'])
           ->update(["shown_{$where}_on" => null]);
-        $quote = self::getQuoteOfTheDay($where);
+        Cache::forget($cacheTag);
+        $quote = Quote::whereIn('show_where', [$where, 'both'])
+          ->where('is_published', true)
+          ->whereNull("shown_{$where}_on")
+          ->first();
+
+        if ($quote === null) {
+          return null;
+        }
+        Cache::put($cacheTag, $quote, $seconds);
       }
 
       $shownOnWhere = "shown_{$where}_on";
