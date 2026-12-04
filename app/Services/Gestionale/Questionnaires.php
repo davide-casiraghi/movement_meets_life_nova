@@ -48,6 +48,13 @@ class Questionnaires
         };
     }
 
+    /** "Tipo messaggio" of "Anteprima del messaggio": type => label (each with its proposed message). */
+    public const MESSAGE_TYPES = [
+        'first' => 'Primo questionario',
+        'another' => 'Altro questionario',
+        'followup' => 'Follow up',
+    ];
+
     /** The longest message and subject the physiotherapist can write ("Anteprima del messaggio"). */
     public const MESSAGE_MAX = 2000;
 
@@ -66,14 +73,19 @@ class Questionnaires
      *
      * @param  class-string<Scale>|null  $scale
      */
-    public static function defaultMessage(Patient $patient, ?string $scale = null): string
+    public static function defaultMessage(Patient $patient, ?string $scale = null, string $type = 'first'): string
     {
         $studio = self::studioName();
         $time = $scale ? $scale::completionTime() : null;
 
         return 'Ciao '.trim((string) $patient->first_name).",\n\n"
-            .'prima della nostra sessione ti chiedo di compilare un breve questionario: '
-            ."mi aiuterà a capire da dove partiamo, a fissare insieme gli obiettivi e a monitorare i tuoi miglioramenti.\n\n"
+            .match ($type) {
+                'another' => 'ti invio anche questo questionario: mi aiuterà ad avere un quadro più completo della tua situazione e a seguire meglio i tuoi progressi.',
+                'followup' => 'prima della nostra ultima sessione ti chiedo di compilare di nuovo questo questionario: '
+                    .'confrontandolo con le risposte dell’inizio potremo valutare insieme i cambiamenti e i miglioramenti ottenuti.',
+                default => 'prima della nostra sessione ti chiedo di compilare un breve questionario: '
+                    .'mi aiuterà a capire da dove partiamo, a fissare insieme gli obiettivi e a monitorare i tuoi miglioramenti.',
+            }."\n\n"
             .($time ? 'Per compilarlo servono '.mb_strtolower(mb_substr($time, 0, 1)).mb_substr($time, 1).".\n\n" : '')
             .'Grazie e a presto'.($studio ? ",\n{$studio}" : '!');
     }

@@ -94,13 +94,24 @@ class QuestionnaireTest extends TestCase
     public function theMessageIsProposedAndCanBeChangedBeforeSending(): void
     {
         // The proposed message: greeting and why the questionnaire, no name of the questionnaire.
-        $proposed = collect($this->page()->instance()->questionnaireSheets())->firstWhere('key', 'roland_morris')['message'];
+        $messages = collect($this->page()->instance()->questionnaireSheets())->firstWhere('key', 'roland_morris')['messages'];
+        $this->assertSame(['first', 'another', 'followup'], array_keys($messages));
+        $this->assertSame(['first' => 'Primo questionario', 'another' => 'Altro questionario', 'followup' => 'Follow up'], $this->page()->instance()->questionnaireContacts()['messageTypes']);
+        $proposed = $messages['first'];
         $this->assertStringStartsWith('Ciao Mario,', $proposed);
         $this->assertStringContainsString('prima della nostra sessione ti chiedo di compilare un breve questionario', $proposed);
         $this->assertStringContainsString('capire da dove partiamo, a fissare insieme gli obiettivi e a monitorare i tuoi miglioramenti', $proposed);
         // The time of the sheet, before the greeting.
         $this->assertStringContainsString("Per compilarlo servono circa 5 minuti.\n\nGrazie e a presto", $proposed);
-        $this->assertStringContainsString('servono circa 10 minuti.', collect($this->page()->instance()->questionnaireSheets())->firstWhere('key', 'sf36')['message']);
+        $this->assertStringContainsString('servono circa 10 minuti.', collect($this->page()->instance()->questionnaireSheets())->firstWhere('key', 'sf36')['messages']['first']);
+        // "Altro questionario" and "Follow up", with the same time and greeting.
+        $this->assertStringContainsString('ti invio anche questo questionario', $messages['another']);
+        $this->assertStringContainsString('prima della nostra ultima sessione ti chiedo di compilare di nuovo questo questionario', $messages['followup']);
+        $this->assertStringContainsString('valutare insieme i cambiamenti', $messages['followup']);
+        foreach ($messages as $message) {
+            $this->assertStringStartsWith('Ciao Mario,', $message);
+            $this->assertStringContainsString("Per compilarlo servono circa 5 minuti.\n\nGrazie e a presto", $message);
+        }
 
         // By email: the message changed, then the button with the link.
         Mail::fake();

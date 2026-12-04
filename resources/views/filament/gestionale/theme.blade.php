@@ -552,6 +552,8 @@
     .gest-ev-message-sheet { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.4rem; font-size: 0.85rem; font-weight: 600; color: var(--gest-accent); }
     .gest-ev-message label { font-size: 0.85rem; font-weight: 600; color: #374151; }
     .gest-ev-message-field { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 0.4rem; }
+    .gest-ev-message select { width: 100%; padding: 0.5rem 2rem 0.5rem 0.75rem; border: 1px solid #d1d5db; border-radius: 0.45rem; font-size: 0.9rem; background-color: #fff; }
+    .gest-ev-message select:focus { outline: none; border-color: var(--gest-accent); box-shadow: 0 0 0 2px #c7d2fe; }
     .gest-ev-message input[type="text"] { width: 100%; padding: 0.5rem 0.75rem; border: 1px solid #d1d5db; border-radius: 0.45rem; font-size: 0.9rem; }
     .gest-ev-message input[type="text"]:focus { outline: none; border-color: var(--gest-accent); box-shadow: 0 0 0 2px #c7d2fe; }
     .gest-ev-message textarea { width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #d1d5db; border-radius: 0.45rem; font-size: 0.9rem; line-height: 1.45; resize: vertical; }

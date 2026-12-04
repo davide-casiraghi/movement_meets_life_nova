@@ -170,12 +170,17 @@
                     {{-- The sheet whose three-dot menu is open, and the one whose "Descrizione scala" is shown. --}}
                     menu: null, described: null,
                     {{-- "Anteprima del messaggio": the channel chosen and the message, editable before sending. --}}
-                    channel: null, message: '', subject: '',
+                    channel: null, message: '', subject: '', messageType: 'first',
+                    {{-- The proposed messages of every sheet and type: replaced when the sheet or type changes, unless written by hand. --}}
+                    isProposed(text) { return this.sheets.some((s) => Object.values(s.messages).includes(text)); },
+                    proposeMessage() {
+                        const sheet = this.sheets.find((s) => s.key === this.selected);
+                        if (sheet) { this.message = sheet.messages[this.messageType]; }
+                    },
                     preview(channel) {
                         if (! this.selected) { return; }
                         // The message proposed for this sheet, unless the physiotherapist has already written one.
-                        const sheet = this.sheets.find((s) => s.key === this.selected);
-                        if (this.message.trim() === '' || this.sheets.some((s) => s.message === this.message)) { this.message = sheet.message; }
+                        if (this.message.trim() === '' || this.isProposed(this.message)) { this.proposeMessage(); }
                         if (this.subject.trim() === '') { this.subject = this.contacts.subject; }
                         this.channel = channel;
                     },
@@ -195,7 +200,7 @@
                         const url = await $wire.sendQuestionnaire(this.selected, channel, this.message, channel === 'email' ? this.subject : null);
                         this.sending = false;
                         if (tab) { url ? (tab.location.href = url) : tab.close(); }
-                        if (url !== null) { questionnaire = false; this.selected = null; this.channel = null; this.message = ''; this.subject = ''; }
+                        if (url !== null) { questionnaire = false; this.selected = null; this.channel = null; this.message = ''; this.subject = ''; this.messageType = 'first'; }
                     },
                  }"
                  x-effect="search; subcategory; page = Math.min(page, pages - 1)">
@@ -213,6 +218,15 @@
                         <x-filament::icon icon="heroicon-s-document-text" class="gest-icon-sm" />
                         <span x-text="sheets.find((s) => s.key === selected)?.name"></span>
                     </p>
+                    <div class="gest-ev-message-field">
+                        <label for="gest-ev-message-type">Tipo messaggio</label>
+                        <select id="gest-ev-message-type" x-model="messageType"
+                                x-on:change="(isProposed(message) || message.trim() === '' || confirm('Sostituire il testo che hai scritto con il messaggio proposto?')) && proposeMessage()">
+                            <template x-for="(label, type) in contacts.messageTypes" x-bind:key="type">
+                                <option x-bind:value="type" x-text="label" x-bind:selected="type === messageType"></option>
+                            </template>
+                        </select>
+                    </div>
                     <template x-if="channel === 'email'">
                         <div class="gest-ev-message-field">
                             <label for="gest-ev-message-subject">Oggetto</label>

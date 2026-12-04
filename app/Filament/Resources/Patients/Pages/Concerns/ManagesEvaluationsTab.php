@@ -199,8 +199,9 @@ trait ManagesEvaluationsTab
                 'date' => 'Scale di valutazione · '.Carbon::parse($scale::updatedOn())->locale('it')->translatedFormat('j M Y'),
                 'time' => Carbon::parse($scale::updatedOn())->timestamp,
                 'subcategory' => $scale::category().' › '.$scale::subcategory(),
-                // The message proposed in "Anteprima del messaggio", with the time of this sheet.
-                'message' => Questionnaires::defaultMessage($this->getRecord(), $scale),
+                // The messages proposed in "Anteprima del messaggio" for each "Tipo messaggio", with the time of this sheet.
+                'messages' => collect(Questionnaires::MESSAGE_TYPES)
+                    ->map(fn (string $label, string $type) => Questionnaires::defaultMessage($this->getRecord(), $scale, $type))->all(),
                 'description' => view('filament.gestionale.scales.description', ['scale' => $scale])->render(),
             ])->values()->all();
     }
@@ -236,6 +237,7 @@ trait ManagesEvaluationsTab
             'mobile' => (string) $patient->mobile,
             'linkNote' => Questionnaires::linkNote(),
             'messageMax' => Questionnaires::MESSAGE_MAX,
+            'messageTypes' => Questionnaires::MESSAGE_TYPES,
             'subject' => Questionnaires::defaultSubject(),
             'subjectMax' => Questionnaires::SUBJECT_MAX,
         ];
