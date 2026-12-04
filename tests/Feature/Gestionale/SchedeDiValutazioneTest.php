@@ -12,7 +12,11 @@ use App\Scales\TrunkControl;
 use App\Scales\Tinetti;
 use App\Scales\StartBack;
 use App\Scales\Cait;
+use App\Scales\Ashworth;
+use App\Scales\Barthel;
 use App\Scales\Hoos;
+use App\Scales\TimedUpAndGo;
+use App\Scales\Updrs;
 use App\Scales\Lefs;
 use App\Scales\Phat;
 use App\Scales\Fash;
@@ -120,18 +124,21 @@ class SchedeDiValutazioneTest extends TestCase
         $this->assertSame(\App\Scales\Scale::CATEGORIES, array_keys(\App\Scales\Scale::SUBCATEGORIES));
         $page->assertSee(['Categoria', 'Rachide', 'Arto inferiore', 'Sottocategoria', 'Lombare', 'Caviglia e piede', 'Cosa valuta', 'Popolazione', 'Lombalgia comune, cioè con disabilità lieve-moderata', 'Lombalgia con disabilità medio-alta', 'Severità, monitoraggio del trattamento'])
             ->sortTable('category')
-            ->assertCanSeeTableRecords(['hagos', 'fash', 'hoos', 'phat', 'visa_g', 'visa_h', 'atrs', 'cait', 'achilles', 'lefs', 'koos', 'womac', 'quickdash', 'prtee', 'kjoc', 'bctq', 'prwhe', 'rcqol', 'fabq', 'tsk', 'csi', 'tinetti', 'walk_10m', 'walk_6min', 'tct', 'ndi', 'oswestry', 'roland_morris', 'sbst', 'sf36'], inOrder: true);
+            ->assertCanSeeTableRecords(['hagos', 'fash', 'hoos', 'phat', 'visa_g', 'visa_h', 'atrs', 'cait', 'achilles', 'lefs', 'koos', 'womac', 'quickdash', 'prtee', 'kjoc', 'bctq', 'prwhe', 'rcqol', 'fabq', 'tsk', 'csi', 'tinetti', 'tug', 'walk_10m', 'walk_6min', 'tct', 'updrs', 'mas', 'ndi', 'oswestry', 'roland_morris', 'sbst', 'sf36'], inOrder: true);
         // Filter by category and subcategory.
         $page->filterTable('category', ['value' => 'Rachide'])
             ->assertCountTableRecords(4)
             ->assertCanNotSeeTableRecords(['achilles'])
             ->filterTable('category', ['value' => 'Neurologia'])
-            ->assertCountTableRecords(1)
-            ->assertCanSeeTableRecords(['tct'])
+            ->assertCountTableRecords(3)
+            ->assertCanSeeTableRecords(['tct', 'mas', 'updrs'])
             ->filterTable('category', ['value' => 'Autonomia (ADL)'])
+            ->assertCountTableRecords(1)
+            ->assertCanSeeTableRecords(['barthel'])
+            ->filterTable('category', ['value' => 'Cardiorespiratorio'])
             ->assertCountTableRecords(0)
             ->resetTableFilters()
-            ->assertCountTableRecords(30)
+            ->assertCountTableRecords(34)
             ->filterTable('category', ['subcategory' => 'Rachide › Lombare'])
             ->assertCountTableRecords(3)
             ->assertCanSeeTableRecords(['oswestry', 'roland_morris', 'sbst'])
@@ -142,7 +149,7 @@ class SchedeDiValutazioneTest extends TestCase
             ->assertCanSeeTableRecords(['quickdash'])
             ->assertCountTableRecords(1)
             ->resetTableFilters()
-            ->assertCountTableRecords(30);
+            ->assertCountTableRecords(34);
 
         // The subcategories follow the category chosen: only its own, all (grouped) without one.
         $this->assertSame(['Rachide › Lombare' => 'Lombare', 'Rachide › Cervicale' => 'Cervicale'], SchedeDiValutazione::subcategoryOptions('Rachide'));
@@ -156,7 +163,7 @@ class SchedeDiValutazioneTest extends TestCase
             ->assertSet('tableDeferredFilters.category.subcategory', null);
 
         // No editor for the scales: only "Anteprima".
-        $page->assertCountTableRecords(30)
+        $page->assertCountTableRecords(34)
             ->assertTableActionExists('preview', record: 'roland_morris')
             ->assertTableActionDoesNotExist('edit', record: 'roland_morris')
             ->assertTableActionDoesNotExist('duplicate', record: 'roland_morris')
@@ -580,6 +587,81 @@ class SchedeDiValutazioneTest extends TestCase
             ->set('tab', 'library')
             ->mountTableAction('preview', 'lefs')
             ->assertMountedActionModalSee(['Arto interessato', 'Gentile Signore/Signora, siamo interessati a sapere se Lei', 'Le chiediamo cortesemente di indicare una risposta per ogni attività.', 'Oggi, Lei ha o potrebbe avere qualche difficoltà in attività come:', '1. Svolgere le sue abituali attività di lavoro', '20. Girarsi nel letto.', 'Difficoltà estrema o impossibile', 'Nessuna difficoltà', 'NON ufficiale', '/ 80']);
+    }
+
+    #[Test]
+    public function theModifiedAshworthHasATotalForEachLimb(): void
+    {
+        $this->assertTrue(Ashworth::therapistOnly());
+        $this->assertNotContains('mas', Scales::patientFillable());
+        $this->assertSame([], Ashworth::requiredKeys());
+        // Answers 1-6 = grades 0, 1, 1+, 2, 3, 4; 1+ counts 1.5.
+        $upper = ['q1' => '3', 'q2' => '2', 'q3' => '1', 'q4' => '6', 'q5' => '4'];
+        $scores = Ashworth::domainScores($upper);
+        $this->assertSame(8.5, (float) $scores['upper']['score']);
+        $this->assertSame([20, 12], [$scores['upper']['max'], $scores['lower']['max']]);
+        // The lower limb not assessed: no total.
+        $this->assertNull($scores['lower']['score']);
+        $this->assertSame(9, Ashworth::domainScores(['q6' => '5', 'q7' => '5', 'q8' => '5'])['lower']['score']);
+
+        Livewire::test(SchedeDiValutazione::class)
+            ->set('tab', 'library')
+            ->mountTableAction('preview', 'mas')
+            ->assertMountedActionModalSee(['Arto superiore', '1. Gran Pettorale', 'Abduzione ed extrarotazione della spalla.', '5. Flessori superficiali delle dita', 'Arto inferiore', '1. Flessione dorsale', '3. Flessione d’anca', '1+ – Lieve aumento', '4 – Parte/i interessata/e rigida/e', 'Totale arto superiore', 'Totale arto inferiore', 'sempre in posizione supina'])
+            ->assertMountedActionModalDontSee('Totale:');
+    }
+
+    #[Test]
+    public function theBarthelIndexIsFrom0To100(): void
+    {
+        $this->assertTrue(Barthel::therapistOnly());
+        $this->assertSame(100, Barthel::maxScore());
+        $best = ['q1' => '10', 'q2' => '10', 'q3' => '5', 'q4' => '5', 'q5' => '10', 'q6' => '10', 'q7' => '15', 'q8' => '10', 'q9' => '15', 'q10' => '10'];
+        $this->assertSame(100, Barthel::total($best));
+        $this->assertSame(75, Barthel::total(['q7' => '5', 'q9' => '5', 'q10' => '5'] + $best));
+
+        Livewire::test(SchedeDiValutazione::class)
+            ->set('tab', 'library')
+            ->mountTableAction('preview', 'barthel')
+            ->assertMountedActionModalSee(['registra che cosa fa il paziente e non cosa potrebbe fare', '1. Alimentazione', '7. Spostamenti: trasferimento sedia-letto', 'Indipendente per &gt; 45 m', '10. Salire o scendere le scale', '/ 100'], false);
+    }
+
+    #[Test]
+    public function theUpdrsHasFourPartsHoehnYahrAndSchwabEngland(): void
+    {
+        $this->assertTrue(Updrs::therapistOnly());
+        $this->assertSame(147, Updrs::maxScore());
+        $this->assertSame([], Updrs::requiredKeys());
+        $answers = array_fill_keys(array_map(fn (int $n) => 'q'.$n, range(1, 31)), '2') + ['hoehn_yahr' => '2.5', 'schwab_england' => '70'];
+        $scores = Updrs::domainScores($answers);
+        $this->assertSame([8, 26, 28], [$scores['mentation']['score'], $scores['adl']['score'], $scores['motor']['score']]);
+        $this->assertSame([16, 52, 56, 23], array_column($scores, 'max'));
+        // Part IV not assessed: no score for it; Hoehn and Yahr and Schwab and England are not in the total.
+        $this->assertNull($scores['complications']['score']);
+        $this->assertSame(62, Updrs::total($answers));
+        $this->assertTrue(Updrs::isValidAnswer('hoehn_yahr', '1.5'));
+
+        Livewire::test(SchedeDiValutazione::class)
+            ->set('tab', 'library')
+            ->mountTableAction('preview', 'updrs')
+            ->assertMountedActionModalSee(['I. Capacità cognitive, comportamento e umore', '1. Deterioramento mentale', 'II. Attività della vita quotidiana', '14. Freezing durante la marcia', 'III. Valutazione motoria', '19. Espressione facciale', 'Il paziente percuote il pollice', 'A. Discinesie', 'B. Fluttuazioni cliniche', '42. Il paziente ha ipotensione ortostatica sintomatica?', 'V. Stadio di Hoehn e Yahr modificato', 'Stadio 2,5', 'Schwab e England', '100% – Completamente indipendente', '/ 147']);
+    }
+
+    #[Test]
+    public function theTimedUpAndGoIsTheMeanTimeWithTheFallRisk(): void
+    {
+        $this->assertTrue(TimedUpAndGo::isPerformanceTest());
+        $this->assertTrue(TimedUpAndGo::therapistOnly());
+        $answers = ['aid' => 'Bastone', 'trial_1' => '14.20', 'trial_2' => '13.80', 'trial_3' => '14.00'];
+        $this->assertSame(14.0, TimedUpAndGo::total($answers));
+        $this->assertSame('13,5 s o più', TimedUpAndGo::interpretation(14.0)['label']);
+        $this->assertSame('Meno di 13,5 s', TimedUpAndGo::interpretation(TimedUpAndGo::total(['trial_1' => '9.50']))['label']);
+        $this->assertNull(TimedUpAndGo::total(['aid' => 'Nessuno']));
+
+        Livewire::test(SchedeDiValutazione::class)
+            ->set('tab', 'library')
+            ->mountTableAction('preview', 'tug')
+            ->assertMountedActionModalSee(['3 m dalla sedia', 'Prove cronometrate', 'Prova 1', 'Prova 3', 'Tempo medio', '13,5 s o più', 'scritti da Claude']);
     }
 
     #[Test]

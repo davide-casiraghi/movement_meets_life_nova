@@ -38,6 +38,10 @@ class Scales
         StartBack::class,
         Tinetti::class,
         TrunkControl::class,
+        Ashworth::class,
+        Updrs::class,
+        Barthel::class,
+        TimedUpAndGo::class,
         TenMeterWalk::class,
         SixMinuteWalk::class,
     ];
