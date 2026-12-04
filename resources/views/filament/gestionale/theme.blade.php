@@ -546,6 +546,12 @@
     .gest-ev-sheet-menu button { display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.5rem 0.6rem; border-radius: 0.35rem; font-size: 0.875rem; color: #374151; text-align: left; }
     .gest-ev-sheet-menu button:hover { background: #f3f4f6; }
     .gest-ev-description-backdrop { z-index: 45; }
+    /* Valutazioni: three dots next to each evaluation, with "Cancella valutazione". */
+    .gest-ev-item-row { display: flex; align-items: flex-start; gap: 0.25rem; }
+    .gest-ev-item-row > .gest-ev-item { flex: 1; min-width: 0; }
+    .gest-ev-item-row > .gest-ev-sheet-more { margin-top: 0.35rem; }
+    .gest-ev-sheet-menu button.gest-ev-menu-danger { color: #dc2626; }
+    .gest-ev-sheet-menu button.gest-ev-menu-danger:hover { background: #fef2f2; }
     /* "Invia questionario" › "Anteprima del messaggio". */
     .gest-ev-chooser-step { display: contents; }
     .gest-ev-message { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.5rem 1.5rem 0.75rem; overflow-y: auto; }

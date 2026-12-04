@@ -598,6 +598,57 @@ class PazientiTest extends TestCase
     }
 
     #[Test]
+    public function cancellaValutazioneDeletesAnEvaluationOrAScaleFromTheList(): void
+    {
+        $patient = Patient::factory()->create();
+        $first = \App\Models\PatientEvaluation::create(['patient_id' => $patient->id, 'title' => 'Prima', 'content' => '<p>uno</p>', 'created_at' => now()->subDay()]);
+        $second = \App\Models\PatientEvaluation::create(['patient_id' => $patient->id, 'title' => 'Seconda', 'content' => '<p>due</p>']);
+        $scale = RolandMorrisResult::create(['patient_id' => $patient->id, 'filled_by' => 'therapist']);
+        $scaleKey = 'roland_morris-'.$scale->id;
+        $other = \App\Models\PatientEvaluation::create(['patient_id' => Patient::factory()->create()->id, 'title' => 'Altro paziente', 'content' => '<p>x</p>']);
+
+        $page = Livewire::withQueryParams(['tab' => 'valutazioni', 'valutazione' => $first->id])
+            ->test(ViewPatient::class, ['record' => $patient->getRouteKey()])
+            // Three dots next to each item of the list, with "Cancella valutazione" (and a confirmation).
+            ->assertSee(['Cancella valutazione', 'Non si può annullare.'])
+            ->assertSeeHtml('wire:click="deleteEvaluationItem(\''.$first->id.'\')"')
+            ->assertSeeHtml('wire:click="deleteEvaluationItem(\''.$scaleKey.'\')"');
+        $this->assertSame(3, substr_count($page->html(), 'wire:click="deleteEvaluationItem('));
+
+        // The one shown: deleted, then the latest is shown.
+        $page->call('deleteEvaluationItem', (string) $first->id)
+            ->assertNotified('Valutazione cancellata')
+            ->assertSet('evaluationId', null)
+            ->assertDontSee('<strong>Prima</strong>', false);
+        $this->assertModelMissing($first);
+        $this->assertTrue(AccessLog::where(['event' => 'force_deleted', 'subject_type' => $first->getMorphClass(), 'subject_id' => $first->id])->exists());
+
+        // A scale filled in.
+        $page->call('deleteEvaluationItem', $scaleKey)->assertNotified('Valutazione cancellata');
+        $this->assertModelMissing($scale);
+        $this->assertModelExists($second);
+
+        // Not of this patient, or not existing: 404, nothing deleted.
+        $page->call('deleteEvaluationItem', (string) $other->id)->assertStatus(404);
+        $this->assertModelExists($other);
+    }
+
+    #[Test]
+    public function aUserWhoCannotDeleteDoesNotSeeCancellaValutazione(): void
+    {
+        $patient = Patient::factory()->create();
+        $evaluation = \App\Models\PatientEvaluation::create(['patient_id' => $patient->id, 'title' => 'Prima', 'content' => '<p>uno</p>']);
+        \Illuminate\Support\Facades\Gate::before(fn ($user, string $ability) => $ability === 'delete' ? false : null);
+
+        Livewire::withQueryParams(['tab' => 'valutazioni'])
+            ->test(ViewPatient::class, ['record' => $patient->getRouteKey()])
+            ->assertDontSee('Cancella valutazione')
+            ->call('deleteEvaluationItem', (string) $evaluation->id)
+            ->assertStatus(404);
+        $this->assertModelExists($evaluation);
+    }
+
+    #[Test]
     public function theEvaluationsTabStartsFromTheDefaultSheetAndKeepsTheSavedOnes(): void
     {
         \Illuminate\Support\Carbon::setTestNow('2026-12-01 14:05:00');
@@ -609,6 +660,8 @@ class PazientiTest extends TestCase
         $page = Livewire::withQueryParams(['tab' => 'valutazioni'])
             ->test(ViewPatient::class, ['record' => $patient->getRouteKey()])
             ->assertSee(['Prima Valutazione', 'Osservazione', 'Motivo della visita?', 'Modifica', 'Body chart'])
+            // The Valutazioni box is there also before the first evaluation, above the body chart (without the search).
+            ->assertSeeInOrder(['<h3>Valutazioni</h3>', 'Invia questionario', 'Nuova', 'Nessuna valutazione ancora.', 'Body chart'], false)
             ->assertDontSee('Cerca valutazioni...')
             ->assertSee(['Schede di valutazione', 'Scegli la scheda per la nuova valutazione.', 'Scheda vuota', 'Tutte', 'I miei', 'Scale di valutazione', 'Più recenti']);
         $sheets = collect($page->instance()->evaluationSheets());
@@ -635,6 +688,8 @@ class PazientiTest extends TestCase
         Livewire::withQueryParams(['tab' => 'valutazioni'])
             ->test(ViewPatient::class, ['record' => $patient->getRouteKey()])
             ->assertSee(['Prima valutazione', 'Creato il', '01/12/2026', 'Modificato il', '01/12/2026, 15:05', 'Mal di schiena', 'Valutazioni', 'Cerca valutazioni...', 'Creata da te', '01/12, 15:05'])
+            // The + "Nuova valutazione" button on the left of Modifica.
+            ->assertSeeInOrder(['aria-label="Nuova valutazione"', 'Modifica'], false)
             ->call('sendEvaluation')
             ->assertNotified('Invio della valutazione disponibile a breve')
             // "Invia questionario" next to "Nuova" (not implemented yet).

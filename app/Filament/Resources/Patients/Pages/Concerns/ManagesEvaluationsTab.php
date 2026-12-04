@@ -105,6 +105,26 @@ trait ManagesEvaluationsTab
         $this->evaluationId = null;
     }
 
+    /**
+     * "Cancella valutazione" (three dots next to an item of the list): deletes the evaluation or the
+     * scale filled in, for good (written in the access log, as every deletion).
+     */
+    public function deleteEvaluationItem(string $key): void
+    {
+        $item = $this->evaluationItems()->first(fn ($item) => (string) self::itemKey($item) === $key);
+        abort_unless($item && auth()->user()->can('delete', $item), 404);
+
+        $item->delete();
+
+        // It was the one shown: back to the latest.
+        if ($this->scaleResultKey === $key || (string) $this->evaluationId === $key) {
+            $this->evaluationId = null;
+            $this->scaleResultKey = null;
+        }
+
+        Notification::make()->title('Valutazione cancellata')->success()->send();
+    }
+
     /** "Osservazioni" of a scale result, saved from the tab (they stay editable after the scale is filled in). */
     public function saveScaleNotes(string $key, ?string $notes): bool
     {

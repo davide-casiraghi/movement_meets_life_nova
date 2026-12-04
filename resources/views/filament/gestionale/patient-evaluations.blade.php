@@ -22,6 +22,11 @@
                 @endif
             </div>
             <div class="gest-ev-actions">
+                @if ($canWrite)
+                    <button type="button" class="gest-ev-btn gest-ev-btn-icon" title="Nuova valutazione" aria-label="Nuova valutazione" x-on:click="chooser = true">
+                        <x-filament::icon icon="heroicon-m-plus" class="gest-icon" />
+                    </button>
+                @endif
                 @if ($shown && ! $shownScale)
                     <button type="button" class="gest-ev-btn gest-ev-btn-icon" title="Invia valutazione" aria-label="Invia valutazione" wire:click="sendEvaluation">
                         <x-filament::icon icon="heroicon-s-paper-airplane" class="gest-icon" />
@@ -47,8 +52,8 @@
     </section>
 
     <aside class="gest-ev-side">
-        @if ($evaluations->isNotEmpty())
-            <section class="gest-ev-card" x-data="{ search: '' }">
+        {{-- Always shown, also before the first evaluation (then without the search). --}}
+        <section class="gest-ev-card" x-data="{ search: '' }">
                 <header class="gest-ev-card-head">
                     <h3>Valutazioni</h3>
                     @if ($canWrite)
@@ -58,13 +63,16 @@
                         </div>
                     @endif
                 </header>
+                @if ($evaluations->isEmpty())
+                    <p class="gest-ev-none">Nessuna valutazione ancora.</p>
+                @else
                 <input type="search" class="gest-ev-search" placeholder="Cerca valutazioni..." x-model="search" aria-label="Cerca valutazioni">
                 <ul class="gest-ev-list">
                     @foreach ($evaluations as $evaluation)
                         @php($isScale = $evaluation instanceof \App\Models\Scales\ScaleResult)
                         @php($itemKey = $this::itemKey($evaluation))
                         @php($title = $isScale ? $evaluation->title() : $evaluation->title)
-                        <li wire:key="ev-{{ $itemKey }}" x-show="@js(mb_strtolower($title)).includes(search.toLowerCase().trim())">
+                        <li wire:key="ev-{{ $itemKey }}" x-show="@js(mb_strtolower($title)).includes(search.toLowerCase().trim())" class="gest-ev-item-row" x-data="{ menu: false }">
                             <button type="button" @if ($isScale) wire:click="showScaleResult(@js($itemKey))" @else wire:click="showEvaluation({{ $evaluation->id }})" @endif @class(['gest-ev-item', 'gest-ev-item-scale' => $isScale, 'gest-ev-item-on' => $shown && $this::itemKey($shown) === $itemKey])>
                                 <strong>{{ $title }}</strong>
                                 <span class="gest-ev-item-meta">
@@ -78,12 +86,28 @@
                                     {{ $evaluation->updated_at->setTimezone($timezone)->format('d/m, H:i') }}
                                 </span>
                             </button>
+                            @can('delete', $evaluation)
+                                {{-- Three dots: "Cancella valutazione" (asks for confirmation). --}}
+                                <div class="gest-ev-sheet-more" x-on:click.outside="menu = false">
+                                    <button type="button" class="gest-ev-sheet-more-btn" x-on:click="menu = ! menu" x-bind:aria-expanded="menu" aria-label="Altre azioni">
+                                        <x-filament::icon icon="heroicon-m-ellipsis-vertical" class="gest-icon" />
+                                    </button>
+                                    <div class="gest-ev-sheet-menu" x-show="menu" x-cloak>
+                                        <button type="button" class="gest-ev-menu-danger"
+                                                wire:click="deleteEvaluationItem(@js((string) $itemKey))"
+                                                wire:confirm="Cancellare la valutazione «{{ $title }}»? Non si può annullare."
+                                                x-on:click="menu = false">
+                                            <x-filament::icon icon="heroicon-o-trash" class="gest-icon-sm" /> Cancella valutazione
+                                        </button>
+                                    </div>
+                                </div>
+                            @endcan
                         </li>
                     @endforeach
                 </ul>
                 <p class="gest-ev-none" x-cloak x-show="search.trim() !== '' && ! $el.parentElement.querySelector('li:not([style*=none])')">Nessuna valutazione trovata.</p>
-            </section>
-        @endif
+                @endif
+        </section>
 
         @include('filament.gestionale.body-chart')
     </aside>
