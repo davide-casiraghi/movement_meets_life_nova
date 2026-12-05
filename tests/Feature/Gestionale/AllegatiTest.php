@@ -49,19 +49,31 @@ class AllegatiTest extends TestCase
     }
 
     #[Test]
-    public function anUploadedFileIsEncryptedListedDownloadedAndDeleted(): void
+    public function theFilesChosenAreShownWithTheirNameAndStoredOnlyWithCarica(): void
     {
         $patient = Patient::factory()->create();
-        $pdf = UploadedFile::fake()->createWithContent('Referto RX ginocchio.pdf', '%PDF-1.4 contenuto del referto');
+        $pdf = UploadedFile::fake()->createWithContent('LEFS scala funzionale arto inferiore.pdf', '%PDF-1.4 contenuto del referto');
 
         $page = $this->page($patient)
-            ->set('attachmentUpload', $pdf)
+            ->set('attachmentUploads', [$pdf])
+            ->assertHasNoErrors()
+            ->assertSet('attachmentNames', ['LEFS scala funzionale arto inferiore.pdf'])
+            ->assertSee(['1 file selezionati', 'Carica', 'Annulla'])
+            ->assertSee("Per modificare il nome dell'allegato, clicca sul nome del file.", false)
+            // Instead of the upload box, and nothing stored yet.
+            ->assertDontSee('Clicca per caricare un allegato');
+        $this->assertSame(0, PatientAttachment::count());
+
+        // The name changed (without the extension: it is added).
+        $page->set('attachmentNames.0', 'Referto RX ginocchio')
+            ->call('saveAttachmentUploads')
             ->assertHasNoErrors()
             ->assertNotified('Allegato caricato')
-            ->assertSet('attachmentUpload', null)
-            ->assertSee(['Referto RX ginocchio.pdf', 'Caricato da te', 'Scarica', 'Cancella allegato']);
+            ->assertSet('attachmentUploads', [])
+            ->assertSee(['Clicca per caricare un allegato', 'Referto RX ginocchio.pdf', 'Caricato da te', 'Scarica', 'Cancella allegato']);
 
         $attachment = PatientAttachment::sole();
+        $this->assertSame('Referto RX ginocchio.pdf', $attachment->original_name);
         $this->assertSame($patient->id, $attachment->patient_id);
         $this->assertStringStartsWith(PatientAttachment::FOLDER.'/', $attachment->path);
         // Encrypted on the disk and in the database (the name).
@@ -83,19 +95,47 @@ class AllegatiTest extends TestCase
     }
 
     #[Test]
+    public function severalFilesTheBinAndAnnulla(): void
+    {
+        $patient = Patient::factory()->create();
+
+        $page = $this->page($patient)
+            ->set('attachmentUploads', [
+                UploadedFile::fake()->image('foto ginocchio.jpg'),
+                UploadedFile::fake()->createWithContent('referto.pdf', 'pdf'),
+                UploadedFile::fake()->image('schiena.png'),
+            ])
+            ->assertSee(['3 file selezionati', 'foto ginocchio.jpg', 'referto.pdf', 'schiena.png'])
+            // The bin: not stored.
+            ->call('removeAttachmentUpload', 1)
+            ->assertSet('attachmentNames', ['foto ginocchio.jpg', 'schiena.png'])
+            ->assertSee('2 file selezionati')
+            ->call('saveAttachmentUploads')
+            ->assertNotified('2 allegati caricati');
+        $this->assertEqualsCanonicalizing(['foto ginocchio.jpg', 'schiena.png'], PatientAttachment::all()->pluck('original_name')->all());
+
+        // "Annulla": nothing stored.
+        $page->set('attachmentUploads', [UploadedFile::fake()->image('altra.jpg')])
+            ->call('cancelAttachmentUploads')
+            ->assertSet('attachmentUploads', [])
+            ->assertSee('Clicca per caricare un allegato');
+        $this->assertSame(2, PatientAttachment::count());
+    }
+
+    #[Test]
     public function onlyPngJpgAndPdfUpTo5Mb(): void
     {
         $patient = Patient::factory()->create();
 
         $this->page($patient)
-            ->set('attachmentUpload', UploadedFile::fake()->create('documento.docx', 10))
-            ->assertHasErrors(['attachmentUpload'])
-            ->assertSee('Puoi caricare solo file PNG, JPG o PDF.')
-            ->set('attachmentUpload', UploadedFile::fake()->create('grande.pdf', PatientAttachment::MAX_KB + 1, 'application/pdf'))
-            ->assertSee('Il file può essere al massimo di 5MB.')
-            ->set('attachmentUpload', UploadedFile::fake()->image('foto.jpg'))
-            ->assertHasNoErrors()
-            ->assertSee('foto.jpg');
+            ->set('attachmentUploads', [
+                UploadedFile::fake()->create('documento.docx', 10),
+                UploadedFile::fake()->create('grande.pdf', PatientAttachment::MAX_KB + 1, 'application/pdf'),
+                UploadedFile::fake()->image('foto.jpg'),
+            ])
+            ->assertSee(['documento.docx: puoi caricare solo file PNG, JPG o PDF.', 'grande.pdf: il file può essere al massimo di 5MB.', '1 file selezionati'])
+            ->assertSet('attachmentNames', ['foto.jpg'])
+            ->call('saveAttachmentUploads');
 
         $this->assertSame(['foto.jpg'], PatientAttachment::all()->pluck('original_name')->all());
     }

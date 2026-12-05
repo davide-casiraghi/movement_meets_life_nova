@@ -567,6 +567,28 @@
     .gest-pat-name:hover strong { color: var(--gest-accent, #4f46e5); text-decoration: underline; }
     .gest-pat-name small { font-size: 0.75rem; color: #6b7280; }
     .gest-pat-none { font-size: 0.875rem; color: #6b7280; }
+    /* Allegati › the files chosen, before "Carica". */
+    .gest-pat-staged { padding: 1rem 1rem 1.25rem; border-radius: 0.5rem; background: #fff; box-shadow: 0 1px 3px #0000001a; }
+    .gest-pat-staged-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+    .gest-pat-staged-head h3 { margin: 0; font-size: 1rem; font-weight: 700; color: #111827; }
+    .gest-pat-staged-head p { margin: 0.35rem 0 0; font-size: 0.875rem; color: #4b5563; }
+    .gest-pat-staged-buttons { display: flex; flex: none; gap: 0.5rem; }
+    .gest-pat-save { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.9rem; border-radius: 0.375rem; background: var(--gest-accent, #4f46e5); color: #fff; font-size: 0.875rem; font-weight: 500; }
+    .gest-pat-save:hover { filter: brightness(0.92); }
+    .gest-pat-save:disabled { opacity: 0.6; cursor: wait; }
+    .gest-pat-cancel { padding: 0.45rem 0.9rem; border: 1px solid #d1d5db; border-radius: 0.375rem; background: #fff; color: #374151; font-size: 0.875rem; font-weight: 500; }
+    .gest-pat-cancel:hover { background: #f9fafb; }
+    .gest-pat-staged-list { display: flex; flex-direction: column; gap: 1rem; }
+    .gest-pat-staged-item { display: flex; align-items: flex-start; gap: 1rem; }
+    .gest-pat-staged-icon { display: flex; flex: none; justify-content: center; width: 7.5rem; color: var(--gest-accent, #4f46e5); }
+    .gest-pat-staged-svg { width: 2.75rem; height: 2.75rem; }
+    .gest-pat-staged-text { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 0.4rem; }
+    .gest-pat-staged-name { width: 100%; padding: 0.4rem 0.5rem; border: 1px solid transparent; border-radius: 0.25rem; background: #f3f4f6; font-size: 1rem; color: #111827; }
+    .gest-pat-staged-name:hover { border-color: #e5e7eb; }
+    .gest-pat-staged-name:focus { outline: none; border-color: var(--gest-accent, #4f46e5); background: #fff; box-shadow: 0 0 0 1px var(--gest-accent, #4f46e5); }
+    .gest-pat-staged-text small { font-size: 0.85rem; color: #9ca3af; }
+    .gest-pat-staged-remove { flex: none; margin-top: 0.35rem; padding: 0.2rem; border-radius: 0.25rem; color: #d1d5db; }
+    .gest-pat-staged-remove:hover { color: #dc2626; background: #fef2f2; }
     /* Valutazioni: three dots next to each evaluation, with "Cancella valutazione". */
     .gest-ev-item-row { display: flex; align-items: flex-start; gap: 0.25rem; }
     .gest-ev-item-row > .gest-ev-item { flex: 1; min-width: 0; }

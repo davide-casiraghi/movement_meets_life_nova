@@ -49,20 +49,38 @@ class PatientAttachment extends Model implements ContainsHealthData
         return Storage::disk(self::DISK);
     }
 
-    /** Encrypts and stores the uploaded file, then the row. */
-    public static function store(Patient $patient, UploadedFile $file): self
+    /**
+     * Encrypts and stores the uploaded file, then the row. $name: the name chosen in "Allegati"
+     * (the original one if empty); the extension of the file is added when it is missing.
+     */
+    public static function store(Patient $patient, UploadedFile $file, ?string $name = null): self
     {
         $path = self::FOLDER.'/'.Str::random(40);
         self::disk()->put($path, Crypt::encrypt($file->get()));
 
         return self::create([
             'patient_id' => $patient->getKey(),
-            'original_name' => Str::limit($file->getClientOriginalName(), 200, ''),
+            'original_name' => self::cleanName($name, $file),
             'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
             'size' => $file->getSize(),
             'path' => $path,
             'created_by' => auth()->id(),
         ]);
+    }
+
+    public const NAME_MAX = 200;
+
+    /** The name to keep: trimmed, without path separators, with the extension of the file. */
+    public static function cleanName(?string $name, UploadedFile $file): string
+    {
+        $original = $file->getClientOriginalName();
+        $name = trim(str_replace(['/', '\\', "\0"], '-', (string) $name)) ?: $original;
+        $extension = strtolower($file->getClientOriginalExtension());
+        if ($extension !== '' && ! str_ends_with(strtolower($name), '.'.$extension)) {
+            $name .= '.'.$extension;
+        }
+
+        return Str::limit($name, self::NAME_MAX, '');
     }
 
     /** The file, decrypted. */
