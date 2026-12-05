@@ -14,7 +14,7 @@ class RunEncryptedBackup extends Command
 {
     protected $signature = 'gestionale:backup';
 
-    protected $description = 'Backup cifrato (AES-256) del database e degli allegati dei pazienti. Si rifiuta di partire senza BACKUP_ARCHIVE_PASSWORD.';
+    protected $description = 'Backup cifrato (AES-256) del database, degli allegati dei pazienti e delle immagini del sito. Si rifiuta di partire senza BACKUP_ARCHIVE_PASSWORD.';
 
     public function handle(): int
     {
@@ -33,7 +33,8 @@ class RunEncryptedBackup extends Command
             return self::FAILURE;
         }
 
-        // The database and the attachments of the patients (config backup.backup.source.files.include).
+        // The database, the attachments of the patients and the images of the website
+        // (config backup.backup.source.files.include).
         PatientAttachment::disk()->makeDirectory(PatientAttachment::FOLDER);
 
         return $this->call('backup:run');

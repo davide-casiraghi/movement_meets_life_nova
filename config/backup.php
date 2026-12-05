@@ -20,6 +20,9 @@ return [
                 'include' => [
                     // The attachments of the patients (already encrypted files), see App\Models\PatientAttachment.
                     storage_path('app/patient-attachments'),
+                    // The images of the website (disk "public"): intro images of posts, articles and events
+                    // (media library) and the images put in the texts with the editor (uploads/).
+                    storage_path('app/public'),
                 ],
 
                 /*
@@ -151,13 +154,15 @@ return [
      */
     'notifications' => [
 
+        // Emails only when something goes wrong: a backup or clean-up that fails, or the monitor
+        // finding no recent backup (backup:monitor). Nothing when all is fine.
         'notifications' => [
             \Spatie\Backup\Notifications\Notifications\BackupHasFailedNotification::class => ['mail'],
             \Spatie\Backup\Notifications\Notifications\UnhealthyBackupWasFoundNotification::class => ['mail'],
             \Spatie\Backup\Notifications\Notifications\CleanupHasFailedNotification::class => ['mail'],
-            \Spatie\Backup\Notifications\Notifications\BackupWasSuccessfulNotification::class => ['mail'],
-            \Spatie\Backup\Notifications\Notifications\HealthyBackupWasFoundNotification::class => ['mail'],
-            \Spatie\Backup\Notifications\Notifications\CleanupWasSuccessfulNotification::class => ['mail'],
+            \Spatie\Backup\Notifications\Notifications\BackupWasSuccessfulNotification::class => [],
+            \Spatie\Backup\Notifications\Notifications\HealthyBackupWasFoundNotification::class => [],
+            \Spatie\Backup\Notifications\Notifications\CleanupWasSuccessfulNotification::class => [],
         ],
 
         /*

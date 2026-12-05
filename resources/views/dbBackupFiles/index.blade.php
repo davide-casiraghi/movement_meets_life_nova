@@ -4,6 +4,10 @@
     Database backup files
 @endsection
 
+@section('subTitle')
+    I backup comprendono il database, gli allegati caricati nelle schede dei pazienti e le immagini del sito: intro image, immagini nei testi di post e articoli, immagini degli eventi, foto dei testimonial, avatar, bandiere e immagini delle pagine statiche.
+@endsection
+
 @section('buttons')
     {{-- Runs the encrypted backup now (POST), then comes back here. --}}
     <form action="{{ route('databaseBackups.run') }}" method="POST" x-data="{ running: false }" x-on:submit="running = true">

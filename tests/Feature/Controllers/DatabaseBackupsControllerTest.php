@@ -179,4 +179,25 @@ class DatabaseBackupsControllerTest extends TestCase
 
         $this->post(route('databaseBackups.run'))->assertForbidden();
     }
+
+    #[Test]
+    public function theSubtitleSaysWhatTheBackupsContain(): void
+    {
+        $this->authenticateAsSuperAdmin();
+
+        $this->get(route('databaseBackups.index'))->assertSee('I backup comprendono il database, gli allegati caricati nelle schede dei pazienti e le immagini del sito: intro image, immagini nei testi di post e articoli, immagini degli eventi, foto dei testimonial, avatar, bandiere e immagini delle pagine statiche.');
+    }
+
+    #[Test]
+    public function backupEmailsOnlyWhenSomethingFails(): void
+    {
+        $channels = config('backup.notifications.notifications');
+
+        foreach (['BackupHasFailedNotification', 'UnhealthyBackupWasFoundNotification', 'CleanupHasFailedNotification'] as $failure) {
+            $this->assertSame(['mail'], $channels["Spatie\\Backup\\Notifications\\Notifications\\{$failure}"], $failure);
+        }
+        foreach (['BackupWasSuccessfulNotification', 'HealthyBackupWasFoundNotification', 'CleanupWasSuccessfulNotification'] as $success) {
+            $this->assertSame([], $channels["Spatie\\Backup\\Notifications\\Notifications\\{$success}"], $success);
+        }
+    }
 }
