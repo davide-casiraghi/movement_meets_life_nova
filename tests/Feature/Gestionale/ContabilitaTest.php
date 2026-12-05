@@ -60,9 +60,12 @@ class ContabilitaTest extends TestCase
         Livewire::test(Contabilita::class)
             ->assertSee(['Contabilità', 'Nuova fattura', 'Novembre 2026', '(Mese corrente)', 'Informazioni generali', '2 documenti emessi', '202,00 €', '152,00 €', 'Da incassare: 1', '75,2% del fatturato'])
             ->assertSee(['Fatture Attive', 'Fatture Passive', 'Proforma', 'Sedute da saldare', 'Spese', 'Cerca cliente...', '1/2026', 'Rossi Mario'])
+            ->assertDontSee('Fatture passive sono quelle che ricevi tu dai tuoi fornitori')
+            ->set('tab', 'passive')
+            ->assertSee('Fatture passive sono quelle che ricevi tu dai tuoi fornitori: affitto dello studio, materiali e attrezzature, software, commercialista, corsi e simili. Rappresentano le tue uscite. Con la fatturazione elettronica arrivano tramite lo SdI e vanno conservate per 10 anni.')
             ->set('tab', 'unpaid_sessions')
             ->assertSee('Nessuna seduta da saldare')
-            ->assertDontSee('Work in progress');
+            ->assertDontSee(['Work in progress', 'Fatture passive sono quelle che ricevi tu dai tuoi fornitori']);
     }
 
     #[Test]
@@ -336,6 +339,149 @@ class ContabilitaTest extends TestCase
             ->set('tab', 'expenses')
             ->callAction('createExpense', ['category' => null, 'description' => '', 'amount' => 'abc'])
             ->assertHasActionErrors(['category', 'description', 'amount']);
+    }
+
+    #[Test]
+    public function fatturePassiveAreUploadedWithTheirEncryptedPdf(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake(\App\Models\SupplierInvoice::DISK);
+        Expense::create(['category' => 'rent', 'description' => 'Affitto', 'spent_on' => '2026-11-01', 'amount' => 650, 'vat_rate' => 22]);
+
+        $page = Livewire::test(Contabilita::class)
+            ->set('tab', 'passive')
+            ->assertDontSee('Work in progress')
+            ->assertSee(['Fatture passive sono quelle che ricevi tu dai tuoi fornitori', 'Come importare le fatture elettroniche', 'Cerca fornitore o numero...', 'Non abbiamo trovato nessuna fattura passiva', 'Carica fattura passiva', 'Fatture passive: 0 - Extra: 1'])
+            ->mountAction('supplierInvoicesHelp')
+            ->assertActionMounted('supplierInvoicesHelp')
+            ->unmountAction()
+            ->mountAction('createSupplierInvoice')
+            ->assertActionMounted('createSupplierInvoice')
+            ->setActionData([
+                'file' => [\Illuminate\Http\UploadedFile::fake()->createWithContent('Fattura commercialista.pdf', '%PDF-1.4 fattura')],
+                'supplier' => 'Studio Bianchi Commercialisti', 'number' => '25/2026', 'issued_on' => '2026-11-20',
+                'category' => 'other', 'amount' => '366,00', 'notes' => 'Terzo trimestre',
+            ])
+            ->callMountedAction()
+            ->assertHasNoActionErrors()
+            ->assertNotified('Fattura passiva salvata');
+
+        // The explanation of the import (content of the "Come importare le fatture elettroniche" modal).
+        $help = view('filament.gestionale.supplier-invoices-help')->render();
+        foreach (['Come si usa', 'Fatture e Corrispettivi', 'Fornitore, numero, data e importo si compilano da soli.', 'Scarica XML', 'Fattura già importata', 'Cosa non fa'] as $text) {
+            $this->assertStringContainsString($text, $help);
+        }
+
+        $invoice = \App\Models\SupplierInvoice::sole();
+        $this->assertSame(['Studio Bianchi Commercialisti', '25/2026', '366.00', 'Fattura commercialista.pdf'], [$invoice->supplier, $invoice->number, $invoice->amount, $invoice->file_name]);
+        // The PDF: encrypted on the private disk.
+        $stored = \Illuminate\Support\Facades\Storage::disk(\App\Models\SupplierInvoice::DISK)->get($invoice->file_path);
+        $this->assertStringStartsWith(\App\Models\SupplierInvoice::FOLDER.'/', $invoice->file_path);
+        $this->assertStringNotContainsString('fattura', $stored);
+        $this->assertSame('%PDF-1.4 fattura', $invoice->pdf());
+
+        // In the list and in the "Costi" of the summary (with the expenses).
+        $page->assertCanSeeTableRecords([$invoice])
+            ->assertSee(['Studio Bianchi Commercialisti', 'Fattura n. 25/2026', '2 voci', '1.016,00 €', 'Fatture passive: 1 - Extra: 1'])
+            ->searchTable('25/2026')->assertCanSeeTableRecords([$invoice])
+            ->searchTable('rossi')->assertCanNotSeeTableRecords([$invoice])
+            ->searchTable('')
+            ->callTableAction('downloadPdf', $invoice)
+            ->assertFileDownloaded('Fattura commercialista.pdf', '%PDF-1.4 fattura');
+
+        // Edit: without a new PDF the old one stays; with a new one, the old one goes.
+        $page->callTableAction('edit', $invoice, ['amount' => '400'])->assertHasNoTableActionErrors();
+        $oldPath = $invoice->fresh()->file_path;
+        $this->assertSame([$invoice->file_path, '400.00'], [$oldPath, $invoice->fresh()->amount]);
+        $page->callTableAction('edit', $invoice, ['file' => [\Illuminate\Http\UploadedFile::fake()->createWithContent('Fattura corretta.pdf', '%PDF-1.4 nuova')]])
+            ->assertHasNoTableActionErrors();
+        $invoice->refresh();
+        $this->assertSame(['Fattura corretta.pdf', '%PDF-1.4 nuova'], [$invoice->file_name, $invoice->pdf()]);
+        \Illuminate\Support\Facades\Storage::disk(\App\Models\SupplierInvoice::DISK)->assertMissing($oldPath);
+
+        // Delete: the row and the PDF.
+        $page->callTableAction('delete', $invoice);
+        $this->assertSame(0, \App\Models\SupplierInvoice::count());
+        \Illuminate\Support\Facades\Storage::disk(\App\Models\SupplierInvoice::DISK)->assertMissing($invoice->file_path);
+
+        // Required fields: the PDF too.
+        Livewire::test(Contabilita::class)
+            ->set('tab', 'passive')
+            ->callAction('createSupplierInvoice', ['file' => null, 'supplier' => '', 'category' => null, 'amount' => 'abc'])
+            ->assertHasActionErrors(['file', 'supplier', 'category', 'amount']);
+        // Neither a PDF nor an electronic invoice.
+        Livewire::test(Contabilita::class)
+            ->set('tab', 'passive')
+            ->callAction('createSupplierInvoice', ['file' => [\Illuminate\Http\UploadedFile::fake()->createWithContent('foto.xml', '<html>no</html>')], 'supplier' => 'X', 'category' => 'other', 'amount' => '1'])
+            ->assertHasActionErrors(['file']);
+        // In the nightly backup.
+        $this->assertContains(storage_path('app/supplier-invoices'), config('backup.backup.source.files.include'));
+    }
+
+    #[Test]
+    public function anElectronicInvoiceOfTheSdiIsImportedFromItsXmlOrP7m(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake(\App\Models\SupplierInvoice::DISK);
+        $xml = file_get_contents(base_path('tests/fixtures/fattura-pa.xml'));
+
+        // Choosing the XML fills in the fields.
+        $page = Livewire::test(Contabilita::class)
+            ->set('tab', 'passive')
+            ->mountAction('createSupplierInvoice')
+            ->setActionData(['file' => [\Illuminate\Http\UploadedFile::fake()->createWithContent('IT01234567890_00001.xml', $xml)]])
+            ->assertSchemaStateSet(['supplier' => 'Ortopedia Sanitaria Srl', 'number' => 'FPR 125/26', 'issued_on' => '2026-11-18', 'amount' => '134,20'], 'mountedActionSchema0')
+            ->setActionData(['category' => 'medical_supplies'])
+            ->callMountedAction()
+            ->assertHasNoActionErrors()
+            ->assertNotified('Fattura passiva salvata');
+
+        $invoice = \App\Models\SupplierInvoice::sole();
+        $this->assertSame(['Ortopedia Sanitaria Srl', 'IT01234567890', 'FPR 125/26', '2026-11-18', '134.20', 'IT01234567890_00001.xml'],
+            [$invoice->supplier, $invoice->supplier_vat, $invoice->number, $invoice->issued_on->format('Y-m-d'), $invoice->amount, $invoice->xml_name]);
+        // The original XML (encrypted) and a readable PDF made from it.
+        $this->assertSame($xml, $invoice->xml());
+        $this->assertStringNotContainsString('Ortopedia', \Illuminate\Support\Facades\Storage::disk(\App\Models\SupplierInvoice::DISK)->get($invoice->xml_path));
+        $this->assertStringStartsWith('%PDF', $invoice->pdf());
+        $this->assertSame('fattura-ortopedia-sanitaria-srl-fpr-12526.pdf', $invoice->file_name);
+        $html = view('pdf.fattura-pa', ['fattura' => \App\Support\Gestionale\FatturaPa::fromFile($xml)])->render();
+        foreach (['Ortopedia Sanitaria Srl', 'IT01234567890', 'Mario Rossi', 'FPR 125/26', '18-11-2026', 'Elastico per esercizi', 'Fascia elastica', '110,00 €', '24,20 €', '134,20 €', 'IT60X0542811101000000123456', 'Il documento valido è il file XML.'] as $text) {
+            $this->assertStringContainsString($text, $html);
+        }
+
+        $page->assertSee(['Fattura n. FPR 125/26 · Fattura elettronica (SdI)'])
+            ->callTableAction('downloadXml', $invoice)
+            ->assertFileDownloaded('IT01234567890_00001.xml', $xml);
+
+        // The same invoice again (here signed, .p7m): not saved twice.
+        $p7m = $this->signed($xml);
+        Livewire::test(Contabilita::class)
+            ->set('tab', 'passive')
+            ->callAction('createSupplierInvoice', ['file' => [\Illuminate\Http\UploadedFile::fake()->createWithContent('IT01234567890_00001.xml.p7m', $p7m)], 'category' => 'other'])
+            ->assertNotified('Fattura già importata');
+        $this->assertSame(1, \App\Models\SupplierInvoice::count());
+
+        // A .p7m of another invoice: read like the XML.
+        $p7m = $this->signed(str_replace('FPR 125/26', 'FPR 126/26', $xml));
+        Livewire::test(Contabilita::class)
+            ->set('tab', 'passive')
+            ->callAction('createSupplierInvoice', ['file' => [\Illuminate\Http\UploadedFile::fake()->createWithContent('IT01234567890_00002.xml.p7m', $p7m)], 'category' => 'other'])
+            ->assertHasNoActionErrors();
+        $this->assertSame(['FPR 126/26', '134.20'], [\App\Models\SupplierInvoice::latest('id')->first()->number, \App\Models\SupplierInvoice::latest('id')->first()->amount]);
+    }
+
+    /** A FatturaPA signed like the SdI ones (CAdES, DER), with a throwaway certificate. */
+    private function signed(string $xml): string
+    {
+        $key = openssl_pkey_new(['private_key_bits' => 2048]);
+        $cert = openssl_csr_sign(openssl_csr_new(['commonName' => 'Test'], $key), null, $key, 1);
+        $dir = sys_get_temp_dir().'/p7m-'.uniqid();
+        mkdir($dir);
+        file_put_contents("{$dir}/in.xml", $xml);
+        openssl_cms_sign("{$dir}/in.xml", "{$dir}/out.p7m", $cert, $key, [], OPENSSL_CMS_BINARY, OPENSSL_ENCODING_DER);
+        $p7m = file_get_contents("{$dir}/out.p7m");
+        array_map('unlink', glob("{$dir}/*"));
+        rmdir($dir);
+
+        return $p7m;
     }
 
     #[Test]

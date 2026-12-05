@@ -1183,6 +1183,15 @@
     .gest-reminders .fc .gest-reminder-done { text-decoration: line-through; }
     .gest-reminders { height: calc(100dvh - 10rem); }
     .gest-tab-description { margin: 1rem 0 0.75rem; color: #4b5563; font-size: 0.95rem; line-height: 1.5; }
+    .gest-tab-help { margin: -0.25rem 0 0.75rem; }
+    /* "Come importare le fatture elettroniche" (Contabilità > Fatture Passive). */
+    .gest-help { font-size: 0.9rem; line-height: 1.55; color: #374151; }
+    .gest-help h3 { margin: 1.1rem 0 0.35rem; font-size: 0.95rem; font-weight: 700; color: var(--gest-accent, #4f46e5); }
+    .gest-help h3:first-child { margin-top: 0; }
+    .gest-help ol { padding-left: 1.25rem; list-style: decimal; }
+    .gest-help ul { padding-left: 1.25rem; list-style: disc; }
+    .gest-help li + li { margin-top: 0.35rem; }
+    .gest-help code { padding: 0.05rem 0.3rem; border-radius: 0.25rem; background: #f3f4f6; font-size: 0.85em; }
     /* Reminders › Scheduled messages. */
     .gest-scheduled { display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem; }
     .gest-scheduled-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; color: #4b5563; }

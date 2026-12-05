@@ -42,6 +42,7 @@ class AuthServiceProvider extends ServiceProvider
         Appointment::class => AppointmentPolicy::class,
         Invoice::class => InvoicePolicy::class,
         Expense::class => ExpensePolicy::class,
+        \App\Models\SupplierInvoice::class => \App\Policies\SupplierInvoicePolicy::class,
         FormTemplate::class => FormTemplatePolicy::class,
         EvaluationTemplate::class => EvaluationTemplatePolicy::class,
         AccessLog::class => AccessLogPolicy::class,

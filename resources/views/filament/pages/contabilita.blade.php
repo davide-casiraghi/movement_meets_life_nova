@@ -44,7 +44,7 @@
                         <div class="gest-figure-title">Costi</div>
                         <div class="gest-figure-sub">{{ $s['costItems'] }} {{ $s['costItems'] === 1 ? 'voce' : 'voci' }}</div>
                         <div class="gest-figure gest-figure-red" x-text="hidden ? '•••• €' : @js($this->money($s['costs']))">{{ $this->money($s['costs']) }}</div>
-                        <div class="gest-figure-sub">Fatture passive: 0 - Extra: {{ $s['expenses'] }}</div>
+                        <div class="gest-figure-sub">Fatture passive: {{ $s['supplierInvoices'] }} - Extra: {{ $s['expenses'] }}</div>
                     </div>
                 </div>
             </div>
@@ -55,6 +55,11 @@
                 <button type="button" role="tab" wire:click="$set('tab', '{{ $key }}')" @class(['gest-tab', 'gest-tab-active' => $tab === $key])>{{ $label }}</button>
             @endforeach
         </div>
+
+        @if ($tab === 'passive')
+            <p class="gest-tab-description">Fatture passive sono quelle che ricevi tu dai tuoi fornitori: affitto dello studio, materiali e attrezzature, software, commercialista, corsi e simili. Rappresentano le tue uscite. Con la fatturazione elettronica arrivano tramite lo SdI e vanno conservate per 10 anni.</p>
+            <div class="gest-tab-help">{{ $this->supplierInvoicesHelpAction }}</div>
+        @endif
 
         @if ($tab === 'unpaid_sessions')
             @include('filament.gestionale.unpaid-sessions')

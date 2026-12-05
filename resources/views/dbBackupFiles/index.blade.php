@@ -5,7 +5,7 @@
 @endsection
 
 @section('subTitle')
-    I backup comprendono il database, gli allegati caricati nelle schede dei pazienti e le immagini del sito: intro image, immagini nei testi di post e articoli, immagini degli eventi, foto dei testimonial, avatar, bandiere e immagini delle pagine statiche.
+    I backup comprendono il database, gli allegati caricati nelle schede dei pazienti, i PDF delle fatture passive e le immagini del sito: intro image, immagini nei testi di post e articoli, immagini degli eventi, foto dei testimonial, avatar, bandiere e immagini delle pagine statiche.
 @endsection
 
 @section('buttons')

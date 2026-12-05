@@ -20,6 +20,8 @@ return [
                 'include' => [
                     // The attachments of the patients (already encrypted files), see App\Models\PatientAttachment.
                     storage_path('app/patient-attachments'),
+                    // The PDFs of the fatture passive (already encrypted files), see App\Models\SupplierInvoice.
+                    storage_path('app/supplier-invoices'),
                     // The images of the website (disk "public"): intro images of posts, articles and events
                     // (media library) and the images put in the texts with the editor (uploads/).
                     storage_path('app/public'),

@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Enums\ExpenseCategory;
 use App\Enums\InvoiceType;
 use App\Filament\Pages\Schemas\ExpenseForm;
+use App\Filament\Pages\Schemas\SupplierInvoiceForm;
 use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Filament\Support\ProformaActions;
 use App\Models\AccessLog;
@@ -12,6 +13,7 @@ use App\Models\Appointment;
 use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\Patient;
+use App\Models\SupplierInvoice;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -108,7 +110,7 @@ class Contabilita extends Page implements HasTable
     /** Tabs with a working list. */
     public function hasTable(): bool
     {
-        return in_array($this->tab, ['active', 'proforma', 'expenses'], true);
+        return in_array($this->tab, ['active', 'passive', 'proforma', 'expenses'], true);
     }
 
     public function updatedUnpaidSort(): void
@@ -228,6 +230,65 @@ class Contabilita extends Page implements HasTable
             });
     }
 
+    /** "+" next to the search and "Carica fattura passiva" in the empty list. */
+    public function createSupplierInvoiceAction(): Action
+    {
+        return Action::make('createSupplierInvoice')
+            ->label('Carica fattura passiva')
+            ->authorize(fn () => auth()->user()?->can('create', SupplierInvoice::class))
+            ->modalHeading('Nuova fattura passiva')
+            ->modalDescription('Carica il PDF della fattura di un fornitore, oppure la fattura elettronica (XML) ricevuta dallo SdI')
+            ->modalWidth(Width::TwoExtraLarge)
+            ->modalSubmitActionLabel('Salva fattura')
+            ->modalCancelActionLabel('Annulla')
+            ->modalFooterActionsAlignment('end')
+            ->schema(SupplierInvoiceForm::schema())
+            ->action(function (array $data, Action $action) {
+                // The same electronic invoice twice (same supplier and number): not saved again.
+                $fattura = SupplierInvoiceForm::fatturaOf($data);
+                if ($fattura?->supplierVat() && $fattura->number() && SupplierInvoice::query()->where('supplier_vat', $fattura->supplierVat())->where('number', $fattura->number())->exists()) {
+                    Notification::make()->title('Fattura già importata')->body("La fattura n. {$fattura->number()} di {$fattura->supplier()} è già nell'elenco.")->danger()->send();
+                    $action->halt();
+                }
+
+                SupplierInvoice::create([...SupplierInvoiceForm::attributes($data), 'created_by' => auth()->id()]);
+                Notification::make()->title('Fattura passiva salvata')->success()->send();
+            });
+    }
+
+    /** "Come importare le fatture elettroniche": the explanation of the import, in a modal. */
+    public function supplierInvoicesHelpAction(): Action
+    {
+        return Action::make('supplierInvoicesHelp')
+            ->label('Come importare le fatture elettroniche')
+            ->link()
+            ->icon(Heroicon::OutlinedInformationCircle)
+            ->modalHeading('Come importare le fatture elettroniche')
+            ->modalDescription('Le fatture elettroniche ricevute dallo SdI, in XML o .p7m.')
+            ->modalWidth(Width::TwoExtraLarge)
+            ->modalContent(view('filament.gestionale.supplier-invoices-help'))
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel('Chiudi');
+    }
+
+    /** "Scarica PDF" of a fattura passiva: the decrypted PDF. */
+    public function downloadSupplierInvoice(int $id): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $invoice = SupplierInvoice::findOrFail($id);
+        abort_unless(auth()->user()->can('viewAny', SupplierInvoice::class), 403);
+
+        return response()->streamDownload(fn () => print ($invoice->pdf()), $invoice->file_name, ['Content-Type' => 'application/pdf']);
+    }
+
+    /** "Scarica XML": the electronic invoice received from the SdI, as uploaded (XML or .p7m). */
+    public function downloadSupplierInvoiceXml(int $id): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $invoice = SupplierInvoice::findOrFail($id);
+        abort_unless(auth()->user()->can('viewAny', SupplierInvoice::class) && $invoice->xml_path, 404);
+
+        return response()->streamDownload(fn () => print ($invoice->xml()), $invoice->xml_name, ['Content-Type' => 'application/xml']);
+    }
+
     protected function getHeaderActions(): array
     {
         return [
@@ -241,6 +302,7 @@ class Contabilita extends Page implements HasTable
     {
         return match ($this->tab) {
             'expenses' => $this->expensesTable($table),
+            'passive' => $this->supplierInvoicesTable($table),
             'proforma' => $this->proformaTable($table),
             default => $this->invoicesTable($table),
         };
@@ -299,6 +361,80 @@ class Contabilita extends Page implements HasTable
             ->paginated([10, 25, 50, 100])
             ->defaultPaginationPageOption(25)
             ->emptyState(view('filament.gestionale.expenses-empty'));
+    }
+
+    private function supplierInvoicesTable(Table $table): Table
+    {
+        return $table
+            ->query(SupplierInvoice::query())
+            ->columns([
+                TextColumn::make('issued_on')
+                    ->label('Data')
+                    ->date('d-m-Y')
+                    ->sortable(),
+                TextColumn::make('supplier')
+                    ->label('Fornitore')
+                    ->searchable()
+                    ->weight('medium')
+                    ->description(fn (SupplierInvoice $record) => trim(($record->number ? 'Fattura n. '.$record->number : '').($record->xml_path ? ' · Fattura elettronica (SdI)' : ''), ' ·') ?: null)
+                    ->wrap(),
+                TextColumn::make('category')
+                    ->label('Categoria')
+                    ->badge()
+                    ->color('gray'),
+                TextColumn::make('file_name')
+                    ->label('PDF')
+                    ->icon(Heroicon::OutlinedDocumentText)
+                    ->color('primary')
+                    ->limit(30)
+                    ->tooltip(fn (SupplierInvoice $record) => 'Scarica '.$record->file_name)
+                    ->action(fn (SupplierInvoice $record) => $this->downloadSupplierInvoice($record->id)),
+                TextColumn::make('amount')
+                    ->label('Importo')
+                    ->money('EUR', locale: 'it')
+                    ->weight('bold')
+                    ->sortable(),
+            ])
+            ->recordActions([
+                Action::make('downloadPdf')
+                    ->iconButton()
+                    ->icon(Heroicon::OutlinedArrowDownTray)
+                    ->tooltip('Scarica PDF')
+                    ->action(fn (SupplierInvoice $record) => $this->downloadSupplierInvoice($record->id)),
+                Action::make('downloadXml')
+                    ->iconButton()
+                    ->icon(Heroicon::OutlinedCodeBracket)
+                    ->tooltip('Scarica XML (fattura elettronica)')
+                    ->visible(fn (SupplierInvoice $record) => $record->xml_path !== null)
+                    ->action(fn (SupplierInvoice $record) => $this->downloadSupplierInvoiceXml($record->id)),
+                EditAction::make()
+                    ->iconButton()
+                    ->modalHeading('Modifica fattura passiva')
+                    ->modalWidth(Width::TwoExtraLarge)
+                    ->modalSubmitActionLabel('Salva')
+                    ->modalCancelActionLabel('Annulla')
+                    ->schema(SupplierInvoiceForm::schema(editing: true))
+                    ->fillForm(fn (SupplierInvoice $record) => SupplierInvoiceForm::fill($record))
+                    ->using(function (SupplierInvoice $record, array $data) {
+                        $old = array_filter([$record->file_path, $record->xml_path]);
+                        $record->update(SupplierInvoiceForm::attributes($data));
+                        // A new file: the old ones go.
+                        SupplierInvoice::disk()->delete(array_diff($old, array_filter([$record->file_path, $record->xml_path])));
+                    }),
+                DeleteAction::make()
+                    ->iconButton()
+                    ->modalHeading('Eliminare la fattura passiva?')
+                    ->modalDescription('Verrà eliminato anche il PDF. Non si può annullare.'),
+            ])
+            ->searchable(['supplier', 'number'])
+            ->searchUsing(fn (Builder $query, string $search) => $query->where(fn (Builder $query) => $query
+                ->where('supplier', 'like', "%{$search}%")
+                ->orWhere('number', 'like', "%{$search}%")))
+            ->defaultSort('issued_on', 'desc')
+            ->searchPlaceholder('Cerca fornitore o numero...')
+            ->paginated([10, 25, 50, 100])
+            ->defaultPaginationPageOption(25)
+            ->emptyState(view('filament.gestionale.supplier-invoices-empty'));
     }
 
     private function invoicesTable(Table $table): Table
@@ -461,6 +597,7 @@ class Contabilita extends Page implements HasTable
 
         $now = now(config('gestionale.timezone'));
         $expenses = Expense::query()->whereYear('spent_on', $year)->get(['amount']);
+        $supplierInvoices = SupplierInvoice::query()->whereYear('issued_on', $year)->get(['amount']);
 
         $month = Invoice::query()->invoices()->issuedIn((int) $now->year, (int) $now->month)->get(['type', 'total'])->sum($signed);
 
@@ -473,8 +610,10 @@ class Contabilita extends Page implements HasTable
             'payments' => $paid->count(),
             'collected' => $collected,
             'collectedShare' => $turnover > 0 ? $collected / $turnover * 100 : 0,
-            'costs' => (float) $expenses->sum('amount'),
-            'costItems' => $expenses->count(),
+            // Costs: the fatture passive and the expenses ("Extra").
+            'costs' => (float) $expenses->sum('amount') + (float) $supplierInvoices->sum('amount'),
+            'costItems' => $expenses->count() + $supplierInvoices->count(),
+            'supplierInvoices' => $supplierInvoices->count(),
             'expenses' => $expenses->count(),
         ];
     }
