@@ -14,6 +14,7 @@ class PatientConsent extends Model
     protected $fillable = [
         'patient_id',
         'consent_type_id',
+        'signed_document_id',
         'granted_at',
         'revoked_at',
         'expires_on',
@@ -31,6 +32,12 @@ class PatientConsent extends Model
     public function patient(): BelongsTo
     {
         return $this->belongsTo(Patient::class);
+    }
+
+    /** The signed document in which the consent was given or refused, if any. */
+    public function signedDocument(): BelongsTo
+    {
+        return $this->belongsTo(SignedDocument::class);
     }
 
     public function type(): BelongsTo

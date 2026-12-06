@@ -19,6 +19,13 @@
         .signature { position: absolute; left: 0; right: 0; bottom: -48px; width: 100%; }
         .signature td { border: 0; padding: 0; vertical-align: top; font-size: 10px; }
         .signature .line { border-top: 1px solid #111; text-align: center; padding-top: 3px; }
+        .signature td.image { height: 44px; text-align: center; vertical-align: bottom; }
+        .signature .image img { height: 44px; }
+        .summary h1 { font-size: 15px; margin-bottom: 8px; }
+        .summary .lead { color: #444; margin-bottom: 16px; }
+        .summary table { width: 100%; }
+        .summary th { width: 30%; text-align: left; font-weight: bold; background: #f3f4f6; }
+        .summary td { word-break: break-all; }
     </style>
 </head>
 <body>
@@ -27,8 +34,16 @@
             {!! $document['html'] !!}
 
             <table class="signature">
+                @if ($signature)
+                    {{-- The signature drawn on the screen, just above the line. --}}
+                    <tr>
+                        <td style="width: 44%"></td>
+                        <td style="width: 10%"></td>
+                        <td class="image" style="width: 46%"><img src="data:image/png;base64,{{ $signature['image'] }}" alt="Firma"></td>
+                    </tr>
+                @endif
                 <tr>
-                    <td style="width: 44%">Letto, confermato e sottoscritto il ________________</td>
+                    <td style="width: 44%">Letto, confermato e sottoscritto il {{ $signature['date'] ?? '________________' }}</td>
                     <td style="width: 10%"></td>
                     <td class="line" style="width: 46%">
                         Firma
@@ -40,9 +55,22 @@
             </table>
         </div>
 
-        @unless ($loop->last)
+        @unless ($loop->last && ! $signature)
             <div class="page-break"></div>
         @endunless
     @endforeach
+
+    {{-- Electronic signature: what makes the signature evidence (App\Services\Gestionale\DocumentSigning). --}}
+    @if ($signature)
+        <div class="summary">
+            <h1>Riepilogo della firma elettronica</h1>
+            <p class="lead">I documenti precedenti sono stati firmati con firma elettronica semplice. I dati seguenti sono stati registrati al momento della firma.</p>
+            <table>
+                @foreach ($signature['summary'] as $label => $value)
+                    <tr><th>{{ $label }}</th><td>{!! nl2br(e($value)) !!}</td></tr>
+                @endforeach
+            </table>
+        </div>
+    @endif
 </body>
 </html>

@@ -71,25 +71,52 @@
         </div>
     @endif
 
+    @php($signed = $this->signedDocuments())
+    @if ($signed->isNotEmpty())
+        <div class="gest-pc-signed">
+            <div class="gest-pc-signed-head">
+                <h3>Documenti firmati</h3>
+                <x-filament::button size="sm" icon="heroicon-m-pencil-square" wire:click="mountAction('signDocument')">Firma un documento</x-filament::button>
+            </div>
+            <ul class="gest-pc-signed-list">
+                @foreach ($signed as $document)
+                    <li class="gest-pc-signed-row" wire:key="signed-{{ $document->id }}">
+                        <x-filament::icon icon="heroicon-o-document-check" class="gest-pc-signed-icon" />
+                        <div class="gest-pc-signed-text">
+                            <div class="gest-pc-signed-name">{{ $document->title() }}</div>
+                            <div class="gest-pc-signed-meta">
+                                Firmato da {{ $document->signer_name }} il {{ $this->signedOn($document->signed_at) }}
+                                @if ($document->author) · raccolta da {{ $document->author->getFilamentName() }} @endif
+                            </div>
+                        </div>
+                        <button type="button" class="gest-pc-signed-download" wire:click="downloadSignedDocument({{ $document->id }})">
+                            <x-filament::icon icon="heroicon-m-arrow-down-tray" class="gest-icon" /> Scarica PDF
+                        </button>
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    @else
     <div class="gest-pc-sign">
-        <h3>Firma elettronica</h3>
-        <p class="gest-pc-sign-lead">Fai firmare i documenti ai tuoi pazienti in modo semplice e veloce 😊</p>
-        <p class="gest-pc-sign-sub">Evita di stampare carta inutilmente 🌳</p>
-        <svg class="gest-pc-sign-art" viewBox="0 0 220 180" aria-hidden="true">
-            <ellipse cx="112" cy="104" rx="96" ry="70" fill="#e0f2fe" />
-            <rect x="46" y="22" width="134" height="92" rx="6" fill="#fff" stroke="#334155" stroke-width="3" />
-            <rect x="58" y="34" width="110" height="68" fill="#f0f9ff" />
-            <g fill="#7dd3fc">
-                <rect x="70" y="70" width="9" height="26" /><rect x="84" y="58" width="9" height="38" />
-                <rect x="98" y="64" width="9" height="32" /><rect x="112" y="48" width="9" height="48" />
-                <rect x="126" y="56" width="9" height="40" /><rect x="140" y="66" width="9" height="30" />
-            </g>
-            <path d="M104 114h18l6 26h-30z" fill="#94a3b8" /><rect x="88" y="138" width="50" height="6" rx="3" fill="#64748b" />
-            <circle cx="44" cy="78" r="8" fill="#ea580c" /><path d="M36 90h16l4 36H32z" fill="#bae6fd" /><path d="M38 126l-2 30M50 126l2 30" stroke="#1e293b" stroke-width="4" stroke-linecap="round" />
-            <path d="M52 96l18-14" stroke="#ea580c" stroke-width="3" stroke-linecap="round" />
-            <circle cx="166" cy="86" r="8" fill="#1e293b" /><path d="M158 98h16l4 32h-24z" fill="#38bdf8" /><path d="M160 130l-4 26M172 130l4 26" stroke="#1e293b" stroke-width="4" stroke-linecap="round" />
-            <path d="M158 104l-14 4" stroke="#1e293b" stroke-width="3" stroke-linecap="round" />
-        </svg>
-        <x-filament::button wire:click="mountAction('signDocument')">Firma il primo documento</x-filament::button>
-    </div>
+            <h3>Firma elettronica</h3>
+            <p class="gest-pc-sign-lead">Fai firmare i documenti ai tuoi pazienti in modo semplice e veloce 😊</p>
+            <p class="gest-pc-sign-sub">Evita di stampare carta inutilmente 🌳</p>
+            <svg class="gest-pc-sign-art" viewBox="0 0 220 180" aria-hidden="true">
+                <ellipse cx="112" cy="104" rx="96" ry="70" fill="#e0f2fe" />
+                <rect x="46" y="22" width="134" height="92" rx="6" fill="#fff" stroke="#334155" stroke-width="3" />
+                <rect x="58" y="34" width="110" height="68" fill="#f0f9ff" />
+                <g fill="#7dd3fc">
+                    <rect x="70" y="70" width="9" height="26" /><rect x="84" y="58" width="9" height="38" />
+                    <rect x="98" y="64" width="9" height="32" /><rect x="112" y="48" width="9" height="48" />
+                    <rect x="126" y="56" width="9" height="40" /><rect x="140" y="66" width="9" height="30" />
+                </g>
+                <path d="M104 114h18l6 26h-30z" fill="#94a3b8" /><rect x="88" y="138" width="50" height="6" rx="3" fill="#64748b" />
+                <circle cx="44" cy="78" r="8" fill="#ea580c" /><path d="M36 90h16l4 36H32z" fill="#bae6fd" /><path d="M38 126l-2 30M50 126l2 30" stroke="#1e293b" stroke-width="4" stroke-linecap="round" />
+                <path d="M52 96l18-14" stroke="#ea580c" stroke-width="3" stroke-linecap="round" />
+                <circle cx="166" cy="86" r="8" fill="#1e293b" /><path d="M158 98h16l4 32h-24z" fill="#38bdf8" /><path d="M160 130l-4 26M172 130l4 26" stroke="#1e293b" stroke-width="4" stroke-linecap="round" />
+                <path d="M158 104l-14 4" stroke="#1e293b" stroke-width="3" stroke-linecap="round" />
+            </svg>
+            <x-filament::button wire:click="mountAction('signDocument')">Firma il primo documento</x-filament::button>
+        </div>
+    @endif
 </div>

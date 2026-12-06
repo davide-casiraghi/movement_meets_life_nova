@@ -37,6 +37,7 @@ class RunEncryptedBackup extends Command
         // (config backup.backup.source.files.include).
         PatientAttachment::disk()->makeDirectory(PatientAttachment::FOLDER);
         \App\Models\SupplierInvoice::disk()->makeDirectory(\App\Models\SupplierInvoice::FOLDER);
+        \App\Models\SignedDocument::disk()->makeDirectory(\App\Models\SignedDocument::FOLDER);
 
         return $this->call('backup:run');
     }

@@ -102,7 +102,10 @@ class Patient extends Model implements ContainsHealthData
     {
         // Deleted for good: the rows of the attachments go with the patient (cascade), their
         // encrypted files on the disk must go too.
-        static::forceDeleting(fn (self $patient) => $patient->attachments()->get()->each->delete());
+        static::forceDeleting(function (self $patient): void {
+            $patient->attachments()->get()->each->delete();
+            $patient->signedDocuments()->get()->each->delete();
+        });
     }
 
     public function bodyCharts(): HasMany
@@ -138,6 +141,12 @@ class Patient extends Model implements ContainsHealthData
     public function consents(): HasMany
     {
         return $this->hasMany(PatientConsent::class);
+    }
+
+    /** Documents of the Modulistica signed with the electronic signature, newest first. */
+    public function signedDocuments(): HasMany
+    {
+        return $this->hasMany(SignedDocument::class)->latest('signed_at')->latest('id');
     }
 
     public function representatives(): HasMany

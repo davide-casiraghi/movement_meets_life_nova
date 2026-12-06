@@ -783,6 +783,33 @@
     .gest-pc-badge-granted { border-color: #86efac; background: #f0fdf4; color: #16a34a; font-weight: 600; }
     .gest-pc-badge-revoked { border-color: #a5b4fc; background: #eef2ff; color: #4f46e5; }
     .gest-pc-dates { font-size: 0.7rem; color: #9ca3af; }
+    /* Consensi > Documenti firmati (firma elettronica semplice). */
+    .gest-pc-signed { background: #fff; border-radius: 0.5rem; box-shadow: 0 1px 3px #0000001a; padding: 1rem 1.25rem; }
+    .gest-pc-signed-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; }
+    .gest-pc-signed-head h3 { font-size: 1rem; font-weight: 600; color: #111827; }
+    .gest-pc-signed-list { display: flex; flex-direction: column; }
+    .gest-pc-signed-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem 0; border-top: 1px solid #f3f4f6; }
+    .gest-pc-signed-icon { width: 1.5rem; height: 1.5rem; flex: none; color: #16a34a; }
+    .gest-pc-signed-text { flex: 1; min-width: 0; }
+    .gest-pc-signed-name { font-size: 0.9rem; font-weight: 500; color: #111827; }
+    .gest-pc-signed-meta { font-size: 0.8rem; color: #6b7280; }
+    .gest-pc-signed-download { display: inline-flex; align-items: center; gap: 0.3rem; flex: none; font-size: 0.85rem; font-weight: 500; color: var(--gest-accent, #4f46e5); }
+    .gest-pc-signed-download:hover { text-decoration: underline; }
+    /* Firma documenti: the text to read and the box to sign in. */
+    .gest-sign-text { max-height: 45vh; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 0.5rem; padding: 1rem 1.25rem; background: #fafafa; font-size: 0.9rem; line-height: 1.5; color: #111827; }
+    .gest-sign-doc + .gest-sign-doc { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px dashed #d1d5db; }
+    .gest-sign-doc-title { font-size: 1rem; font-weight: 600; margin-bottom: 0.5rem; }
+    .gest-sign-doc-body p, .gest-sign-doc-body ul, .gest-sign-doc-body ol { margin-bottom: 0.6rem; }
+    .gest-sign-doc-body ul { list-style: disc; padding-left: 1.25rem; }
+    .gest-sign-doc-body ol { list-style: decimal; padding-left: 1.25rem; }
+    .gest-sign-doc-body h1, .gest-sign-doc-body h2, .gest-sign-doc-body h3 { font-weight: 600; margin-bottom: 0.5rem; }
+    .gest-sign-text-empty { color: #6b7280; }
+    .gest-sign-pad-box { position: relative; border: 2px dashed #c7d2fe; border-radius: 0.75rem; background: #fff; }
+    .gest-sign-pad-canvas { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; touch-action: none; cursor: crosshair; position: relative; z-index: 1; }
+    .gest-sign-pad-line { position: absolute; left: 8%; right: 8%; bottom: 24%; border-bottom: 1px solid #9ca3af; pointer-events: none; }
+    .gest-sign-pad-hint { position: absolute; left: 0; right: 0; top: 40%; text-align: center; color: #9ca3af; font-size: 0.95rem; pointer-events: none; }
+    .gest-sign-pad-tools { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 0.5rem; font-size: 0.8rem; color: #6b7280; }
+    .gest-sign-pad-clear { flex: none; font-weight: 500; color: #dc2626; }
     .gest-pc-sign { background: #fff; border-radius: 0.5rem; box-shadow: 0 1px 3px #0000001a; padding: 2rem 1rem; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; }
     .gest-pc-sign h3 { font-size: 1.35rem; font-weight: 700; color: #111827; }
     .gest-pc-sign-lead { font-size: 1.05rem; color: #1f2937; }

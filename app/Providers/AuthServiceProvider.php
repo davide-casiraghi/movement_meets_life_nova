@@ -50,6 +50,7 @@ class AuthServiceProvider extends ServiceProvider
         TreatmentNote::class => TreatmentNotePolicy::class,
         PatientEvaluation::class => PatientEvaluationPolicy::class,
         \App\Models\PatientAttachment::class => \App\Policies\PatientAttachmentPolicy::class,
+        \App\Models\SignedDocument::class => \App\Policies\SignedDocumentPolicy::class,
         BodyChart::class => BodyChartPolicy::class,
         // Every scale has its own model: the policy of their parent class.
         \App\Models\Scales\ScaleResult::class => ScaleResultPolicy::class,

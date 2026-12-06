@@ -110,10 +110,12 @@ class FormDocuments
      * One PDF with the given forms, one after the other (each starts on a new page).
      *
      * @param  array<int, array{name: string, html: string}>  $documents  already filled
+     * @param  array{image: string, date: string, summary: array<string, string>}|null  $signature  the electronic
+     *         signature (PNG in base64, date of signing, rows of the last page "Riepilogo della firma elettronica")
      */
-    public static function pdf(array $documents, ?string $signer = null): string
+    public static function pdf(array $documents, ?string $signer = null, ?array $signature = null): string
     {
-        $pdf = Pdf::loadView('pdf.forms', ['documents' => $documents, 'signer' => $signer])->setPaper('a4');
+        $pdf = Pdf::loadView('pdf.forms', ['documents' => $documents, 'signer' => $signer, 'signature' => $signature])->setPaper('a4');
 
         // "1 di 2" at the bottom of every page.
         $dompdf = $pdf->getDomPDF();
@@ -157,6 +159,50 @@ class FormDocuments
         return self::pdf($documents, $patient ? self::signerLabel($patient, $representative) : null);
     }
 
+    /**
+     * The forms that can be generated (and signed): the Libreria Standard and the templates
+     * written in the editor, the ones with a text.
+     *
+     * @return array<string, string> key => name
+     */
+    public static function readyForms(): array
+    {
+        $library = collect(config('gestionale.form_library'))->keys()->map(fn (string $key) => "lib:{$key}");
+        $templates = FormTemplate::query()->orderBy('name')->pluck('id')->map(fn (int $id) => "tpl:{$id}");
+
+        return $library->merge($templates)
+            ->mapWithKeys(fn (string $key) => [$key => self::find($key)])
+            ->filter(fn (?array $form) => filled($form['html'] ?? null))
+            ->map(fn (array $form) => $form['name'])
+            ->all();
+    }
+
+    /**
+     * The forms filled with the data of the patient and of who signs.
+     *
+     * @param  array<int, string>  $keys
+     * @return array<int, array{key: string, name: string, html: string}>
+     */
+    public static function filled(array $keys, Patient $patient, ?PatientRepresentative $representative): array
+    {
+        $values = self::values($patient, $representative);
+
+        return collect($keys)
+            ->map(fn (string $key) => self::find($key))
+            ->filter(fn (?array $form) => filled($form['html'] ?? null))
+            ->map(fn (array $form) => ['key' => $form['key'], 'name' => $form['name'], 'html' => self::fill($form['html'], $values)])
+            ->values()
+            ->all();
+    }
+
+    /** The legal representative of "rep:<id>" (null for "patient"). */
+    public static function representative(Patient $patient, ?string $signer): ?PatientRepresentative
+    {
+        return str_starts_with((string) $signer, 'rep:')
+            ? $patient->representatives()->findOrFail((int) substr($signer, 4))
+            : null;
+    }
+
     /** @return array<string, string> "Chi firma": the patient and their legal representatives. */
     public static function signerOptions(Patient $patient): array
     {
@@ -172,7 +218,8 @@ class FormDocuments
         return $patient->full_name.($patient->birth_date ? ' - '.$patient->birth_date->format('d/m/Y') : '');
     }
 
-    private static function signerLabel(Patient $patient, ?PatientRepresentative $representative): string
+    /** "Mario Rossi" or "Anna Rossi, genitore di Mario Rossi" */
+    public static function signerLabel(Patient $patient, ?PatientRepresentative $representative): string
     {
         if (! $representative) {
             return $patient->full_name;

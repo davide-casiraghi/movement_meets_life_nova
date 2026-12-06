@@ -6,6 +6,7 @@ use App\Filament\Concerns\LogsRecordView;
 use App\Filament\Resources\Patients\Pages\Concerns\ManagesAppointmentsTab;
 use App\Filament\Resources\Patients\Pages\Concerns\ManagesAttachmentsTab;
 use App\Filament\Resources\Patients\Pages\Concerns\ManagesEvaluationsTab;
+use App\Filament\Resources\Patients\Pages\Concerns\ManagesSignedDocuments;
 use App\Filament\Resources\Patients\Pages\Concerns\ManagesTreatmentDiary;
 use App\Filament\Pages\Modulistica;
 use App\Filament\Resources\Invoices\InvoiceResource;
@@ -49,6 +50,7 @@ class ViewPatient extends ViewRecord
     use ManagesAppointmentsTab;
     use ManagesAttachmentsTab;
     use ManagesEvaluationsTab;
+    use ManagesSignedDocuments;
     use ManagesTreatmentDiary;
 
     protected static string $resource = PatientResource::class;
@@ -256,16 +258,6 @@ class ViewPatient extends ViewRecord
             ->modalSubmitAction(false)
             ->modalCancelActionLabel('Chiudi')
             ->modalWidth(Width::Large);
-    }
-
-    public function signDocumentAction(): Action
-    {
-        return Action::make('signDocument')
-            ->action(fn () => Notification::make()
-                ->title('Firma elettronica')
-                ->body('Questa funzione sarà disponibile a breve.')
-                ->info()
-                ->send());
     }
 
     /** The patient's invoices and proformas, newest first ("Fatture" tab). */

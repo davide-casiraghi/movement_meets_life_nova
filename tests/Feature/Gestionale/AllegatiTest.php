@@ -170,7 +170,7 @@ class AllegatiTest extends TestCase
     #[Test]
     public function theNightlyBackupIncludesTheAttachments(): void
     {
-        $this->assertSame([storage_path('app/'.PatientAttachment::FOLDER), storage_path('app/supplier-invoices'), storage_path('app/public')], config('backup.backup.source.files.include'));
+        $this->assertSame([storage_path('app/'.PatientAttachment::FOLDER), storage_path('app/supplier-invoices'), storage_path('app/signed-documents'), storage_path('app/public')], config('backup.backup.source.files.include'));
         // The images of the website: media library (intro images) and editor uploads, both on the disk "public".
         $this->assertSame('public', config('media-library.disk_name', 'public'));
         $this->assertSame(storage_path('app/public'), config('filesystems.disks.public.root'));

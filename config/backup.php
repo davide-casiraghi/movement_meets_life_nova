@@ -22,6 +22,8 @@ return [
                     storage_path('app/patient-attachments'),
                     // The PDFs of the fatture passive (already encrypted files), see App\Models\SupplierInvoice.
                     storage_path('app/supplier-invoices'),
+                    // The documents signed by the patients (already encrypted files), see App\Models\SignedDocument.
+                    storage_path('app/signed-documents'),
                     // The images of the website (disk "public"): intro images of posts, articles and events
                     // (media library) and the images put in the texts with the editor (uploads/).
                     storage_path('app/public'),
