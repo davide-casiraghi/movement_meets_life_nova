@@ -57,6 +57,9 @@ class SchedeDiValutazione extends Page implements HasTable
     #[Url]
     public string $tab = 'mine';
 
+    /** "Test ortopedici": the Google Sheets of the orthopedic tests, opened in another window. */
+    public const ORTHOPEDIC_TESTS_URL = 'https://docs.google.com/spreadsheets/d/1Lez8u-1l3xRW4K3eaIuWsFQc-qYfduB32CDrm--3s98/edit?usp=drivesdk';
+
     public static function canAccess(): bool
     {
         return auth()->user()?->can('viewAny', EvaluationTemplate::class) ?? false;
@@ -64,7 +67,7 @@ class SchedeDiValutazione extends Page implements HasTable
 
     public function mount(): void
     {
-        if (! in_array($this->tab, ['mine', 'library'], true)) {
+        if (! in_array($this->tab, ['mine', 'library', 'orthopedic'], true)) {
             $this->tab = 'mine';
         }
     }

@@ -1116,4 +1116,17 @@ class SchedeDiValutazioneTest extends TestCase
         $this->assertStringNotContainsString('onclick', $sheet->content);
 
     }
+
+    #[Test]
+    public function theTestOrtopediciTabOpensTheSheetInAnotherWindow(): void
+    {
+        Livewire::test(SchedeDiValutazione::class)
+            ->assertSeeInOrder(['Le mie schede', 'Scale di valutazione', 'Test ortopedici'])
+            ->assertDontSee('Apri i test ortopedici')
+            ->set('tab', 'orthopedic')
+            ->assertSee('Apri i test ortopedici')
+            ->assertSeeHtml('href="https://docs.google.com/spreadsheets/d/1Lez8u-1l3xRW4K3eaIuWsFQc-qYfduB32CDrm--3s98/edit?usp=drivesdk" target="_blank" rel="noopener noreferrer"');
+
+        Livewire::withQueryParams(['tab' => 'orthopedic'])->test(SchedeDiValutazione::class)->assertSet('tab', 'orthopedic');
+    }
 }

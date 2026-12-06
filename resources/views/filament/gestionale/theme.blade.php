@@ -243,6 +243,10 @@
     .gest-wip-icon { width: 3rem; height: 3rem; margin: 0 auto 0.75rem; color: var(--gest-accent); }
     .gest-wip-title { font-size: 1.25rem; font-weight: 700; color: #111827; }
     .gest-wip-text { margin-top: 0.25rem; font-size: 0.875rem; color: #6b7280; }
+    /* A box with a link that opens in another window (Schede di valutazione > Test ortopedici). */
+    .gest-link-box { background: #fff; border-radius: var(--radius-xl); box-shadow: 0 1px 3px #0000001a; padding: 3rem 1rem; text-align: center; }
+    .gest-link-box-btn { display: inline-flex; align-items: center; gap: 0.4rem; margin-top: 1rem; padding: 0.55rem 1rem; border-radius: 0.5rem; background: var(--gest-accent, #4f46e5); color: #fff; font-size: 0.9rem; font-weight: 600; }
+    .gest-link-box-btn:hover { filter: brightness(0.92); }
     .gest-wip-icon { width: 2.5rem; height: 2.5rem; margin: 0 auto 0.75rem; color: #9ca3af; }
     .gest-wip-title { font-weight: 700; font-size: 1.1rem; color: #111827; }
     .gest-wip-text { color: #6b7280; }
