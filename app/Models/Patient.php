@@ -138,6 +138,12 @@ class Patient extends Model implements ContainsHealthData
         return $this->hasMany(Appointment::class);
     }
 
+    /** Invoices and proformas: kept when the patient's data are erased (patient_id becomes null). */
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class);
+    }
+
     public function consents(): HasMany
     {
         return $this->hasMany(PatientConsent::class);

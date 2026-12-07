@@ -447,7 +447,7 @@ class Contabilita extends Page implements HasTable
                     ->sortable(query: fn (Builder $query, string $direction) => $query->orderBy('year', $direction)->orderBy('number', $direction)),
                 TextColumn::make('patient.last_name')
                     ->label('Cliente')
-                    ->formatStateUsing(fn (Invoice $record) => $record->patient?->full_name)
+                    ->state(fn (Invoice $record) => $record->patient?->full_name ?? ($record->customer['name'] ?? null))
                     ->searchable(['first_name', 'last_name']),
                 TextColumn::make('issued_on')
                     ->label('Data')
@@ -492,7 +492,7 @@ class Contabilita extends Page implements HasTable
                     ->sortable(query: fn (Builder $query, string $direction) => $query->orderBy('year', $direction)->orderBy('number', $direction)),
                 TextColumn::make('patient.last_name')
                     ->label('Cliente')
-                    ->formatStateUsing(fn (Invoice $record) => $record->patient?->full_name)
+                    ->state(fn (Invoice $record) => $record->patient?->full_name ?? ($record->customer['name'] ?? null))
                     ->searchable(['first_name', 'last_name']),
                 TextColumn::make('issued_on')
                     ->label('Data')

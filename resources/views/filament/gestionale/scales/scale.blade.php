@@ -9,6 +9,8 @@
 @php
     $mode ??= 'preview';
     $result ??= null;
+    // "Stampa cartella": read only, without the buttons to change the observations.
+    $print ??= false;
     $answers = $result?->answers() ?? ($answers ?? []);
     $interactive = in_array($mode, ['edit', 'patient'], true);
     $total = $scale::total($answers);
@@ -191,7 +193,7 @@
                 <strong>Osservazioni:</strong>
                 @if ($mode === 'edit')
                     <textarea wire:model="notes" rows="4" placeholder="Scrivi le tue osservazioni..." aria-label="Osservazioni"></textarea>
-                @elseif ($mode === 'show' && $result && auth()->user()?->can('update', $result))
+                @elseif ($mode === 'show' && ! $print && $result && auth()->user()?->can('update', $result))
                     {{-- Stays editable after the scale is filled in (also when the patient filled it in). --}}
                     <div wire:key="scale-notes-{{ $result::scale()::key() }}-{{ $result->id }}"
                          x-data="{ notes: @js((string) $result->notes), saved: @js((string) $result->notes) }">

@@ -361,6 +361,56 @@ class ViewPatient extends ViewRecord
             });
     }
 
+    /**
+     * "Elimina dati paziente" (right to erasure, art. 17 GDPR): the patient and all their data are
+     * deleted for good, files included. The invoices stay (they must be kept for 10 years) with the
+     * customer data copied when they were issued. The access log keeps only that it happened.
+     */
+    public function erasePatientDataAction(): Action
+    {
+        return Action::make('erasePatientData')
+            ->label('Elimina dati paziente')
+            ->icon(Heroicon::ArchiveBoxXMark)
+            ->color('danger')
+            ->modalIcon(Heroicon::ExclamationTriangle)
+            ->modalHeading('Eliminare per sempre i dati del paziente?')
+            ->modalDescription(fn () => new HtmlString(
+                'Vengono cancellati <strong>per sempre</strong>: anagrafica, rappresentanti legali, anamnesi, valutazioni e scale, body chart, '
+                .'diario trattamenti, allegati, consensi e documenti firmati, appuntamenti, sedute e pacchetti, questionari e messaggi. '
+                .'<strong>Non si può annullare.</strong><br><br>'
+                .'Restano solo le <strong>fatture e proforma</strong> ('.$this->getRecord()->invoices()->count().'): le fatture vanno conservate 10 anni, con i dati del cliente di quando sono state emesse.<br><br>'
+                .'Prima di procedere, se serve, usa <strong>Stampa cartella</strong> per conservarne una copia.'
+            ))
+            ->schema([
+                \Filament\Forms\Components\TextInput::make('confirmation')
+                    ->label(fn () => 'Per confermare scrivi il nome del paziente: '.$this->getRecord()->full_name)
+                    ->required()
+                    ->autocomplete(false)
+                    ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail): void {
+                        if (mb_strtolower(trim((string) $value)) !== mb_strtolower(trim($this->getRecord()->full_name))) {
+                            $fail('Il nome non corrisponde.');
+                        }
+                    }),
+            ])
+            ->modalSubmitActionLabel('Elimina per sempre')
+            ->authorize(fn () => auth()->user()->can('forceDelete', $this->getRecord()))
+            ->action(function (): void {
+                $patient = $this->getRecord();
+                $invoices = $patient->invoices()->count();
+
+                DB::transaction(function () use ($patient, $invoices): void {
+                    AccessLog::record('patient_erased', $patient, ['invoices_kept' => $invoices]);
+                    // Appointments would stay in the calendar without the patient: deleted too.
+                    $patient->appointments()->withTrashed()->forceDelete();
+                    $patient->forceDelete();
+                });
+
+                Notification::make()->title('Dati del paziente eliminati')->body($invoices ? "Restano solo le fatture ({$invoices})." : null)->success()->send();
+
+                $this->redirect(PatientResource::getUrl('index'));
+            });
+    }
+
     /** Menu entries not built yet. */
     private function comingSoon(string $name, string $label, Heroicon $icon): Action
     {
@@ -394,11 +444,16 @@ class ViewPatient extends ViewRecord
                         ->label('Genera modulistica')
                         ->icon(Heroicon::ClipboardDocumentList)
                         ->url(fn () => Modulistica::getUrl(['patient' => $patient()])),
-                    $this->comingSoon('printRecord', 'Stampa cartella', Heroicon::Printer),
+                    Action::make('printRecord')
+                        ->label('Stampa cartella')
+                        ->icon(Heroicon::Printer)
+                        ->visible(fn () => auth()->user()->can('viewAny', \App\Models\PatientEvaluation::class) && auth()->user()->can('viewAny', \App\Models\TreatmentNote::class))
+                        ->url(fn () => route('filament.gestionale.patient-record.print', ['patient' => $patient()]))
+                        ->openUrlInNewTab(),
                     $this->comingSoon('collaboration', 'Collaborazione', Heroicon::UserGroup),
                 ])->dropdown(false),
                 ActionGroup::make([
-                    $this->comingSoon('erasePatientData', 'Elimina dati paziente', Heroicon::ArchiveBoxXMark),
+                    $this->erasePatientDataAction(),
                 ])->dropdown(false),
                 ActionGroup::make([
                     Action::make('deletePatient')
