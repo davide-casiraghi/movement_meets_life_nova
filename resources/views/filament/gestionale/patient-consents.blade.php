@@ -75,7 +75,7 @@
     @if ($signed->isNotEmpty())
         <div class="gest-pc-signed">
             <div class="gest-pc-signed-head">
-                <h3>Documenti firmati</h3>
+                <h3>Documenti firmati <button type="button" class="gest-pc-sign-info" wire:click="mountAction('signatureInfo')" aria-label="Informazioni sulla firma elettronica" x-tooltip="{ content: 'Informazioni sulla firma elettronica', theme: $store.theme }"><x-filament::icon icon="heroicon-s-information-circle" class="gest-icon" /></button></h3>
                 <x-filament::button size="sm" icon="heroicon-m-pencil-square" wire:click="mountAction('signDocument')">Firma un documento</x-filament::button>
             </div>
             <ul class="gest-pc-signed-list">
@@ -98,7 +98,7 @@
         </div>
     @else
     <div class="gest-pc-sign">
-            <h3>Firma elettronica</h3>
+            <h3>Firma elettronica <button type="button" class="gest-pc-sign-info" wire:click="mountAction('signatureInfo')" aria-label="Informazioni sulla firma elettronica" x-tooltip="{ content: 'Informazioni sulla firma elettronica', theme: $store.theme }"><x-filament::icon icon="heroicon-s-information-circle" class="gest-icon" /></button></h3>
             <p class="gest-pc-sign-lead">Fai firmare i documenti ai tuoi pazienti in modo semplice e veloce 😊</p>
             <p class="gest-pc-sign-sub">Evita di stampare carta inutilmente 🌳</p>
             <svg class="gest-pc-sign-art" viewBox="0 0 220 180" aria-hidden="true">

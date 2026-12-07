@@ -66,7 +66,10 @@ class FirmaElettronicaTest extends TestCase
         $patient->consents()->create(['consent_type_id' => $marketing->id, 'granted_at' => now()->subMonth()]);
 
         $this->page($patient)
-            ->assertSee(['Firma elettronica', 'Firma il primo documento'])
+            ->assertSee(['Firma elettronica', 'Firma il primo documento', 'Informazioni sulla firma elettronica'])
+            ->mountAction('signatureInfo')
+            ->assertActionMounted('signatureInfo')
+            ->unmountAction()
             ->mountAction('signDocument')
             ->assertActionMounted('signDocument')
             ->setActionData([
@@ -132,6 +135,12 @@ class FirmaElettronicaTest extends TestCase
         $this->assertStringContainsString('<img src="data:image/png;base64,AAAA"', $html);
         $this->assertStringContainsString('Riepilogo della firma elettronica', $html);
         $this->assertStringContainsString($document->content_hash, $html);
+
+        // "Informazioni sulla firma elettronica": FES now, FEA later, the providers.
+        $info = view('filament.gestionale.signature-info')->render();
+        foreach (['firma elettronica semplice (FES)', 'firma elettronica avanzata (FEA)', 'Yousign', 'Namirial', 'InfoCert', 'firma elettronica qualificata (FEQ)'] as $needle) {
+            $this->assertStringContainsString($needle, $info);
+        }
 
         // The text read before signing: the forms filled with the patient's data.
         $text = view('filament.gestionale.sign-documents-text', ['documents' => \App\Services\Gestionale\FormDocuments::filled(['lib:gdpr'], $patient, null)])->render();

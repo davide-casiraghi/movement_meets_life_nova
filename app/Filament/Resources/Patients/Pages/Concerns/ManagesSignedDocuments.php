@@ -110,6 +110,17 @@ trait ManagesSignedDocuments
             });
     }
 
+    /** The "i" next to "Firma elettronica": the signature used now (FES) and the one that can be added (FEA). */
+    public function signatureInfoAction(): Action
+    {
+        return Action::make('signatureInfo')
+            ->modalHeading('Informazioni sulla firma elettronica')
+            ->modalContent(view('filament.gestionale.signature-info'))
+            ->modalWidth(Width::TwoExtraLarge)
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel('Chiudi');
+    }
+
     public function downloadSignedDocument(int $id): StreamedResponse
     {
         $document = $this->getRecord()->signedDocuments()->findOrFail($id);

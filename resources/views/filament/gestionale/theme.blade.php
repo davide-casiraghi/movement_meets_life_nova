@@ -812,6 +812,9 @@
     .gest-sign-pad-clear { flex: none; font-weight: 500; color: #dc2626; }
     .gest-pc-sign { background: #fff; border-radius: 0.5rem; box-shadow: 0 1px 3px #0000001a; padding: 2rem 1rem; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; }
     .gest-pc-sign h3 { font-size: 1.35rem; font-weight: 700; color: #111827; }
+    .gest-pc-sign h3, .gest-pc-signed-head h3 { display: inline-flex; align-items: center; gap: 0.35rem; }
+    .gest-pc-sign-info { display: inline-flex; color: var(--gest-accent, #4f46e5); }
+    .gest-pc-sign-info .gest-icon { width: 1.15rem; height: 1.15rem; }
     .gest-pc-sign-lead { font-size: 1.05rem; color: #1f2937; }
     .gest-pc-sign-sub { font-size: 0.85rem; color: #374151; }
     .gest-pc-sign-art { width: 13rem; margin: 1.25rem 0 1.5rem; }
