@@ -46,7 +46,7 @@ class ModulisticaTest extends TestCase
             ->assertSee('GDPR - Consenso')
             ->assertDontSee('Consenso informato al trattamento')
             ->callTableAction('sign', 'gdpr')
-            ->assertNotified('«Firma»: in arrivo');
+            ->assertActionMounted('sendForSignature');
 
         $template = FormTemplate::create(['name' => 'Scheda anamnestica', 'content' => '<p>Ciao</p>']);
 
@@ -245,5 +245,75 @@ class ModulisticaTest extends TestCase
         $this->assertNotSame($form->id, $copy->id);
         $this->assertSame('<p>Testo del consenso</p>', $copy->content);
         $this->assertSame('Consenso onde d’urto', $form->fresh()->name);
+    }
+
+    #[Test]
+    public function firmaSendsTheFormToThePatientChosen(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        $patient = \App\Models\Patient::factory()->create(['first_name' => 'Mario', 'last_name' => 'Rossi', 'birth_date' => '1980-05-02', 'email' => 'mario@example.com']);
+
+        Livewire::test(Modulistica::class)
+            ->set('tab', 'library')
+            ->callTableAction('sign', 'gdpr')
+            ->assertActionMounted('sendForSignature')
+            ->setActionData(['patient_id' => $patient->id, 'signer' => 'patient', 'channel' => 'email'])
+            ->callMountedAction()
+            ->assertHasNoActionErrors()
+            ->assertNotified('Documenti inviati per email');
+
+        $request = \App\Models\SignatureRequest::sole();
+        $this->assertSame($patient->id, $request->patient_id);
+        $this->assertSame(['lib:gdpr'], array_column($request->forms, 'key'));
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\SignatureRequestMail::class, fn ($mail) => $mail->hasTo('mario@example.com'));
+    }
+
+    #[Test]
+    public function firmaOfTheSelectedFormsSendsThemAllTogether(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        $patient = \App\Models\Patient::factory()->create(['birth_date' => '1980-05-02', 'email' => 'paziente@example.com', 'mobile' => '3331234567']);
+        $mine = \App\Models\FormTemplate::create(['name' => 'Consenso onde d’urto', 'content' => '<p>Testo</p>']);
+        $other = \App\Models\FormTemplate::create(['name' => 'Consenso tecar', 'content' => '<p>Testo</p>']);
+
+        Livewire::test(Modulistica::class)
+            ->set('tab', 'library')
+            ->callTableBulkAction('signSelected', ['gdpr', 'informed_consent'])
+            ->assertActionMounted('sendForSignature')
+            ->setActionData(['patient_id' => $patient->id, 'signer' => 'patient', 'channel' => 'whatsapp'])
+            ->callMountedAction()
+            ->assertNotified('Messaggio WhatsApp pronto');
+
+        $this->assertEqualsCanonicalizing(['lib:gdpr', 'lib:informed_consent'], array_column(\App\Models\SignatureRequest::sole()->forms, 'key'));
+
+        Livewire::test(Modulistica::class)
+            ->callTableBulkAction('signSelected', [$mine, $other])
+            ->setActionData(['patient_id' => $patient->id, 'signer' => 'patient', 'channel' => 'email'])
+            ->callMountedAction()
+            ->assertNotified('Documenti inviati per email');
+
+        $this->assertEqualsCanonicalizing(["tpl:{$mine->id}", "tpl:{$other->id}"], array_column(\App\Models\SignatureRequest::latest('id')->first()->forms, 'key'));
+    }
+
+    #[Test]
+    public function firmaFromThePreviewSendsThatForm(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        $patient = \App\Models\Patient::factory()->create(['birth_date' => null, 'email' => 'paziente@example.com']);
+
+        Livewire::test(Modulistica::class)
+            ->set('tab', 'library')
+            ->mountTableAction('preview', 'informed_consent')
+            ->callMountedAction()
+            ->assertNotified();
+
+        // Without the date of birth the link could not be opened: nothing is sent.
+        Livewire::test(Modulistica::class)
+            ->set('tab', 'library')
+            ->callTableAction('sign', 'informed_consent')
+            ->setActionData(['patient_id' => $patient->id, 'signer' => 'patient', 'channel' => 'email'])
+            ->callMountedAction()
+            ->assertNotified('Inserisci la data di nascita del paziente: serve per aprire il link');
+        $this->assertSame(0, \App\Models\SignatureRequest::count());
     }
 }

@@ -21,6 +21,13 @@ use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Actions\BulkAction;
+use Filament\Forms\Components\Radio;
+use App\Models\SignatureRequest;
+use App\Models\SignedDocument;
+use App\Services\Gestionale\RemoteSigning;
+use InvalidArgumentException;
+use Throwable;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -144,7 +151,7 @@ class Modulistica extends Page implements HasTable
             ])
             ->recordUrl(fn (FormTemplate $record) => FormTemplateResource::getUrl('edit', ['record' => $record]))
             ->recordActions([
-                self::comingSoon('sign', 'Firma')->button()->color('primary')->size('sm'),
+                $this->signRowAction(fn (FormTemplate $record) => "tpl:{$record->id}"),
                 $this->generateRowAction(fn (FormTemplate $record) => "tpl:{$record->id}"),
                 ActionGroup::make([
                     $this->previewAction(fn (FormTemplate $record) => "tpl:{$record->id}", 'I miei moduli'),
@@ -167,6 +174,7 @@ class Modulistica extends Page implements HasTable
                     DeleteAction::make()->modalHeading('Eliminare il modulo?'),
                 ])->icon(Heroicon::EllipsisVertical)->color('gray'),
             ])
+            ->toolbarActions([$this->signSelectedAction()])
             ->defaultSort('updated_at', 'desc')
             ->searchPlaceholder('Cerca per nome')
             ->paginated([10, 25, 50])
@@ -199,16 +207,152 @@ class Modulistica extends Page implements HasTable
                     ->sortable(),
             ])
             ->recordActions([
-                self::comingSoon('sign', 'Firma')->button()->color('primary')->size('sm'),
+                $this->signRowAction(fn (array $record) => "lib:{$record['key']}"),
                 $this->generateRowAction(fn (array $record) => "lib:{$record['key']}"),
                 ActionGroup::make([
                     $this->previewAction(fn (array $record) => "lib:{$record['key']}", 'Libreria Standard'),
                 ])->icon(Heroicon::EllipsisVertical)->color('gray'),
             ])
             ->recordAction('preview')
+            ->toolbarActions([$this->signSelectedAction()])
             ->searchPlaceholder('Cerca per nome')
             ->paginated([10, 25, 50])
             ->defaultPaginationPageOption(25);
+    }
+
+    /** "Firma" of a row: sends that form to a patient to be signed. */
+    private function signRowAction(Closure $formKey): Action
+    {
+        return Action::make('sign')
+            ->label('Firma')
+            ->button()
+            ->color('primary')
+            ->size('sm')
+            ->authorize(fn () => auth()->user()->can('create', SignedDocument::class))
+            ->action(function (mixed $record) use ($formKey): void {
+                $key = $formKey($record);
+
+                if (! self::isReady($key)) {
+                    self::notifyComingSoon(FormDocuments::find($key)['name'] ?? 'Firma');
+
+                    return;
+                }
+
+                $this->replaceMountedAction('sendForSignature', ['forms' => [$key]]);
+            });
+    }
+
+    /** "Firma" of the selected forms: sends all of them together to a patient to be signed. */
+    private function signSelectedAction(): BulkAction
+    {
+        return BulkAction::make('signSelected')
+            ->label('Firma')
+            ->icon(Heroicon::PencilSquare)
+            ->color('primary')
+            ->authorize(fn () => auth()->user()->can('create', SignedDocument::class))
+            ->accessSelectedRecords()
+            ->action(function (Collection $records): void {
+                $keys = $records
+                    ->map(fn (mixed $record) => $record instanceof FormTemplate ? "tpl:{$record->id}" : 'lib:'.(is_array($record) ? $record['key'] : $record))
+                    ->filter(fn (string $key) => self::isReady($key))
+                    ->values()
+                    ->all();
+
+                if ($keys === []) {
+                    Notification::make()->title('Nessuno dei moduli selezionati ha un testo da firmare')->warning()->send();
+
+                    return;
+                }
+
+                $this->replaceMountedAction('sendForSignature', ['forms' => $keys]);
+            });
+    }
+
+    /**
+     * "Firma": the forms (one or the selected ones) go to the patient chosen, by email or WhatsApp,
+     * with a personal link to read and sign them ("Firma a distanza", see RemoteSigning).
+     */
+    public function sendForSignatureAction(): Action
+    {
+        return Action::make('sendForSignature')
+            ->modalHeading(new HtmlString('<span class="gest-modal-eyebrow">Modulistica</span>Invia da firmare'))
+            ->modalDescription('Il paziente riceve un link personale, valido '.SignatureRequest::DAYS.' giorni: inserisce la sua data di nascita, legge i documenti, sceglie i consensi e firma dal telefono o dal computer. Poi riceve una copia per email.')
+            ->modalWidth(Width::TwoExtraLarge)
+            ->authorize(fn () => auth()->user()->can('create', SignedDocument::class))
+            ->schema(fn (array $arguments) => [
+                Select::make('patient_id')
+                    ->label('Paziente')
+                    ->placeholder('Cerca paziente...')
+                    ->options(fn () => Patient::query()
+                        ->orderBy('last_name')->orderBy('first_name')
+                        ->get()
+                        ->mapWithKeys(fn (Patient $patient) => [$patient->id => FormDocuments::patientLabel($patient)]))
+                    ->searchable()
+                    ->default(fn () => Patient::whereKey($this->patient)->value('id'))
+                    ->live()
+                    ->afterStateUpdated(fn (?string $state, Set $set) => $set('signer', filled($state) ? 'patient' : null))
+                    ->required(),
+                Select::make('signer')
+                    ->label('Chi firma')
+                    ->options(fn (Get $get) => ($patient = Patient::find($get('patient_id'))) ? FormDocuments::signerOptions($patient) : [])
+                    ->default(fn () => Patient::whereKey($this->patient)->exists() ? 'patient' : null)
+                    ->selectablePlaceholder(false)
+                    ->visible(fn (Get $get) => filled($get('patient_id')))
+                    ->live()
+                    ->required(),
+                Radio::make('channel')
+                    ->label('Invia con')
+                    ->options(SignatureRequest::CHANNELS)
+                    ->descriptions(fn (Get $get) => ($patient = Patient::find($get('patient_id')))
+                        ? collect(SignatureRequest::CHANNELS)
+                            ->map(fn (string $label, string $channel) => RemoteSigning::recipient($patient, (string) $get('signer'), $channel)
+                                ?? ($channel === 'email' ? 'Manca l\'indirizzo email' : 'Manca il cellulare'))
+                            ->all()
+                        : [])
+                    ->default('email')
+                    ->visible(fn (Get $get) => filled($get('patient_id')))
+                    ->required(),
+                Text::make(new HtmlString('<strong>Documenti da firmare · '.count($arguments['forms'] ?? []).'</strong><br>'
+                    .collect($arguments['forms'] ?? [])->map(fn (string $key) => e(FormDocuments::find($key)['name'] ?? $key))->join('<br>'))),
+            ])
+            ->modalSubmitActionLabel('Invia')
+            ->modalCancelActionLabel('Annulla')
+            ->action(function (array $data, array $arguments, Action $action): void {
+                $patient = Patient::findOrFail($data['patient_id']);
+                abort_unless(auth()->user()->can('view', $patient), 403);
+
+                try {
+                    $url = RemoteSigning::send($patient, (array) ($arguments['forms'] ?? []), (string) $data['signer'], (string) $data['channel']);
+                } catch (InvalidArgumentException $exception) {
+                    Notification::make()->title($exception->getMessage())->danger()->send();
+                    $action->halt();
+
+                    return;
+                } catch (Throwable $exception) {
+                    report($exception);
+                    Notification::make()->title('Invio non riuscito')->body('Riprova tra poco.')->danger()->send();
+                    $action->halt();
+
+                    return;
+                }
+
+                $this->deselectAllTableRecords();
+
+                if ($url === null) {
+                    Notification::make()->title('Documenti inviati per email')
+                        ->body('Il link è stato inviato a '.RemoteSigning::recipient($patient, (string) $data['signer'], 'email').' e vale '.SignatureRequest::DAYS.' giorni.')
+                        ->success()->send();
+
+                    return;
+                }
+
+                Notification::make()->title('Messaggio WhatsApp pronto')
+                    ->body('Apri WhatsApp e invia il messaggio. Il link vale '.SignatureRequest::DAYS.' giorni.')
+                    ->success()
+                    ->persistent()
+                    ->actions([Action::make('openWhatsapp')->label('Apri WhatsApp')->button()->url($url, shouldOpenInNewTab: true)])
+                    ->send();
+            });
     }
 
     /** "Genera" of a row: opens the "Genera modulistica" modal for that form. */
@@ -257,7 +401,9 @@ class Modulistica extends Page implements HasTable
                     ->label('Genera PDF')
                     ->outlined()
                     ->action(fn () => $this->replaceMountedAction('generate', ['forms' => [$formKey($record)]])),
-                self::comingSoon('previewSign', 'Firma'),
+                Action::make('previewSign')
+                    ->label('Firma')
+                    ->action(fn () => $this->replaceMountedAction('sendForSignature', ['forms' => [$formKey($record)]])),
             ]);
     }
 
@@ -363,13 +509,5 @@ class Modulistica extends Page implements HasTable
             ->body('Questa funzione non è ancora disponibile.')
             ->info()
             ->send();
-    }
-
-    /** Placeholder button: the feature is not built yet. */
-    private static function comingSoon(string $name, string $label): Action
-    {
-        return Action::make($name)
-            ->label($label)
-            ->action(fn () => self::notifyComingSoon($label));
     }
 }
