@@ -859,8 +859,6 @@
     .gest-preview-eyebrow { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #6b7280; }
     .gest-preview-source { padding: 0.2rem 0.6rem; border-radius: 999px; background: #ede9fe; color: var(--gest-accent); font-weight: 600; letter-spacing: normal; text-transform: none; }
     .gest-preview-modal > .fi-modal-header { position: relative; }
-    .gest-preview-duplicate { position: absolute; top: 1.25rem; right: 4rem; padding: 0.4rem 0.9rem; border: 1px solid var(--gest-accent); border-radius: 0.5rem; background: #fff; color: var(--gest-accent); font-size: 0.875rem; font-weight: 600; }
-    .gest-preview-duplicate:hover { background: #eef2ff; }
     .gest-preview-modal > .fi-modal-header + .fi-modal-content { padding: 0; background: #f3f4f6; }
     .gest-preview-frame iframe { display: block; width: 100%; height: 68vh; border: 0; }
     .gest-preview-modal .fi-modal-footer { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #e5e7eb; }

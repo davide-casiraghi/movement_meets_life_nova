@@ -152,6 +152,18 @@ class Modulistica extends Page implements HasTable
                         ->label('Modifica')
                         ->icon(Heroicon::OutlinedPencilSquare)
                         ->url(fn (FormTemplate $record) => FormTemplateResource::getUrl('edit', ['record' => $record])),
+                    // "Duplica": a copy of the form, "<name> (copia)", among "I miei moduli".
+                    Action::make('duplicate')
+                        ->label('Duplica')
+                        ->icon(Heroicon::OutlinedDocumentDuplicate)
+                        ->authorize(fn () => auth()->user()->can('create', FormTemplate::class))
+                        ->action(function (FormTemplate $record): void {
+                            $copy = $record->replicate();
+                            $copy->name = Str::limit($record->name, 240, '').' (copia)';
+                            $copy->save();
+
+                            Notification::make()->title("«{$copy->name}» creato")->success()->send();
+                        }),
                     DeleteAction::make()->modalHeading('Eliminare il modulo?'),
                 ])->icon(Heroicon::EllipsisVertical)->color('gray'),
             ])
@@ -190,7 +202,6 @@ class Modulistica extends Page implements HasTable
                 self::comingSoon('sign', 'Firma')->button()->color('primary')->size('sm'),
                 $this->generateRowAction(fn (array $record) => "lib:{$record['key']}"),
                 ActionGroup::make([
-                    self::comingSoon('duplicate', 'Duplica')->icon(Heroicon::OutlinedDocumentDuplicate),
                     $this->previewAction(fn (array $record) => "lib:{$record['key']}", 'Libreria Standard'),
                 ])->icon(Heroicon::EllipsisVertical)->color('gray'),
             ])
@@ -231,7 +242,6 @@ class Modulistica extends Page implements HasTable
             ->action(fn (mixed $record) => self::notifyComingSoon(FormDocuments::find($formKey($record))['name'] ?? 'Anteprima'))
             ->modalHeading(fn (mixed $record) => new HtmlString(
                 '<span class="gest-preview-eyebrow">Modulo <span class="gest-preview-source">'.e($source).'</span></span>'
-                .'<button type="button" class="gest-preview-duplicate" wire:click="comingSoonNotice(\'Duplica\')">Duplica</button>'
                 .e(FormDocuments::find($formKey($record))['name'] ?? '')
             ))
             ->modalDescription(fn (mixed $record) => 'Ultima modifica '.self::date(FormDocuments::find($formKey($record))['updated_on'] ?? now()))
@@ -334,12 +344,6 @@ class Modulistica extends Page implements HasTable
 
                 return response()->streamDownload(fn () => print ($pdf), $filename, ['Content-Type' => 'application/pdf']);
             });
-    }
-
-    /** The "Duplica" button in the header of the preview (still a placeholder). */
-    public function comingSoonNotice(string $label): void
-    {
-        self::notifyComingSoon(Str::limit($label, 40));
     }
 
     private static function isReady(string $key): bool

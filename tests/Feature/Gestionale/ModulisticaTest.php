@@ -189,7 +189,11 @@ class ModulisticaTest extends TestCase
         Livewire::test(Modulistica::class)
             ->set('tab', 'library')
             ->mountTableAction('preview', 'informed_consent')
-            ->assertMountedActionModalSee(['Libreria Standard', 'Duplica', 'Ultima modifica 30 nov 2026', 'Genera PDF']);
+            ->assertMountedActionModalSee(['Libreria Standard', 'Ultima modifica 30 nov 2026', 'Genera PDF'])
+            ->assertMountedActionModalDontSee('Duplica')
+            ->unmountTableAction()
+            // No "Duplica" in the menu of the forms of the Libreria Standard.
+            ->assertTableActionDoesNotExist('duplicate', record: 'informed_consent');
 
         auth()->logout();
         $this->get($url)->assertRedirect('/gestionale/login');
@@ -223,5 +227,23 @@ class ModulisticaTest extends TestCase
         $this->assertSame(0, $photo->sort_order);
 
         $this->assertStringContainsString(ImpostazioniConsensi::getUrl(), Livewire::test(Modulistica::class)->html());
+    }
+
+    #[Test]
+    public function aFormOfMyFormsIsDuplicatedFromTheMenu(): void
+    {
+        $form = \App\Models\FormTemplate::create(['name' => 'Consenso onde d’urto', 'content' => '<p>Testo del consenso</p>']);
+
+        Livewire::test(Modulistica::class)
+            ->mountTableAction('preview', $form)
+            ->assertMountedActionModalDontSee('Duplica')
+            ->unmountTableAction()
+            ->callTableAction('duplicate', $form)
+            ->assertNotified('«Consenso onde d’urto (copia)» creato');
+
+        $copy = \App\Models\FormTemplate::where('name', 'Consenso onde d’urto (copia)')->sole();
+        $this->assertNotSame($form->id, $copy->id);
+        $this->assertSame('<p>Testo del consenso</p>', $copy->content);
+        $this->assertSame('Consenso onde d’urto', $form->fresh()->name);
     }
 }
