@@ -238,6 +238,13 @@ Route::get('/questionario/{token}', [QuestionnaireController::class, 'show'])->w
 Route::post('/questionario/{token}/verifica', [QuestionnaireController::class, 'verify'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:10,1')->name('questionnaire.verify');
 Route::post('/questionario/{token}', [QuestionnaireController::class, 'submit'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:30,1')->name('questionnaire.submit');
 
+// "Firma a distanza" of the gestionale: who signs reads and signs the documents without logging in
+// (App\Http\Controllers\SignatureController).
+Route::get('/firma/{token}', [\App\Http\Controllers\SignatureController::class, 'show'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:30,1')->name('signature.show');
+Route::post('/firma/{token}/verifica', [\App\Http\Controllers\SignatureController::class, 'verify'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:10,1')->name('signature.verify');
+Route::post('/firma/{token}', [\App\Http\Controllers\SignatureController::class, 'submit'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:10,1')->name('signature.submit');
+Route::get('/firma/{token}/copia', [\App\Http\Controllers\SignatureController::class, 'download'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:10,1')->name('signature.download');
+
 // "Segna come fatto" of the email of a reminder of the gestionale: signed link, without logging in.
 Route::get('/reminder/{reminder}/fatto', [ReminderDoneController::class, 'show'])->middleware(['signed', 'throttle:30,1'])->name('reminders.done');
 Route::post('/reminder/{reminder}/fatto', [ReminderDoneController::class, 'store'])->middleware(['signed', 'throttle:30,1'])->name('reminders.done.store');

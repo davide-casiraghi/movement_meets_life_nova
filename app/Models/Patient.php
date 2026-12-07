@@ -138,6 +138,12 @@ class Patient extends Model implements ContainsHealthData
         return $this->hasMany(Appointment::class);
     }
 
+    /** "Firma a distanza": documents sent to be signed through a link, newest first. */
+    public function signatureRequests(): HasMany
+    {
+        return $this->hasMany(SignatureRequest::class)->latest()->latest('id');
+    }
+
     /** Invoices and proformas: kept when the patient's data are erased (patient_id becomes null). */
     public function invoices(): HasMany
     {
@@ -168,7 +174,13 @@ class Patient extends Model implements ContainsHealthData
     /** The mobile number for wa.me: digits only, Italian numbers without prefix get 39. Null without a valid mobile. */
     public function whatsappNumber(): ?string
     {
-        $digits = preg_replace('/\D+/', '', (string) $this->mobile);
+        return self::whatsappNumberOf($this->mobile);
+    }
+
+    /** A mobile number for wa.me: digits only, with the country code (+39 for an Italian mobile). */
+    public static function whatsappNumberOf(?string $mobile): ?string
+    {
+        $digits = preg_replace('/\D+/', '', (string) $mobile);
 
         if (str_starts_with($digits, '00')) {
             $digits = substr($digits, 2);

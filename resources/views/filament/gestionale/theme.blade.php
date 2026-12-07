@@ -795,6 +795,12 @@
     .gest-pc-signed-meta { font-size: 0.8rem; color: #6b7280; }
     .gest-pc-signed-download { display: inline-flex; align-items: center; gap: 0.3rem; flex: none; font-size: 0.85rem; font-weight: 500; color: var(--gest-accent, #4f46e5); }
     .gest-pc-signed-download:hover { text-decoration: underline; }
+    .gest-pc-signed-row .gest-pc-signed-download + .gest-pc-signed-download { margin-left: 0.75rem; }
+    .gest-pc-signed-buttons, .gest-pc-sign-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
+    .gest-pc-pending { border-left: 4px solid #f59e0b; }
+    .gest-pc-pending-icon { color: #f59e0b; }
+    .gest-pc-signed-cancel { flex: none; font-size: 0.85rem; font-weight: 500; color: #dc2626; }
+    .gest-pc-signed-cancel:hover { text-decoration: underline; }
     /* Firma documenti: the text to read and the box to sign in. */
     .gest-sign-text { max-height: 45vh; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 0.5rem; padding: 1rem 1.25rem; background: #fafafa; font-size: 0.9rem; line-height: 1.5; color: #111827; }
     .gest-sign-doc + .gest-sign-doc { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px dashed #d1d5db; }

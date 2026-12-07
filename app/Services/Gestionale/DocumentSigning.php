@@ -6,6 +6,7 @@ use App\Models\AccessLog;
 use App\Models\ConsentType;
 use App\Models\Patient;
 use App\Models\PatientConsent;
+use App\Models\SignatureRequest;
 use App\Models\SignedDocument;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -33,8 +34,9 @@ class DocumentSigning
      * @param  string  $signer  "patient" or "rep:<id>"
      * @param  array<int, bool>  $consents  consent type id => given (true) or refused (false)
      * @param  string  $signature  the signature drawn on the screen: "data:image/png;base64,..."
+     * @param  SignatureRequest|null  $remote  "Firma a distanza": the link that was used (null: in the practice)
      */
-    public static function sign(Patient $patient, array $formKeys, string $signer, array $consents, string $signature): SignedDocument
+    public static function sign(Patient $patient, array $formKeys, string $signer, array $consents, string $signature, ?SignatureRequest $remote = null): SignedDocument
     {
         $png = self::signaturePng($signature);
         if ($png === null) {
@@ -79,8 +81,16 @@ class DocumentSigning
                     'Firmatario' => $signerName,
                     'Consensi' => collect($consentRows)->map(fn (array $row) => $row['name'].': '.($row['granted'] ? 'acconsente' : 'non acconsente'))->join("\n") ?: '-',
                     'Data e ora' => $local->format('d/m/Y H:i:s').' ('.$local->format('T').')',
-                    'Tipo di firma' => 'Firma elettronica semplice: firma autografa tracciata sullo schermo in studio',
-                    'Raccolta da' => (string) (auth()->user()?->getFilamentName() ?? '-'),
+                    ...($remote
+                        ? [
+                            'Tipo di firma' => 'Firma elettronica semplice a distanza: firma autografa tracciata sullo schermo, tramite link personale e verifica della data di nascita del paziente',
+                            'Link inviato da' => ($remote->sender?->getFilamentName() ?? '-').' il '.$remote->created_at->copy()->setTimezone(config('gestionale.timezone'))->format('d/m/Y H:i'),
+                            'Link inviato a' => SignatureRequest::CHANNELS[$remote->channel].': '.$remote->recipient,
+                        ]
+                        : [
+                            'Tipo di firma' => 'Firma elettronica semplice: firma autografa tracciata sullo schermo in studio',
+                            'Raccolta da' => (string) (auth()->user()?->getFilamentName() ?? '-'),
+                        ]),
                     'Indirizzo IP' => (string) ($ip ?? '-'),
                     'Dispositivo' => (string) ($userAgent ?: '-'),
                     'Impronta del testo firmato (SHA-256)' => $contentHash,
@@ -92,7 +102,7 @@ class DocumentSigning
         SignedDocument::disk()->put($path, Crypt::encrypt($pdf));
 
         try {
-            return DB::transaction(function () use ($patient, $signer, $signerName, $documents, $consentRows, $path, $pdf, $contentHash, $now, $ip, $userAgent): SignedDocument {
+            return DB::transaction(function () use ($patient, $signer, $signerName, $documents, $consentRows, $path, $pdf, $contentHash, $now, $ip, $userAgent, $remote): SignedDocument {
                 $document = SignedDocument::create([
                     'patient_id' => $patient->getKey(),
                     'signer' => $signer,
@@ -106,8 +116,10 @@ class DocumentSigning
                     'signed_at' => $now,
                     'ip_address' => $ip,
                     'user_agent' => $userAgent,
-                    'created_by' => auth()->id(),
+                    'created_by' => $remote ? $remote->sent_by : auth()->id(),
                 ]);
+
+                $remote?->forceFill(['signed_document_id' => $document->id])->save();
 
                 // The consents of the "Consensi" tab: given, or revoked when refused.
                 foreach ($consentRows as $row) {
@@ -123,6 +135,7 @@ class DocumentSigning
                 AccessLog::record('document_signed', $patient, [
                     'forms' => collect($documents)->pluck('name')->all(),
                     'signer' => str_starts_with($signer, 'rep:') ? 'representative' : 'patient',
+                    'where' => $remote ? 'remote' : 'practice',
                 ]);
 
                 return $document;

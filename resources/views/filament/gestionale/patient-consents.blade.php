@@ -71,12 +71,38 @@
         </div>
     @endif
 
+    @php($pending = $this->pendingSignatureRequests())
+    @if ($pending->isNotEmpty())
+        <div class="gest-pc-signed gest-pc-pending">
+            <div class="gest-pc-signed-head"><h3>In attesa di firma</h3></div>
+            <ul class="gest-pc-signed-list">
+                @foreach ($pending as $request)
+                    <li class="gest-pc-signed-row" wire:key="pending-{{ $request->id }}">
+                        <x-filament::icon icon="heroicon-o-clock" class="gest-pc-signed-icon gest-pc-pending-icon" />
+                        <div class="gest-pc-signed-text">
+                            <div class="gest-pc-signed-name">{{ $request->title() }}</div>
+                            <div class="gest-pc-signed-meta">
+                                Inviato via {{ \App\Models\SignatureRequest::CHANNELS[$request->channel] ?? $request->channel }} a {{ $request->recipient }} il {{ $this->signedOn($request->created_at) }}
+                                · il link scade il {{ $this->signedOn($request->expires_at) }}
+                                @if ($request->verified_at) · aperto @endif
+                            </div>
+                        </div>
+                        <button type="button" class="gest-pc-signed-cancel" wire:click="cancelSignatureRequest({{ $request->id }})" wire:confirm="Annullare la richiesta di firma? Il link smetterà di funzionare.">Annulla</button>
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     @php($signed = $this->signedDocuments())
     @if ($signed->isNotEmpty())
         <div class="gest-pc-signed">
             <div class="gest-pc-signed-head">
                 <h3>Documenti firmati <button type="button" class="gest-pc-sign-info" wire:click="mountAction('signatureInfo')" aria-label="Informazioni sulla firma elettronica" x-tooltip="{ content: 'Informazioni sulla firma elettronica', theme: $store.theme }"><x-filament::icon icon="heroicon-s-information-circle" class="gest-icon" /></button></h3>
-                <x-filament::button size="sm" icon="heroicon-m-pencil-square" wire:click="mountAction('signDocument')">Firma un documento</x-filament::button>
+                <div class="gest-pc-signed-buttons">
+                    <x-filament::button size="sm" color="gray" icon="heroicon-m-paper-airplane" wire:click="mountAction('sendForSignature')">Invia da firmare</x-filament::button>
+                    <x-filament::button size="sm" icon="heroicon-m-pencil-square" wire:click="mountAction('signDocument')">Firma un documento</x-filament::button>
+                </div>
             </div>
             <ul class="gest-pc-signed-list">
                 @foreach ($signed as $document)
@@ -86,9 +112,13 @@
                             <div class="gest-pc-signed-name">{{ $document->title() }}</div>
                             <div class="gest-pc-signed-meta">
                                 Firmato da {{ $document->signer_name }} il {{ $this->signedOn($document->signed_at) }}
-                                @if ($document->author) · raccolta da {{ $document->author->getFilamentName() }} @endif
+                                @if ($document->signatureRequest) · a distanza, link inviato da {{ $document->author?->getFilamentName() ?? '-' }}
+                                @elseif ($document->author) · in studio, raccolta da {{ $document->author->getFilamentName() }} @endif
                             </div>
                         </div>
+                        <button type="button" class="gest-pc-signed-download" wire:click="mountAction('sendSignedCopy', { document: {{ $document->id }} })">
+                            <x-filament::icon icon="heroicon-m-envelope" class="gest-icon" /> Invia copia
+                        </button>
                         <button type="button" class="gest-pc-signed-download" wire:click="downloadSignedDocument({{ $document->id }})">
                             <x-filament::icon icon="heroicon-m-arrow-down-tray" class="gest-icon" /> Scarica PDF
                         </button>
@@ -116,7 +146,10 @@
                 <circle cx="166" cy="86" r="8" fill="#1e293b" /><path d="M158 98h16l4 32h-24z" fill="#38bdf8" /><path d="M160 130l-4 26M172 130l4 26" stroke="#1e293b" stroke-width="4" stroke-linecap="round" />
                 <path d="M158 104l-14 4" stroke="#1e293b" stroke-width="3" stroke-linecap="round" />
             </svg>
-            <x-filament::button wire:click="mountAction('signDocument')">Firma il primo documento</x-filament::button>
+            <div class="gest-pc-sign-buttons">
+                <x-filament::button wire:click="mountAction('signDocument')">Firma il primo documento</x-filament::button>
+                <x-filament::button color="gray" icon="heroicon-m-paper-airplane" wire:click="mountAction('sendForSignature')">Invia da firmare a distanza</x-filament::button>
+            </div>
         </div>
     @endif
 </div>

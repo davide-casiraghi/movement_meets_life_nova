@@ -84,6 +84,12 @@ class SignedDocument extends Model implements ContainsHealthData
         return $this->belongsTo(Patient::class)->withTrashed();
     }
 
+    /** "Firma a distanza": the link through which it was signed (null: signed in the practice). */
+    public function signatureRequest(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(SignatureRequest::class);
+    }
+
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

@@ -2,7 +2,9 @@
 <div class="gest-help">
     <h3>La firma usata adesso: firma elettronica semplice (FES)</h3>
     <ul>
-        <li>Chi firma <strong>traccia la firma sullo schermo</strong> (tablet, telefono o computer) in studio, dopo aver letto i documenti e scelto <em>Acconsento / Non acconsento</em> per ogni consenso.</li>
+        <li>Chi firma <strong>traccia la firma sullo schermo</strong> (tablet, telefono o computer), dopo aver letto i documenti e scelto <em>Acconsento / Non acconsento</em> per ogni consenso.</li>
+        <li><strong>In studio</strong> («Firma un documento»), oppure <strong>a distanza</strong> («Invia da firmare»): chi firma riceve via email o WhatsApp un link personale, valido {{ \App\Models\SignatureRequest::DAYS }} giorni e usabile una sola volta, che si apre solo inserendo la data di nascita del paziente.</li>
+        <li>Dopo la firma chi ha firmato riceve una <strong>copia del PDF per email</strong>; puoi rimandarla con «Invia copia».</li>
         <li>Il PDF firmato ha la firma sui moduli e un'ultima pagina con <strong>firmatario, data e ora, chi ha raccolto la firma, indirizzo IP, dispositivo</strong> e l'<strong>impronta (SHA-256)</strong> del testo firmato. Il PDF è salvato cifrato, incluso nel backup, e non si può modificare né cancellare.</li>
         <li><strong>Valore legale:</strong> è una firma elettronica valida (regolamento europeo eIDAS e Codice dell'Amministrazione Digitale), ma il suo valore come prova <strong>è valutato liberamente dal giudice</strong>, caso per caso, in base a sicurezza, integrità e non modificabilità.</li>
         <li><strong>Costi:</strong> nessuno, è tutto nel gestionale.</li>
