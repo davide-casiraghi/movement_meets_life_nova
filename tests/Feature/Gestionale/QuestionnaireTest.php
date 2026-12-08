@@ -49,7 +49,8 @@ class QuestionnaireTest extends TestCase
     private function sendByEmail(string $sheet = 'roland_morris'): string
     {
         Mail::fake();
-        $this->page()->call('sendQuestionnaire', $sheet, 'email')->assertNotified('Questionario inviato per email');
+        // '' (not null): sent, so the popup of the preview closes.
+        $this->page()->call('sendQuestionnaire', $sheet, 'email')->assertNotified('Questionario inviato per email')->assertReturned('');
 
         $url = null;
         Mail::assertSent(QuestionnaireMail::class, function (QuestionnaireMail $mail) use (&$url) {
@@ -147,7 +148,7 @@ class QuestionnaireTest extends TestCase
             ->assertNotified('Inserisci la data di nascita del paziente: serve per aprire il questionario');
 
         $this->patient->update(['birth_date' => '1980-01-15', 'email' => null, 'mobile' => null]);
-        $this->page()->call('sendQuestionnaire', 'roland_morris', 'email')->assertNotified('Il paziente non ha un indirizzo email');
+        $this->page()->call('sendQuestionnaire', 'roland_morris', 'email')->assertNotified('Il paziente non ha un indirizzo email')->assertReturned(null);
         $this->page()->call('sendQuestionnaire', 'roland_morris', 'whatsapp')->assertNotified('Il paziente non ha un cellulare valido');
         // A scale that does not exist or is not "Compilabile dal paziente".
         $this->page()->call('sendQuestionnaire', 'aifi', 'whatsapp')->assertNotified('Scheda non trovata');

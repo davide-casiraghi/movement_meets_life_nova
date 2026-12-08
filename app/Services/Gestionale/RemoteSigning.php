@@ -91,9 +91,8 @@ class RemoteSigning
             return null;
         }
 
-        $studio = self::studioName();
         $text = 'Ciao '.$firstName.",\n\n"
-            .($studio ?: 'lo studio').' ti chiede di leggere e firmare questi documenti: '.$request->title().".\n\n"
+            .'ti chiederei di leggere e firmare questi documenti: '.$request->title().".\n\n"
             .'Leggi e firma qui: '.$url."\n"
             .'Il link vale '.SignatureRequest::DAYS.' giorni e ti verrà chiesta la data di nascita del paziente.';
 

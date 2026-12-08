@@ -107,6 +107,11 @@ class FirmaADistanzaTest extends TestCase
 
         $this->assertSame('393331234567', SignatureRequest::sole()->recipient);
         Mail::assertNothingSent();
+
+        // The message, in first person (no name of the studio).
+        $text = rawurldecode(\Illuminate\Support\Str::after(\App\Services\Gestionale\RemoteSigning::send($patient, ['lib:gdpr'], 'patient', 'whatsapp'), '?text='));
+        $this->assertStringContainsString("ti chiederei di leggere e firmare questi documenti: ", $text);
+        $this->assertStringNotContainsString('ti chiede di', $text);
     }
 
     #[Test]

@@ -266,7 +266,8 @@ trait ManagesEvaluationsTab
     /**
      * "Invia questionario": the link to the chosen sheet with the message of "Anteprima del
      * messaggio" (the proposed one when null), by email (sent here) or WhatsApp (returns the wa.me
-     * URL with the message ready, opened by the browser). Null when not sent.
+     * URL with the message ready, opened by the browser). Sent by email: '' (the popup closes too).
+     * Null when not sent.
      */
     public function sendQuestionnaire(string $sheet, string $channel = 'email', ?string $message = null, ?string $subject = null): ?string
     {
@@ -315,7 +316,7 @@ trait ManagesEvaluationsTab
                 : 'Invia il messaggio da WhatsApp. Il link vale '.QuestionnaireRequest::DAYS.' giorni.')
             ->success()->send();
 
-        return $url;
+        return $url ?? '';
     }
 
     /** The latest body chart of the patient (shown in the card and opened by "Apri"). */

@@ -219,6 +219,7 @@
                         const url = await $wire.sendQuestionnaire(this.selected, channel, this.message, channel === 'email' ? this.subject : null);
                         this.sending = false;
                         if (tab) { url ? (tab.location.href = url) : tab.close(); }
+                        {{-- Sent ('' by email, the wa.me URL for WhatsApp): the popup closes. --}}
                         if (url !== null) { questionnaire = false; this.selected = null; this.channel = null; this.message = ''; this.subject = ''; this.messageType = 'first'; }
                     },
                  }"
