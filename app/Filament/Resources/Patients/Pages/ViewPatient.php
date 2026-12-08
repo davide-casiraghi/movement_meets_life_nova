@@ -14,6 +14,7 @@ use App\Filament\Resources\Patients\PatientResource;
 use App\Filament\Resources\Patients\Schemas\PatientForm;
 use App\Filament\Support\ProformaActions;
 use App\Models\AccessLog;
+use App\Services\Gestionale\FormDocuments;
 use App\Models\ConsentType;
 use App\Models\Invoice;
 use App\Models\PatientConsent;
@@ -51,6 +52,7 @@ class ViewPatient extends ViewRecord
     use ManagesAttachmentsTab;
     use ManagesEvaluationsTab;
     use ManagesSignedDocuments;
+    use \App\Filament\Concerns\HasFormDocumentActions;
     use ManagesTreatmentDiary;
 
     protected static string $resource = PatientResource::class;
@@ -411,6 +413,50 @@ class ViewPatient extends ViewRecord
             });
     }
 
+    /** "Genera modulistica" / "Firma" of the patient page: the patient is this one. */
+    protected function defaultFormsPatientId(): ?int
+    {
+        return $this->getRecord()->getKey();
+    }
+
+    /**
+     * The forms of "Genera o firma un modulo": I tuoi moduli, then the Libreria Standard.
+     *
+     * @return array<int, array{key: string, name: string, group: string, ready: bool, url: string}>
+     */
+    public function patientFormsList(): array
+    {
+        $ready = FormDocuments::readyForms();
+        $patient = $this->getRecord()->getKey();
+        $row = fn (string $key, string $name, string $group) => [
+            'key' => $key,
+            'name' => $name,
+            'group' => $group,
+            'ready' => isset($ready[$key]),
+            'url' => route('filament.gestionale.forms.pdf', ['form' => $key, 'patient' => $patient, 'signer' => 'patient']),
+        ];
+
+        return \App\Models\FormTemplate::query()->orderBy('name')->get()
+            ->map(fn (\App\Models\FormTemplate $form) => $row("tpl:{$form->id}", $form->name, 'I tuoi moduli'))
+            ->concat(Modulistica::library()->sortBy('name')->map(fn (array $form) => $row("lib:{$form['key']}", $form['name'], 'Libreria Standard'))->values())
+            ->values()
+            ->all();
+    }
+
+    /** "Genera" / "Firma" of "Genera o firma un modulo": the same modals as in Modulistica, with this patient. */
+    public function openPatientForms(string $what, array $keys): void
+    {
+        $keys = array_values(array_intersect(array_filter($keys, 'is_string'), array_keys(FormDocuments::readyForms())));
+
+        if ($keys === []) {
+            Notification::make()->title('Scegli almeno un modulo')->warning()->send();
+
+            return;
+        }
+
+        $this->replaceMountedAction($what === 'sign' ? 'signForms' : 'generate', ['forms' => $keys]);
+    }
+
     /** Menu entries not built yet. */
     private function comingSoon(string $name, string $label, Heroicon $icon): Action
     {
@@ -443,7 +489,14 @@ class ViewPatient extends ViewRecord
                     Action::make('generateForms')
                         ->label('Genera modulistica')
                         ->icon(Heroicon::ClipboardDocumentList)
-                        ->url(fn () => Modulistica::getUrl(['patient' => $patient()])),
+                        ->authorize(fn () => auth()->user()->can('viewAny', \App\Models\FormTemplate::class))
+                        ->modalHeading('Genera o firma un modulo')
+                        ->modalDescription(fn () => 'Per '.$this->getRecord()->full_name)
+                        ->modalContent(fn () => view('filament.gestionale.patient-forms-picker', ['forms' => $this->patientFormsList()]))
+                        ->modalWidth(Width::TwoExtraLarge)
+                        ->extraModalWindowAttributes(['class' => 'gest-fp-modal'])
+                        ->modalSubmitAction(false)
+                        ->modalCancelAction(false),
                     Action::make('printRecord')
                         ->label('Stampa cartella')
                         ->icon(Heroicon::Printer)

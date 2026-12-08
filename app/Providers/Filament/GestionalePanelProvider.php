@@ -102,6 +102,10 @@ class GestionalePanelProvider extends PanelProvider
                     ->name('invitation.accept');
             })
             ->authenticatedRoutes(function (): void {
+                Route::get('/modulistica/genera', [\App\Http\Controllers\Gestionale\GeneratedFormsController::class, 'show'])
+                    ->name('forms.generated');
+                Route::get('/modulistica/genera/pdf', [\App\Http\Controllers\Gestionale\GeneratedFormsController::class, 'pdf'])
+                    ->name('forms.generated.pdf');
                 Route::get('/modulistica/pdf/{form}', FormPdfController::class)
                     ->where('form', '(lib|tpl):[a-z0-9_]+')
                     ->name('forms.pdf');

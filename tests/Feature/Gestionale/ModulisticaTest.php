@@ -46,7 +46,7 @@ class ModulisticaTest extends TestCase
             ->assertSee('GDPR - Consenso')
             ->assertDontSee('Consenso informato al trattamento')
             ->callTableAction('sign', 'gdpr')
-            ->assertActionMounted('sendForSignature');
+            ->assertActionMounted('signForms');
 
         $template = FormTemplate::create(['name' => 'Scheda anamnestica', 'content' => '<p>Ciao</p>']);
 
@@ -134,7 +134,7 @@ class ModulisticaTest extends TestCase
     }
 
     #[Test]
-    public function generateDownloadsThePdf(): void
+    public function generateOpensThePdfInAnotherTabWithPdfJs(): void
     {
         $patient = Patient::factory()->create(['first_name' => 'Fiorenzo', 'last_name' => 'Casiraghi', 'birth_date' => '1949-08-07']);
 
@@ -146,9 +146,20 @@ class ModulisticaTest extends TestCase
             ->assertActionDataSet(['signer' => 'patient'])
             ->callMountedAction()
             ->assertHasNoActionErrors()
-            ->assertFileDownloaded('consenso-informato-al-trattamento-fisioterapico-e-al-preventivo-casiraghi-fiorenzo.pdf');
+            ->assertNotified('PDF generato');
 
+        // The viewer page (pdf.js) and the PDF it loads; generating it is in the access log.
+        $query = ['forms' => ['lib:informed_consent'], 'patient' => $patient->id, 'signer' => 'patient'];
+        $this->get(route('filament.gestionale.forms.generated', $query))
+            ->assertOk()
+            ->assertSee(['Consenso informato al trattamento fisioterapico e al preventivo - Casiraghi Fiorenzo', 'Scarica', 'Stampa'])
+            ->assertSee('data-src="'.e(route('filament.gestionale.forms.generated.pdf', $query)).'"', false)
+            ->assertSee('data-filename="consenso-informato-al-trattamento-fisioterapico-e-al-preventivo-casiraghi-fiorenzo.pdf"', false)
+            ->assertSee('gestionale-pdf-viewer', false);
+        $this->assertSame(0, AccessLog::where(['event' => 'form_generated', 'subject_id' => $patient->id])->count());
+        $this->get(route('filament.gestionale.forms.generated.pdf', $query))->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->assertSame(1, AccessLog::where(['event' => 'form_generated', 'subject_id' => $patient->id])->count());
+        $this->get(route('filament.gestionale.forms.generated', ['forms' => ['lib:sconosciuto'], 'patient' => $patient->id]))->assertNotFound();
 
         // A patient is needed, unless the documents are generated blank.
         Livewire::test(Modulistica::class)
@@ -161,7 +172,8 @@ class ModulisticaTest extends TestCase
             ->setActionData(['blank' => true])
             ->callMountedAction()
             ->assertHasNoActionErrors()
-            ->assertFileDownloaded('consenso-informato-al-trattamento-fisioterapico-e-al-preventivo.pdf');
+            ->assertNotified('PDF generato');
+        $this->get(route('filament.gestionale.forms.generated.pdf', ['forms' => ['lib:informed_consent'], 'blank' => 1]))->assertOk();
 
         // The GDPR form.
         Livewire::test(Modulistica::class)
@@ -170,12 +182,25 @@ class ModulisticaTest extends TestCase
             ->assertActionMounted('generate')
             ->setActionData(['patient_id' => $patient->id])
             ->callMountedAction()
-            ->assertFileDownloaded('gdpr-consenso-al-trattamento-dei-dati-personali-e-sensibili-casiraghi-fiorenzo.pdf');
+            ->assertNotified('PDF generato');
 
         $gdpr = FormDocuments::fill(FormDocuments::find('lib:gdpr')['html'], FormDocuments::values($patient));
         $this->assertStringContainsString('ART. 7 GDPR', $gdpr);
         $this->assertStringContainsString('Signor/a <strong>Casiraghi Fiorenzo</strong>', $gdpr);
         $this->assertStringContainsString('Fisioterapista Dott. Casiraghi Davide', $gdpr);
+    }
+
+    #[Test]
+    public function titolareDelloStudioDiIsTheProfessionOfTheSettings(): void
+    {
+        \App\Models\StudioSetting::create(['data' => ['entity_type' => 'individual', 'first_name' => 'Davide', 'last_name' => 'Casiraghi', 'profession' => 'Fisioterapista e osteopata']]);
+        \App\Support\Gestionale\Studio::flush();
+        $patient = Patient::factory()->create();
+
+        foreach (['lib:informed_consent', 'lib:gdpr', 'lib:bodywork_consent'] as $key) {
+            $html = FormDocuments::fill(FormDocuments::find($key)['html'], FormDocuments::values($patient));
+            $this->assertStringContainsString('Titolare dello Studio di <strong>Fisioterapista e osteopata</strong>', $html, $key);
+        }
     }
 
     #[Test]
@@ -189,7 +214,7 @@ class ModulisticaTest extends TestCase
         Livewire::test(Modulistica::class)
             ->set('tab', 'library')
             ->mountTableAction('preview', 'informed_consent')
-            ->assertMountedActionModalSee(['Libreria Standard', 'Ultima modifica 30 nov 2026', 'Genera PDF'])
+            ->assertMountedActionModalSee(['Libreria Standard', 'Ultima modifica 8 dic 2026', 'Genera PDF'])
             ->assertMountedActionModalDontSee('Duplica')
             ->unmountTableAction()
             // No "Duplica" in the menu of the forms of the Libreria Standard.
@@ -256,7 +281,7 @@ class ModulisticaTest extends TestCase
         Livewire::test(Modulistica::class)
             ->set('tab', 'library')
             ->callTableAction('sign', 'gdpr')
-            ->assertActionMounted('sendForSignature')
+            ->assertActionMounted('signForms')
             ->setActionData(['patient_id' => $patient->id, 'signer' => 'patient', 'channel' => 'email'])
             ->callMountedAction()
             ->assertHasNoActionErrors()
@@ -279,7 +304,7 @@ class ModulisticaTest extends TestCase
         Livewire::test(Modulistica::class)
             ->set('tab', 'library')
             ->callTableBulkAction('signSelected', ['gdpr', 'informed_consent'])
-            ->assertActionMounted('sendForSignature')
+            ->assertActionMounted('signForms')
             ->setActionData(['patient_id' => $patient->id, 'signer' => 'patient', 'channel' => 'whatsapp'])
             ->callMountedAction()
             ->assertNotified('Messaggio WhatsApp pronto');

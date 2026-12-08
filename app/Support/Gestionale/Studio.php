@@ -84,7 +84,7 @@ class Studio
         $config = config('gestionale.studio');
 
         if (! static::isSaved()) {
-            return $config + ['tax_code' => '', 'pec' => ''];
+            return $config + ['tax_code' => '', 'pec' => '', 'profession' => ''];
         }
 
         $name = static::isCompany()
@@ -99,6 +99,8 @@ class Studio
             'city' => (string) static::get('city'),
             'province' => (string) static::get('province'),
             'register_number' => (string) static::get('register_number'),
+            // "Professione o attività" of Impostazioni > Dati studio > Generali.
+            'profession' => (string) static::get('profession'),
             'title' => static::get('show_title', true) ? (string) static::get('professional_title', $config['title'] ?? '') : '',
             'vat_number' => (string) static::get('vat_number'),
             'tax_code' => static::get('show_tax_code') ? (string) static::get('tax_code') : '',

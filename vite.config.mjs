@@ -11,11 +11,20 @@ export default defineConfig({
                 'resources/js/app.js',
                 'resources/js/gestionale-calendar.js',
                 'resources/js/gestionale-reminders.js',
+                'resources/js/gestionale-pdf-viewer.js',
             ],
             refresh: true,
         }),
         tailwindcss(),
     ],
+    build: {
+        rollupOptions: {
+            output: {
+                // The pdf.js worker (.mjs) as .js: every web server sends it as JavaScript.
+                assetFileNames: (asset) => ((asset.names?.[0] ?? asset.name ?? '').endsWith('.mjs') ? 'assets/[name]-[hash].js' : 'assets/[name]-[hash][extname]'),
+            },
+        },
+    },
     css: {
         lightningcss: {
             errorRecovery: true,

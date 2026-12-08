@@ -29,6 +29,7 @@
         "flatpickr": "^4.6.9",
         "jquery": "^3.5.1",
         "justifiedGallery": "^3.8.1",
+        "pdfjs-dist": "^6.5.438",
         "postcss": "^8.1.8",
         "select2": "^4.0.13",
         "slick-carousel": "^1.8.1",

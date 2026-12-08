@@ -783,6 +783,31 @@
     .gest-pc-badge-granted { border-color: #86efac; background: #f0fdf4; color: #16a34a; font-weight: 600; }
     .gest-pc-badge-revoked { border-color: #a5b4fc; background: #eef2ff; color: #4f46e5; }
     .gest-pc-dates { font-size: 0.7rem; color: #9ca3af; }
+    /* Scheda paziente > Genera modulistica: "Genera o firma un modulo". */
+    .gest-fp-search { display: flex; align-items: center; gap: 0.5rem; border: 1px solid #d1d5db; border-radius: 0.5rem; padding: 0.5rem 0.75rem; color: #9ca3af; }
+    .gest-fp-search:focus-within { border-color: var(--gest-accent, #4f46e5); box-shadow: 0 0 0 1px var(--gest-accent, #4f46e5); }
+    .gest-fp-search input { flex: 1; border: 0; outline: 0; padding: 0; font-size: 0.95rem; color: #111827; background: transparent; box-shadow: none; }
+    .gest-fp-list { margin-top: 0.75rem; }
+    .gest-fp-group { margin: 0.9rem 0 0.35rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: #6b7280; }
+    .gest-fp-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.55rem 0; }
+    .gest-fp-row-off { color: #9ca3af; }
+    .gest-fp-check { display: flex; align-items: center; gap: 0.75rem; flex: 1; min-width: 0; font-size: 0.95rem; color: inherit; cursor: pointer; }
+    .gest-fp-check input { width: 1.1rem; height: 1.1rem; border-radius: 0.25rem; accent-color: var(--gest-accent, #4f46e5); flex: none; }
+    .gest-fp-check em { font-size: 0.8rem; }
+    .gest-fp-eye { flex: none; color: #6b7280; }
+    .gest-fp-eye:hover { color: var(--gest-accent, #4f46e5); }
+    .gest-fp-eye .gest-icon { width: 1.35rem; height: 1.35rem; }
+    .gest-fp-empty { padding: 1rem 0; color: #6b7280; font-size: 0.9rem; }
+    .gest-fp-pages { display: flex; justify-content: space-between; align-items: center; margin: 0.75rem -1.5rem 0; padding: 0.9rem 1.5rem; border-top: 1px solid #e5e7eb; font-size: 0.9rem; color: #374151; }
+    .gest-fp-pages button { color: #374151; }
+    .gest-fp-pages button:disabled { color: #9ca3af; cursor: default; }
+    .gest-fp-foot { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin: 0 -1.5rem -1.5rem; padding: 1rem 1.5rem; border-top: 1px solid #e5e7eb; font-size: 0.9rem; color: #374151; }
+    .gest-fp-buttons { display: flex; gap: 0.5rem; }
+    .gest-fp-preview-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem; }
+    .gest-fp-back { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.9rem; font-weight: 500; color: var(--gest-accent, #4f46e5); }
+    .gest-fp-preview-source { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; }
+    .gest-fp-preview-name { font-weight: 600; color: #111827; margin-bottom: 0.6rem; }
+    .gest-fp-preview .gest-preview-frame { margin-bottom: 1rem; }
     /* Consensi > Documenti firmati (firma elettronica semplice). */
     .gest-pc-signed { background: #fff; border-radius: 0.5rem; box-shadow: 0 1px 3px #0000001a; padding: 1rem 1.25rem; }
     .gest-pc-signed-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; }

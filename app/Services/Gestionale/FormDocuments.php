@@ -65,6 +65,7 @@ class FormDocuments
             'studio.nome' => (string) $studio['name'],
             'studio.indirizzo' => self::studioAddress(),
             'studio.albo' => (string) $studio['register_number'],
+            'studio.professione' => (string) ($studio['profession'] ?? ''),
             'data_odierna' => now(config('gestionale.timezone'))->format('d/m/Y'),
         ];
 

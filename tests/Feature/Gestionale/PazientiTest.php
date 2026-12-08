@@ -350,8 +350,7 @@ class PazientiTest extends TestCase
         // Prefilled links.
         $page = Livewire::withQueryParams(['tab' => 'fatture'])->test(ViewPatient::class, ['record' => $patient->getRouteKey()]);
         $page->assertActionHasUrl('createInvoice', \App\Filament\Resources\Invoices\InvoiceResource::getUrl('create', ['patient' => $patient->id]))
-            ->assertActionHasUrl('createProforma', \App\Filament\Resources\Invoices\InvoiceResource::getUrl('create-proforma', ['patient' => $patient->id]))
-            ->assertActionHasUrl('generateForms', \App\Filament\Pages\Modulistica::getUrl(['patient' => $patient->id]));
+            ->assertActionHasUrl('createProforma', \App\Filament\Resources\Invoices\InvoiceResource::getUrl('create-proforma', ['patient' => $patient->id]));
 
         Livewire::withQueryParams(['patient' => $patient->id])->test(\App\Filament\Resources\Invoices\Pages\CreateInvoice::class)
             ->assertSchemaStateSet(['patient_id' => $patient->id]);
