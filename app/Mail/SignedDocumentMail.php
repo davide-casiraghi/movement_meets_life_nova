@@ -23,7 +23,7 @@ class SignedDocumentMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Copia dei documenti firmati'.($this->studio ? ' - '.$this->studio : ''));
+        return new Envelope(subject: 'Copia dei documenti firmati');
     }
 
     public function content(): Content

@@ -54,7 +54,7 @@ class NeckDisability extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-03';
+        return '2026-12-08';
     }
 
     public static function model(): string
@@ -70,6 +70,33 @@ class NeckDisability extends Scale
     public static function percentOfAnswered(): bool
     {
         return true;
+    }
+
+    /**
+     * Vernon e Mior (J Manipulative Physiol Ther 1991; Vernon, JMPT 2008): the bands of the points
+     * (0-50), here in percent (points x 2). The upper limit of each band is the one before the next,
+     * for a percent with decimals (some sections not answered).
+     */
+    public static function interpretations(): array
+    {
+        return [
+            ['min' => 0, 'max' => 9.9, 'label' => 'Da 0% a 8% (0-4 punti): nessuna disabilità',
+                'text' => 'Il dolore al collo non limita le attività della vita quotidiana.'],
+            ['min' => 10, 'max' => 29.9, 'label' => 'Da 10% a 28% (5-14 punti): disabilità lieve',
+                'text' => 'Il dolore al collo limita in modo lieve alcune attività della vita quotidiana.'],
+            ['min' => 30, 'max' => 49.9, 'label' => 'Da 30% a 48% (15-24 punti): disabilità moderata',
+                'text' => 'Il dolore al collo limita in modo moderato le attività della vita quotidiana.'],
+            ['min' => 50, 'max' => 69.9, 'label' => 'Da 50% a 68% (25-34 punti): disabilità grave',
+                'text' => 'Il dolore al collo limita in modo importante le attività della vita quotidiana.'],
+            ['min' => 70, 'max' => 100, 'label' => 'Da 70% a 100% (35-50 punti): disabilità completa',
+                'text' => 'Il dolore al collo impedisce gran parte delle attività della vita quotidiana.'],
+        ];
+    }
+
+    public static function totalNote(): ?string
+    {
+        return 'Ogni sezione vale da 0 a 5 punti (totale 0-50); il punteggio è in percentuale sulle sezioni a cui il paziente ha risposto: più è alto, maggiore è la disabilità. '
+            .'Interpretazione secondo Vernon e Mior (1991). La minima variazione clinicamente rilevante (MCID) varia negli studi da circa 5 a 10 punti (10-20%), secondo la popolazione (Vernon 2008).';
     }
 
     public static function instructions(): ?string

@@ -22,7 +22,7 @@ class SignatureRequestMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Documenti da firmare'.($this->studio ? ' - '.$this->studio : ''));
+        return new Envelope(subject: 'Documenti da firmare');
     }
 
     public function content(): Content

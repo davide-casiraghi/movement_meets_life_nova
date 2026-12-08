@@ -45,4 +45,11 @@ class EmailAiPazientiTest extends TestCase
         // The emails to the physiotherapist keep it.
         $this->assertStringStartsWith('<x-mail::message>', trim(file_get_contents(resource_path('views/mail/online-booking.blade.php'))));
     }
+
+    #[Test]
+    public function theSubjectsHaveNoNameOfTheStudio(): void
+    {
+        (new SignatureRequestMail('Mario', 'IlTuoFisio', 'Consenso informato', 'https://example.test/firma/abc', 7))->assertHasSubject('Documenti da firmare');
+        (new \App\Mail\SignedDocumentMail('Mario', 'IlTuoFisio', 'Consenso informato', '08/12/2026', '%PDF', 'documenti.pdf', 'Davide'))->assertHasSubject('Copia dei documenti firmati');
+    }
 }

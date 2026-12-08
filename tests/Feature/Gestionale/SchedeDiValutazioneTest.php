@@ -1196,4 +1196,26 @@ class SchedeDiValutazioneTest extends TestCase
 
         Livewire::withQueryParams(['tab' => 'orthopedic'])->test(SchedeDiValutazione::class)->assertSet('tab', 'orthopedic');
     }
+
+    #[Test]
+    public function theNdiIsInterpretedWithTheBandsOfVernonAndMior(): void
+    {
+        $scale = \App\Scales\NeckDisability::class;
+        $label = fn (?float $percent) => $scale::interpretation($percent)['label'] ?? null;
+
+        $this->assertSame('Da 0% a 8% (0-4 punti): nessuna disabilità', $label(8));
+        $this->assertSame('Da 10% a 28% (5-14 punti): disabilità lieve', $label(10));
+        $this->assertSame('Da 10% a 28% (5-14 punti): disabilità lieve', $label(28));
+        $this->assertSame('Da 30% a 48% (15-24 punti): disabilità moderata', $label(30));
+        $this->assertSame('Da 50% a 68% (25-34 punti): disabilità grave', $label(68));
+        $this->assertSame('Da 70% a 100% (35-50 punti): disabilità completa', $label(70));
+        // A percent with decimals (a section not answered): 8,9% is still "nessuna".
+        $this->assertSame('Da 0% a 8% (0-4 punti): nessuna disabilità', $label(8.9));
+        $this->assertStringContainsString('Vernon e Mior', $scale::totalNote());
+
+        // In the sheet: 10 sections, 3 points each -> 30 / 50 = 60%, "grave".
+        $answers = array_fill_keys(array_map(fn (int $n) => 'q'.$n, range(1, 10)), '3');
+        $this->assertEquals(60, $scale::total($answers));
+        $this->assertStringContainsString('disabilità grave', view('filament.gestionale.scales.scale', ['scale' => $scale, 'mode' => 'show', 'answers' => $answers])->render());
+    }
 }
