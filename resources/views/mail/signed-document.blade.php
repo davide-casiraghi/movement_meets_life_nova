@@ -1,4 +1,4 @@
-<x-mail::message>
+<x-mail::patient-message>
 Ciao {{ $firstName }},
 
 in allegato trovi la copia dei documenti che hai firmato il {{ $signedOn }}: **{{ $documents }}**.
@@ -6,5 +6,5 @@ in allegato trovi la copia dei documenti che hai firmato il {{ $signedOn }}: **{
 Conservala: l'ultima pagina riporta i dati della firma elettronica.
 
 Grazie,<br>
-{{ $studio ?: 'lo studio' }}
-</x-mail::message>
+{{ $signature ?: ($studio ?: 'lo studio') }}
+</x-mail::patient-message>

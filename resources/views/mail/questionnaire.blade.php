@@ -1,4 +1,4 @@
-<x-mail::message>
+<x-mail::patient-message>
 @if (filled($body))
 @foreach (preg_split('/\n\s*\n/', $body) as $paragraph)
 {!! nl2br(e($paragraph)) !!}
@@ -17,4 +17,4 @@ Compila il questionario
 Il link vale {{ $days }} giorni e si può usare una sola volta. Per proteggere i tuoi dati, prima di iniziare ti verrà chiesta la tua data di nascita.
 
 Se non ti aspettavi questa email, ignorala.
-</x-mail::message>
+</x-mail::patient-message>

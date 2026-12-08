@@ -17,6 +17,8 @@ class SignedDocumentMail extends Mailable
         public string $signedOn,
         private string $pdf,
         private string $filename,
+        // Who signs the email ("Grazie, Davide"): the first name of the physiotherapist.
+        public string $signature = '',
     ) {}
 
     public function envelope(): Envelope

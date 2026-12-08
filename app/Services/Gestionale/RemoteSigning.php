@@ -127,9 +127,16 @@ class RemoteSigning
             $signedOn,
             $document->pdf(),
             $filename,
+            self::signatureName(),
         ));
 
         AccessLog::record('signed_document_sent', $document, ['channel' => 'email']);
+    }
+
+    /** Who signs the emails to the patients: the first name of the physiotherapist (Impostazioni > Dati studio), or the company. */
+    private static function signatureName(): string
+    {
+        return trim((string) (Studio::isCompany() ? Studio::get('company_name') : Studio::get('first_name')));
     }
 
     private static function studioName(): string

@@ -1,7 +1,7 @@
-<x-mail::message>
+<x-mail::patient-message>
 Ciao {{ $firstName }},
 
 {{ $body }}
 
 {{ $studio }}
-</x-mail::message>
+</x-mail::patient-message>
