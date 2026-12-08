@@ -61,6 +61,8 @@ class DatabaseBackupsControllerTest extends TestCase
             ->assertSee(['Large files', 'Torna ai backup', 'Dove è usato', 'Dimensione', 'Non usato'])
             ->assertSeeInOrder(['large-files/allegati/sub/enorme.pdf', '3,3 MB', 'file-22.bin', '21,5 KB', 'file-21.bin'])
             ->assertDontSee('fuori.zip');
+        // Outside storage/app/public (here a test folder): no icon to open it.
+        $response->assertDontSee('Apri in una nuova finestra');
         // Only 20: the two smallest are not there.
         $response->assertSee('file-4.bin')->assertDontSee('file-3.bin')->assertDontSee('file-2.bin');
 
@@ -89,6 +91,22 @@ class DatabaseBackupsControllerTest extends TestCase
         $this->assertSame('Allegato di un paziente', $found[0]['label']);
         $this->assertSame(\App\Filament\Resources\Patients\PatientResource::getUrl('view', ['record' => $patient->id, 'tab' => 'allegati'], panel: 'gestionale'), $found[0]['url']);
         $this->assertSame([], $usage->usage('storage/app/patient-attachments/non-esiste'));
+    }
+
+    #[Test]
+    public function largeFilesOpensTheFilesOfTheSiteInANewWindow(): void
+    {
+        $root = storage_path('app/public/test-large-files');
+        \Illuminate\Support\Facades\File::ensureDirectoryExists($root);
+        file_put_contents($root.'/foto grande.jpg', str_repeat('x', 5000));
+        config(['backup.backup.source.files.include' => [$root], 'backup.backup.source.files.exclude' => []]);
+        $this->authenticateAsSuperAdmin();
+
+        $this->get(route('databaseBackups.largeFiles'))->assertOk()
+            ->assertSee('href="'.e(Storage::disk('public')->url('test-large-files/foto grande.jpg')).'" target="_blank"', false)
+            ->assertSee('Apri in una nuova finestra');
+
+        \Illuminate\Support\Facades\File::deleteDirectory($root);
     }
 
     #[Test]

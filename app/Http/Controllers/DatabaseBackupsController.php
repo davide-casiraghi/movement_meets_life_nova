@@ -49,8 +49,21 @@ class DatabaseBackupsController extends Controller
 
         return view('dbBackupFiles.largeFiles', [
             // With where each file is used (and the link to it).
-            'files' => array_map(fn (array $file) => $file + ['formatted' => DatabaseBackupService::formatBytes($file['size']), 'usage' => $usage->usage($file['path'])], $files),
+            'files' => array_map(fn (array $file) => $file + ['formatted' => DatabaseBackupService::formatBytes($file['size']), 'usage' => $usage->usage($file['path']), 'open' => self::publicUrl($file['path'])], $files),
         ]);
+    }
+
+    /**
+     * The address of a file of the site (storage/app/public, disk "public"), to open it in the browser.
+     * The files of the patients and the fatture passive are encrypted and private: null.
+     */
+    private static function publicUrl(string $path): ?string
+    {
+        if (! str_starts_with($path, 'storage/app/public/')) {
+            return null;
+        }
+
+        return \Illuminate\Support\Facades\Storage::disk('public')->url(\Illuminate\Support\Str::after($path, 'storage/app/public/'));
     }
 
     public function download(string $databaseBackupFileName): StreamedResponse
