@@ -56,7 +56,7 @@ class Phat extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-03';
+        return '2026-12-08';
     }
 
     public static function model(): string
@@ -72,10 +72,12 @@ class Phat extends Scale
     public static function questions(): array
     {
         $pain = function (int $number, string $code, string $text, ?string $section = null) {
-            $question = ['code' => $code, 'section' => $section] + self::zeroToTen($number, $text, "0 = nessun dolore\n10 = dolore massimo");
-            // 0 (no pain) is 10 points, 10 (maximum pain) is 0.
-            foreach ($question['options'] as $value => $option) {
-                $question['options'][$value]['score'] = 10 - (int) $value;
+            // As in the original, a line from 0 to 10 (VAS): a click puts the X, the value is the distance in mm
+            // from the left end (0-100), the pain is mm / 10 (34 mm = 3,4) and the score 10 - pain (6,6).
+            $question = ['code' => $code, 'section' => $section, 'vas' => ['worst' => 'Nessun dolore', 'best' => 'Dolore massimo', 'max' => 100, 'scale' => 10]] + self::zeroToTen($number, $text);
+            $question['options'] = [];
+            foreach (range(0, 100) as $mm) {
+                $question['options'][(string) $mm] = ['label' => (string) $mm, 'score' => round(10 - $mm / 10, 1)];
             }
 
             return $question;
@@ -84,7 +86,7 @@ class Phat extends Scale
             + self::choice($number, $text, [[0, '0 minuti'], [5, '1-10 minuti'], [8, '11-30 minuti'], [12, '31-60 minuti'], [15, '> 60 minuti']]);
 
         return [
-            $pain(1, '1A', 'Stando seduto', '1. Indichi per ciascuna situazione il numero da 0 a 10 che descrive meglio il suo dolore (0 = nessun dolore, 10 = dolore massimo).'),
+            $pain(1, '1A', 'Stando seduto', '1. Segni su ciascuna linea il punto tra 0 e 10 che descrive meglio il suo dolore (0 = nessun dolore, 10 = dolore massimo; un solo segno per linea).'),
             $pain(2, '1B', 'Allungandosi con un passo lungo (stride-out stretch)'),
             $pain(3, '1C', 'A riposo'),
             $time(4, '2A', 'Stare seduto su una sedia', '2. Qual è il tempo massimo per cui riesce a svolgere queste attività senza avvertire fastidio? (Una risposta per attività)'),
@@ -106,13 +108,13 @@ class Phat extends Scale
 
     public static function totalNote(): ?string
     {
-        return 'Da 0 a 100, più alto è meglio: dolore 1A-1C (10 − risposta, 0-30), tempo senza fastidio 2A-2C (0-45), livello di attività (0-15), dolorabilità locale (0-10). '
+        return 'Da 0 a 100, più alto è meglio: dolore 1A-1C (10 − dolore segnato sulla linea, con un decimale; 0-30), tempo senza fastidio 2A-2C (0-45), livello di attività (0-15), dolorabilità locale (0-10). '
             .'Secondo gli autori una variazione di più di 5,9 punti è significativa (SEM); la minima variazione rilevabile (MDC 95%) è di 16,4 punti.';
     }
 
     public static function therapistNote(): ?string
     {
         return 'Traduzione italiana NON ufficiale e non validata, fatta da Claude (l’assistente AI del gestionale) dal questionario inglese originale (Blakeney et al., Knee Surg Sports Traumatol Arthrosc 2016, Appendice), perché manca una versione italiana. Confronta i punteggi con cautela con quelli della letteratura.'
-            ."\n\n".'Nell’originale il dolore (domanda 1) si segna su una linea da 0 a 10; qui si sceglie un numero intero. "Stride-out stretch" è l’allungamento degli hamstring fatto con un passo lungo in avanti.';
+            ."\n\n".'Il dolore (domanda 1) si segna con una X su una linea da 0 a 10, come nell’originale; il valore è la distanza della X dall’inizio della linea, al decimo (34 mm = 3,4). "Stride-out stretch" è l’allungamento degli hamstring fatto con un passo lungo in avanti.';
     }
 }

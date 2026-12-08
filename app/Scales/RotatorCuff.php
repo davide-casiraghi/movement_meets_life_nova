@@ -68,7 +68,7 @@ class RotatorCuff extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-03';
+        return '2026-12-08';
     }
 
     public static function model(): string
@@ -106,15 +106,17 @@ class RotatorCuff extends Scale
             ['Nel guidare un veicolo a motore, quanto dolore/difficoltà avverte a causa della sua spalla?', $p],
             ['Nell’aprire e chiudere una porta con il braccio affetto, quanto dolore/difficoltà avverte a causa della sua spalla?', $p],
             ['Nell’allungarsi (per esempio verso la parte posteriore di una macchina) con il braccio affetto, quanto dolore/difficoltà avverte a causa della sua spalla?', $p],
-            ['Indichi il numero che più da vicino descrive il suo livello generale attuale di dolore alla spalla', $p],
+            // Original: "Indicate the point ranging from 0 to 100 which most closely describes your overall present level of shoulder pain."
+            ['Indichi il punto da 0 a 100 che più da vicino descrive il suo livello generale attuale di dolore alla spalla', $p],
             ['Nel lavorare con il braccio all’altezza della spalla, quanto dolore/difficoltà avverte a causa della sua spalla?', $p,
                 'Sezione B. Le seguenti domande sono correlate al suo lavoro o occupazioni (per esempio, attività correlate al lavoro). Le domande riguardano la capacità che lei ha di svolgere la sua funzione a lavoro e fino a che punto la sua spalla influenzi le sue attività correlate al lavoro. '
                 .'Se lei è studente/casalinga a tempo pieno, allora consideri ciò alla stessa stregua di un lavoro part-time. Consideri gli ultimi tre mesi. '
                 .'Se lei non lavora per ragioni diverse non collegate alla problematica della spalla, passi alla domanda 21. '
-                .'Selezioni il numero che meglio rappresenta la sua situazione.'],
+                // Original: "Indicate, with a slash on the line, the point ranging from 0 to 100 that most closely represents your situation".
+                .'Indichi, con un segno sulla linea, il punto da 0 a 100 che più da vicino rappresenta la sua situazione.'],
             ['Nel lavorare con il braccio al di sopra del livello della spalla, quanto dolore/difficoltà avverte a causa della sua spalla?', $p],
-            ['Per quanto tempo è stato coinvolto con giorni di assenza dal lavoro a causa dei problemi o ricadute riguardanti la sua spalla? (Selezioni 0 se è inabile al lavoro a causa della sua spalla)', ['Molto coinvolto', 'Per niente coinvolto']],
-            ['Per quanto tempo è stato preoccupato che le attività svolte a lavoro avessero potuto peggiorare lo stato della sua spalla? (Selezioni 0 se è inabile al lavoro a causa della sua spalla)', ['Sempre', 'Mai']],
+            ['Per quanto tempo è stato coinvolto con giorni di assenza dal lavoro a causa dei problemi o ricadute riguardanti la sua spalla? (Faccia un segno all’estremità sinistra se è inabile al lavoro a causa della sua spalla)', ['Molto coinvolto', 'Per niente coinvolto']],
+            ['Per quanto tempo è stato preoccupato che le attività svolte a lavoro avessero potuto peggiorare lo stato della sua spalla? (Faccia un segno all’estremità sinistra se è inabile al lavoro a causa della sua spalla)', ['Sempre', 'Mai']],
             ['Nel partecipare in generale ad attività sportive, quanto dolore/difficoltà avverte a causa della sua spalla?', $p,
                 'Sezione C. Le seguenti domande riguardano le sue attività ricreative e partecipazione a sport o a competizioni. Le domande riguardano il punto fin dove il suo dolore alla spalla incide sulla capacità funzionale e sulla partecipazione a queste attività. '
                 .'Se lei non è coinvolto in nessuna attività sportiva passi alla domanda 25.'],
@@ -138,11 +140,12 @@ class RotatorCuff extends Scale
         $questions = [];
         foreach ($items as $number => $item) {
             [$text, [$worst, $best]] = $item;
-            $question = ['section' => $item[2] ?? null, 'optional' => $number >= 17 && $number <= 24]
-                + self::zeroToTen($number, $text, "0 = {$worst}\n10 = {$best}");
-            // The line of 100 mm: 0-10 is 0-100 points.
-            foreach ($question['options'] as $value => $option) {
-                $question['options'][$value]['score'] = (int) $value * 10;
+            // As in the original, a line from 0 to 100 (VAS): a click puts the X, the value (0-100, the points) is estimated from where it is.
+            $question = ['section' => $item[2] ?? null, 'optional' => $number >= 17 && $number <= 24, 'vas' => ['worst' => $worst, 'best' => $best, 'max' => 100]]
+                + self::zeroToTen($number, $text);
+            $question['options'] = [];
+            foreach (range(0, 100) as $value) {
+                $question['options'][(string) $value] = ['label' => (string) $value, 'score' => $value];
             }
             $questions[] = $question;
             if ($number === 16) {

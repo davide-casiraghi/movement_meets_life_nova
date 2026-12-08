@@ -72,8 +72,17 @@ class Kjoc extends Scale
     public static function questions(): array
     {
         $optional = fn (array $question, ?string $section = null) => ['optional' => true, 'section' => $section] + $question;
-        // A line from 0 to 10 (VAS): a click puts the X, the value (0-10) is estimated from where it is.
-        $line = fn (int $number, string $text, string $worst, string $best, ?string $section = null) => ['section' => $section, 'vas' => ['worst' => $worst, 'best' => $best]] + self::zeroToTen($number, $text);
+        // A line of 10 cm (VAS), as in the original: a click puts the X, the value is the distance in mm
+        // from the left end (0-100) and the score of the question is mm / 10 (85 mm = 8,5).
+        $line = function (int $number, string $text, string $worst, string $best, ?string $section = null) {
+            $question = ['section' => $section, 'vas' => ['worst' => $worst, 'best' => $best, 'max' => 100, 'scale' => 10]] + self::zeroToTen($number, $text);
+            $question['options'] = [];
+            foreach (range(0, 100) as $mm) {
+                $question['options'][(string) $mm] = ['label' => (string) $mm, 'score' => $mm / 10];
+            }
+
+            return $question;
+        };
 
         return [
             $optional(self::detail('dominant', 'Arto dominante', ['d' => 'Destro', 's' => 'Sinistro', 'ambidestro' => 'Ambidestro'])),
@@ -128,6 +137,6 @@ class Kjoc extends Scale
 
     public static function totalNote(): ?string
     {
-        return 'Somma delle 10 domande (ognuna da 0 a 10): da 0 a 100, più alto è meglio (100 = nessun problema al braccio). Le domande sull’anamnesi non entrano nel punteggio.';
+        return 'Somma delle 10 domande (ognuna da 0 a 10, con un decimale: la distanza in mm della X dall’inizio della linea di 10 cm, diviso 10): da 0 a 100, più alto è meglio (100 = nessun problema al braccio). Le domande sull’anamnesi non entrano nel punteggio.';
     }
 }

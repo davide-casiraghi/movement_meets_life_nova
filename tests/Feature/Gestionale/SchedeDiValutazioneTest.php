@@ -712,12 +712,12 @@ class SchedeDiValutazioneTest extends TestCase
     #[Test]
     public function thePhatIsFrom0To100(): void
     {
-        $this->assertSame(100, Phat::maxScore());
+        $this->assertEquals(100, Phat::maxScore());
         $best = ['q1' => '0', 'q2' => '0', 'q3' => '0', 'q4' => '15', 'q5' => '15', 'q6' => '15', 'q7' => '15', 'q8' => '10'];
-        $this->assertSame(100, Phat::total($best));
-        // Pain 9 when sitting scores 1 point (10 - 9).
-        $this->assertSame(91, Phat::total(['q1' => '9'] + $best));
-        $this->assertSame(0, Phat::total(['q1' => '10', 'q2' => '10', 'q3' => '10', 'q4' => '0', 'q5' => '0', 'q6' => '0', 'q7' => '0', 'q8' => '0']));
+        $this->assertEquals(100, Phat::total($best));
+        // Pain 9 (90 mm) when sitting scores 1 point (10 - 9).
+        $this->assertEquals(91, Phat::total(['q1' => '90'] + $best));
+        $this->assertEquals(0, Phat::total(['q1' => '100', 'q2' => '100', 'q3' => '100', 'q4' => '0', 'q5' => '0', 'q6' => '0', 'q7' => '0', 'q8' => '0']));
 
         Livewire::test(SchedeDiValutazione::class)
             ->set('tab', 'library')
@@ -805,9 +805,9 @@ class SchedeDiValutazioneTest extends TestCase
     {
         $required = array_map(fn (int $n) => 'q'.$n, array_merge(range(1, 16), range(25, 34)));
         $this->assertSame($required, RotatorCuff::requiredKeys());
-        // Without work and sport: 25 answers 10 (100 points) and one 5 (50) -> (2500 + 50) / 26 = 98,1.
-        $answers = array_fill_keys($required, '10');
-        $answers['q34'] = '5';
+        // Without work and sport: 25 answers 100 and one 50 -> (2500 + 50) / 26 = 98,1.
+        $answers = array_fill_keys($required, '100');
+        $answers['q34'] = '50';
         $this->assertEquals(98.1, RotatorCuff::total($answers));
         $domains = RotatorCuff::domainScores($answers);
         $this->assertEquals([100, 100], [$domains['symptoms']['score'], $domains['symptoms']['max']]);
@@ -817,7 +817,7 @@ class SchedeDiValutazioneTest extends TestCase
         Livewire::test(SchedeDiValutazione::class)
             ->set('tab', 'library')
             ->mountTableAction('preview', 'rcqol')
-            ->assertMountedActionModalSee(['Sezione A.', '12. Si sveglia dal sonno', 'Ci sono dei problemi fisici', 'passi alla domanda 21', 'Selezioni 0 se è inabile', '34. Il problema alla spalla', 'Pienamente abile a socializzare', 'E. Aspetto sociale ed emozionale (30-34)', '/ 100']);
+            ->assertMountedActionModalSee(['Sezione A.', '12. Si sveglia dal sonno', 'Ci sono dei problemi fisici', 'passi alla domanda 21', 'Faccia un segno all’estremità sinistra se è inabile', '34. Il problema alla spalla', 'Pienamente abile a socializzare', 'E. Aspetto sociale ed emozionale (30-34)', '/ 100']);
     }
 
     #[Test]
@@ -825,9 +825,20 @@ class SchedeDiValutazioneTest extends TestCase
     {
         $this->assertSame(100, Kjoc::maxScore());
         $this->assertSame(array_map(fn (int $n) => 'q'.$n, range(1, 10)), Kjoc::requiredKeys());
-        $answers = array_fill_keys(array_map(fn (int $n) => 'q'.$n, range(1, 10)), '10');
-        $answers['q2'] = '4';
-        $this->assertSame(94, Kjoc::total($answers + ['dominant' => 'd', 'sport' => 'Pallavolo', 'injured' => 'si', 'status' => 'problem']));
+        // The mm of the 10 cm line: the score is mm / 10 (85 mm = 8,5).
+        $answers = array_fill_keys(array_map(fn (int $n) => 'q'.$n, range(1, 10)), '100');
+        $answers['q2'] = '40';
+        $answers['q3'] = '85';
+        $this->assertEquals(92.5, Kjoc::total($answers + ['dominant' => 'd', 'sport' => 'Pallavolo', 'injured' => 'si', 'status' => 'problem']));
+        $this->assertSame('92,5', Kjoc::formatScore(Kjoc::total($answers)));
+        $this->assertStringContainsString('<strong>8,5</strong> / 10', view('filament.gestionale.scales.scale', ['scale' => Kjoc::class, 'mode' => 'show', 'answers' => $answers])->render());
+
+        // The KJOC saved with 0-10 become mm (same score).
+        $patient = \App\Models\Patient::factory()->create();
+        $result = \App\Models\Scales\KjocResult::create(['patient_id' => $patient->id, 'q1' => '7', 'q2' => '10', 'sport' => 'Tennis']);
+        (require database_path('migrations/2026_12_08_000002_kjoc_answers_in_mm.php'))->up();
+        $result->refresh();
+        $this->assertSame(['70', '100', 'Tennis'], [$result->q1, $result->q2, $result->sport]);
 
         Livewire::test(SchedeDiValutazione::class)
             ->set('tab', 'library')
@@ -840,7 +851,7 @@ class SchedeDiValutazioneTest extends TestCase
         }
         $html = view('filament.gestionale.scales.scale', ['scale' => Kjoc::class, 'mode' => 'edit'])->render();
         $this->assertStringContainsString('role="slider"', $html);
-        $this->assertStringContainsString('place(\'q1\', $event)', $html);
+        $this->assertStringContainsString('place(\'q1\', $event, 100)', $html);
         $this->assertStringContainsString('Valore stimato', $html);
         $this->assertStringNotContainsString('0 = Non mi sento mai rilassato', $html);
         // The patient sees the line, not the value.
@@ -848,6 +859,47 @@ class SchedeDiValutazioneTest extends TestCase
         $this->assertStringContainsString('role="slider"', $patient);
         $this->assertStringContainsString('name="answers[q1]"', $patient);
         $this->assertStringNotContainsString('Valore stimato', $patient);
+    }
+
+    #[Test]
+    public function theRcQolAndThePhatPainAreVasLinesAsInTheOriginal(): void
+    {
+        // RC-QOL: all 34 questions; PHAT: only the pain (1A-1C).
+        $vas = fn (string $scale) => collect($scale::questions())->filter(fn ($q) => $q['vas'] !== null)->pluck('key')->all();
+        $this->assertCount(34, $vas(\App\Scales\RotatorCuff::class));
+        $this->assertSame(['q1', 'q2', 'q3'], $vas(\App\Scales\Phat::class));
+        // Same values and scores as before (0-10).
+        $this->assertSame(100, (int) \App\Scales\Phat::total(['q1' => '0', 'q2' => '0', 'q3' => '0', 'q4' => '15', 'q5' => '15', 'q6' => '15', 'q7' => '15', 'q8' => '10']));
+        // PHAT pain in mm: 34 mm = 3,4 -> 6,6 points; 90 mm = 9 -> 1 (the example of the original).
+        $this->assertEquals(6.6 + 1 + 10, \App\Scales\Phat::total(['q1' => '34', 'q2' => '90', 'q3' => '0']));
+        $this->assertStringContainsString('<strong>3,4</strong> / 10', view('filament.gestionale.scales.scale', ['scale' => \App\Scales\Phat::class, 'mode' => 'show', 'answers' => ['q1' => '34']])->render());
+        $patient = \App\Models\Patient::factory()->create();
+        $phat = \App\Models\Scales\PhatResult::create(['patient_id' => $patient->id, 'q1' => '3', 'q2' => '10', 'q4' => '15']);
+        (require database_path('migrations/2026_12_08_000003_phat_pain_in_mm.php'))->up();
+        $phat->refresh();
+        $this->assertSame(['30', '100', '15'], [$phat->q1, $phat->q2, $phat->q4]);
+
+        $html = view('filament.gestionale.scales.scale', ['scale' => \App\Scales\Phat::class, 'mode' => 'edit'])->render();
+        $this->assertStringContainsString('Segni su ciascuna linea il punto tra 0 e 10 che descrive meglio il suo dolore (0 = nessun dolore, 10 = dolore massimo; un solo segno per linea).', $html);
+        $this->assertSame(3, substr_count($html, 'role="slider"'));
+        $this->assertStringContainsString('Indichi, con un segno sulla linea, il punto da 0 a 100 che più da vicino rappresenta la sua situazione.', view('filament.gestionale.scales.scale', ['scale' => \App\Scales\RotatorCuff::class, 'mode' => 'preview'])->render());
+        $this->assertStringContainsString('(Faccia un segno all’estremità sinistra se è inabile al lavoro a causa della sua spalla)', collect(\App\Scales\RotatorCuff::questions())->firstWhere('key', 'q19')['text']);
+        $this->assertStringContainsString('(Faccia un segno all’estremità sinistra se è inabile al lavoro a causa della sua spalla)', collect(\App\Scales\RotatorCuff::questions())->firstWhere('key', 'q20')['text']);
+        $this->assertStringStartsWith('Indichi il punto da 0 a 100 che più da vicino descrive', collect(\App\Scales\RotatorCuff::questions())->firstWhere('key', 'q16')['text']);
+        $this->assertStringContainsString('/ 100</p>', view('filament.gestionale.scales.scale', ['scale' => \App\Scales\RotatorCuff::class, 'mode' => 'edit'])->render());
+        // RC-QOL: a line from 0 to 100, as precise as the original (one point each).
+        $this->assertCount(101, collect(\App\Scales\RotatorCuff::questions())->firstWhere('key', 'q1')['options']);
+        $this->assertStringContainsString('place(\'q1\', $event, 100)', view('filament.gestionale.scales.scale', ['scale' => \App\Scales\RotatorCuff::class, 'mode' => 'edit'])->render());
+        $this->assertEquals(73.5, \App\Scales\RotatorCuff::total(['q1' => '73', 'q2' => '74']));
+
+        // The answers saved as 0-10 become 0-100 (same points).
+        $patient = \App\Models\Patient::factory()->create();
+        $result = \App\Models\Scales\RotatorCuffResult::create(['patient_id' => $patient->id, 'q1' => '7', 'q2' => '10', 'q3' => '0', 'physical_comments' => 'Nessuno']);
+        $migration = require database_path('migrations/2026_12_08_000001_rcqol_answers_from_0_to_100.php');
+        $migration->up();
+        $result->refresh();
+        $this->assertSame(['70', '100', '0', 'Nessuno'], [$result->q1, $result->q2, $result->q3, $result->physical_comments]);
+        $this->assertSame(34, substr_count(view('filament.gestionale.scales.scale', ['scale' => \App\Scales\RotatorCuff::class, 'mode' => 'patient'])->render(), 'role="slider"'));
     }
 
     #[Test]

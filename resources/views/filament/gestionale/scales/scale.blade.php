@@ -33,8 +33,9 @@
             scoring: {{ \Illuminate\Support\Js::from($mode === 'patient' ? ['scores' => (object) [], 'required' => $scale::requiredKeys(), 'ranges' => []] : $scale::scoring()) }},
             {{-- A second click on the answer of an optional question takes it away. --}}
             {{-- VAS: the X where the line is clicked (or moved with the arrows), the value 0-10 from its position. --}}
-            place(key, event) { const box = event.currentTarget.getBoundingClientRect(); const value = Math.round(Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)) * 10); this.answers = { ...this.answers, [key]: String(value) }; this.missing = this.missing.filter((k) => k !== key); },
-            step(key, delta) { const now = this.answers[key] === null || this.answers[key] === undefined || this.answers[key] === '' ? 5 - delta : Number(this.answers[key]); this.answers = { ...this.answers, [key]: String(Math.min(10, Math.max(0, now + delta))) }; this.missing = this.missing.filter((k) => k !== key); },
+            {{-- max: 10, or 100 for a line from 0 to 100 (RC-QOL). --}}
+            place(key, event, max) { const box = event.currentTarget.getBoundingClientRect(); const value = Math.round(Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)) * max); this.answers = { ...this.answers, [key]: String(value) }; this.missing = this.missing.filter((k) => k !== key); },
+            step(key, delta, max) { const now = this.answers[key] === null || this.answers[key] === undefined || this.answers[key] === '' ? Math.round(max / 2) - delta : Number(this.answers[key]); this.answers = { ...this.answers, [key]: String(Math.min(max, Math.max(0, now + delta))) }; this.missing = this.missing.filter((k) => k !== key); },
             choose(key, value) { const off = this.answers[key] === value && ! this.scoring.required.includes(key); this.answers = { ...this.answers, [key]: off ? null : value }; this.missing = this.missing.filter((k) => k !== key); },
             get points() { return Object.entries(this.scoring.scores).reduce((sum, [key, scores]) => sum + (scores[this.answers[key]] ?? 0), 0); },
             get possible() { return Object.entries(this.scoring.scores).reduce((sum, [key, scores]) => sum + (scores[this.answers[key]] !== undefined ? Math.max(...Object.values(scores)) : 0), 0); },
@@ -105,26 +106,30 @@
                 @elseif ($question['vas'])
                     {{-- VAS: a line with the two ends; the X where the patient clicks. --}}
                     @php($chosen = $answers[$key] ?? null)
+                    {{-- The value estimated: 0-10, or 0-100 (RC-QOL, a line from 0 to 100). --}}
+                    @php($max = $question['vas']['max'] ?? 10)
+                    {{-- Shown out of "scale" (KJOC: the mm of the line out of 10, 85 -> 8,5 / 10). --}}
+                    @php($shownMax = $question['vas']['scale'] ?? $max)
                     <div class="gest-vas">
                         @if ($interactive)
-                            <div class="gest-vas-line" role="slider" tabindex="0" aria-label="{{ $question['text'] }}" aria-valuemin="0" aria-valuemax="10"
+                            <div class="gest-vas-line" role="slider" tabindex="0" aria-label="{{ $question['text'] }}" aria-valuemin="0" aria-valuemax="{{ $max }}"
                                  x-bind:aria-valuenow="answers[@js($key)] ?? null"
-                                 x-on:click="place(@js($key), $event)"
-                                 x-on:keydown.arrow-left.prevent="step(@js($key), -1)" x-on:keydown.arrow-right.prevent="step(@js($key), 1)">
-                                <span class="gest-vas-x" x-cloak x-show="answers[@js($key)] !== null && answers[@js($key)] !== undefined && answers[@js($key)] !== ''" x-bind:style="'left: ' + (Number(answers[@js($key)]) * 10) + '%'">✕</span>
+                                 x-on:click="place(@js($key), $event, {{ $max }})"
+                                 x-on:keydown.arrow-left.prevent="step(@js($key), -1, {{ $max }})" x-on:keydown.arrow-right.prevent="step(@js($key), 1, {{ $max }})">
+                                <span class="gest-vas-x" x-cloak x-show="answers[@js($key)] !== null && answers[@js($key)] !== undefined && answers[@js($key)] !== ''" x-bind:style="'left: ' + (Number(answers[@js($key)]) * 100 / {{ $max }}) + '%'">✕</span>
                             </div>
                         @else
                             <div class="gest-vas-line">
                                 @if (is_numeric($chosen))
-                                    <span class="gest-vas-x" style="left: {{ (int) $chosen * 10 }}%">✕</span>
+                                    <span class="gest-vas-x" style="left: {{ (int) $chosen * 100 / $max }}%">✕</span>
                                 @endif
                             </div>
                         @endif
                         <div class="gest-vas-ends"><span>{{ $question['vas']['worst'] }}</span><span>{{ $question['vas']['best'] }}</span></div>
                         @if ($mode === 'edit')
-                            <p class="gest-vas-value">Valore stimato: <strong x-text="answers[@js($key)] ?? '—'"></strong> / 10</p>
+                            <p class="gest-vas-value">Valore stimato: <strong x-text="answers[@js($key)] === null || answers[@js($key)] === undefined || answers[@js($key)] === '' ? '—' : (Number(answers[@js($key)]) * {{ $shownMax }} / {{ $max }}).toLocaleString('it-IT', { maximumFractionDigits: 1 })"></strong> / {{ $shownMax }}</p>
                         @elseif ($mode === 'show')
-                            <p class="gest-vas-value">Valore stimato: <strong>{{ is_numeric($chosen) ? $chosen : '—' }}</strong> / 10</p>
+                            <p class="gest-vas-value">Valore stimato: <strong>{{ is_numeric($chosen) ? \App\Scales\Scale::formatScore((int) $chosen * $shownMax / $max) : '—' }}</strong> / {{ $shownMax }}</p>
                         @endif
                     </div>
                 @else

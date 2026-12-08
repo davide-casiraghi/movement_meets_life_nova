@@ -292,7 +292,8 @@ abstract class Scale
             }
         }
 
-        return $total;
+        // Scores with decimals (e.g. 8,5 of a KJOC line): no 94,99999 from the sum.
+        return is_float($total) ? round($total, 6) : $total;
     }
 
     /** The highest points of the questions answered (the "punteggio massimo possibile"). */
