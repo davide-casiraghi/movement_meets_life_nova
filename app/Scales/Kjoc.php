@@ -30,7 +30,7 @@ class Kjoc extends Scale
 
     public static function subcategory(): string
     {
-        return 'Gomito';
+        return 'Spalla';
     }
 
     public static function assesses(): string
@@ -40,7 +40,7 @@ class Kjoc extends Scale
 
     public static function population(): string
     {
-        return 'Atleti overhead con disturbi di spalla e gomito';
+        return 'Atleti overhead';
     }
 
     public static function completionTime(): ?string
@@ -56,7 +56,7 @@ class Kjoc extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-03';
+        return '2026-12-08';
     }
 
     public static function model(): string
