@@ -290,6 +290,8 @@
         & .fi-ta-header-toolbar > :last-child > .fi-dropdown > .fi-dropdown-trigger > .fi-icon-btn { margin: 0; width: 2.75rem; height: 2.75rem; background: #fff; border: 1px solid #e5e7eb; border-radius: 0.5rem; color: #111827; }
         & .gest-status-select { background-color: #fff; min-width: 8.5rem; height: 2.75rem; }
         & .fi-ta-content-ctn, & .fi-ta-empty-state { background: #fff; border: 1px solid #e5e7eb; border-radius: 0.75rem; overflow: hidden; }
+        /* A table wider than the screen (mobile) scrolls from left to right, as in Filament: it was cut off. */
+        & .fi-ta-content-ctn { overflow-x: auto; overflow-y: hidden; }
         & .fi-ta-main:has(.fi-ta-empty-state) .fi-ta-content-ctn { display: none; }
     }
     .gest-bookings .fi-ta-header-toolbar > .fi-ta-actions { display: none; }
@@ -328,6 +330,10 @@
     .fi-resource-pazienti.fi-resource-view-record-page .fi-header-heading { font-size: 1.5rem; font-weight: 700; }
     .fi-resource-pazienti.fi-resource-view-record-page .fi-header-actions-ctn .fi-ac { flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem; max-width: 22rem; }
     .fi-resource-pazienti.fi-resource-view-record-page .fi-header-actions-ctn .gest-patient-back { order: 10; flex-basis: 100%; justify-content: flex-end; }
+    /* Mobile: some space above "Indietro" of the patient page. */
+    @media (max-width: 640px) {
+        .fi-resource-pazienti.fi-resource-view-record-page .fi-header-actions-ctn .gest-patient-back { margin-top: 0.75rem; }
+    }
     .fi-resource-pazienti.fi-resource-view-record-page .gest-patient-invoice-btn,
     .fi-resource-pazienti.fi-resource-view-record-page .gest-patient-more-btn { background: #1f2937 !important; color: #fff !important; box-shadow: none; }
     .fi-resource-pazienti.fi-resource-view-record-page .gest-patient-invoice-btn:hover,
