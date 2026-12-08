@@ -9,6 +9,7 @@
 @endsection
 
 @section('buttons')
+    <div class="flex flex-col items-end">
     {{-- Runs the encrypted backup now (POST), then comes back here. --}}
     <form action="{{ route('databaseBackups.run') }}" method="POST" x-data="{ running: false }" x-on:submit="running = true">
         @csrf
@@ -20,6 +21,15 @@
             <span x-text="running ? 'Backup in corso…' : 'Backup now'">Backup now</span>
         </button>
     </form>
+    {{-- The 20 largest files that go in the backup. --}}
+    <a href="{{ route('databaseBackups.largeFiles') }}"
+       class="inline-flex items-center border font-medium focus:outline-hidden focus:ring-2 focus:ring-offset-2 border-transparent shadow-xs text-white bg-gray-700 hover:bg-gray-800 px-2.5 py-1.5 text-xs rounded-sm mb-4">
+        <svg class="h-4 w-4 mr-1.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12" />
+        </svg>
+        Large files
+    </a>
+    </div>
 @endsection
 
 @section('content')

@@ -42,6 +42,16 @@ class DatabaseBackupsController extends Controller
         ]);
     }
 
+    /** "Large files": the 20 largest files that go in the backup. */
+    public function largeFiles(): View
+    {
+        $files = $this->databaseBackupService->largestBackedUpFiles(20);
+
+        return view('dbBackupFiles.largeFiles', [
+            'files' => array_map(fn (array $file) => $file + ['formatted' => DatabaseBackupService::formatBytes($file['size'])], $files),
+        ]);
+    }
+
     public function download(string $databaseBackupFileName): StreamedResponse
     {
         return $this->databaseBackupService->downloadDbBackupFile($databaseBackupFileName);

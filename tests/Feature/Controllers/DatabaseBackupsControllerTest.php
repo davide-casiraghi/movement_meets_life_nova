@@ -41,6 +41,39 @@ class DatabaseBackupsControllerTest extends TestCase
     }
 
     #[Test]
+    public function largeFilesShowsThe20LargestFilesOfTheBackup(): void
+    {
+        $root = storage_path('framework/testing/large-files');
+        \Illuminate\Support\Facades\File::deleteDirectory($root);
+        \Illuminate\Support\Facades\File::ensureDirectoryExists($root.'/allegati/sub');
+        \Illuminate\Support\Facades\File::ensureDirectoryExists($root.'/escluso');
+        foreach (range(1, 22) as $n) {
+            file_put_contents($root.'/allegati/file-'.$n.'.bin', str_repeat('x', $n * 1000));
+        }
+        file_put_contents($root.'/allegati/sub/enorme.pdf', str_repeat('x', 3_500_000));
+        file_put_contents($root.'/escluso/fuori.zip', str_repeat('x', 9_000_000));
+        config(['backup.backup.source.files.include' => [$root, storage_path('non-esiste')], 'backup.backup.source.files.exclude' => [$root.'/escluso']]);
+        $this->authenticateAsSuperAdmin();
+
+        $this->get(route('databaseBackups.index'))->assertOk()->assertSee(['Backup now', 'Large files'])->assertSee(route('databaseBackups.largeFiles'), false);
+
+        $response = $this->get(route('databaseBackups.largeFiles'))->assertOk()
+            ->assertSee(['Large files', 'Torna ai backup', 'Dimensione'])
+            ->assertSeeInOrder(['large-files/allegati/sub/enorme.pdf', '3,3 MB', 'file-22.bin', '21,5 KB', 'file-21.bin'])
+            ->assertDontSee('fuori.zip');
+        // Only 20: the two smallest are not there.
+        $response->assertSee('file-4.bin')->assertDontSee('file-3.bin')->assertDontSee('file-2.bin');
+
+        \Illuminate\Support\Facades\File::deleteDirectory($root);
+    }
+
+    #[Test]
+    public function largeFilesIsOnlyForTheSuperAdmin(): void
+    {
+        $this->get(route('databaseBackups.largeFiles'))->assertRedirect();
+    }
+
+    #[Test]
     public function itSaysWhenThereAreNoBackups(): void
     {
         $this->authenticateAsSuperAdmin();
