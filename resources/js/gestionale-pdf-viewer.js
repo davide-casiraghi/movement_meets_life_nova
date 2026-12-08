@@ -17,6 +17,13 @@ if (root) {
     let scale = 1.25;
     let rendering = 0;
 
+    // data-fit="width" (inside a modal): the first page as wide as the viewer.
+    const fitWidth = async () => {
+        const page = await pdf.getPage(1);
+        const width = page.getViewport({ scale: 1 }).width;
+        scale = Math.max(0.5, Math.min(3, (pages.clientWidth - 16) / width));
+    };
+
     const render = async () => {
         const run = ++rendering;
         const ratio = window.devicePixelRatio || 1;
@@ -72,6 +79,9 @@ if (root) {
             pdf = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
             root.querySelector('[data-page-count]').textContent = pdf.numPages + (pdf.numPages === 1 ? ' pagina' : ' pagine');
             status.remove();
+            if (root.dataset.fit === 'width') {
+                await fitWidth();
+            }
             await render();
         } catch (error) {
             status.textContent = 'Non è stato possibile aprire il PDF. Chiudi la pagina e riprova.';

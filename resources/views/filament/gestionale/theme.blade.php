@@ -803,11 +803,6 @@
     .gest-fp-pages button:disabled { color: #9ca3af; cursor: default; }
     .gest-fp-foot { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin: 0 -1.5rem -1.5rem; padding: 1rem 1.5rem; border-top: 1px solid #e5e7eb; font-size: 0.9rem; color: #374151; }
     .gest-fp-buttons { display: flex; gap: 0.5rem; }
-    .gest-fp-preview-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem; }
-    .gest-fp-back { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.9rem; font-weight: 500; color: var(--gest-accent, #4f46e5); }
-    .gest-fp-preview-source { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; }
-    .gest-fp-preview-name { font-weight: 600; color: #111827; margin-bottom: 0.6rem; }
-    .gest-fp-preview .gest-preview-frame { margin-bottom: 1rem; }
     /* Consensi > Documenti firmati (firma elettronica semplice). */
     .gest-pc-signed { background: #fff; border-radius: 0.5rem; box-shadow: 0 1px 3px #0000001a; padding: 1rem 1.25rem; }
     .gest-pc-signed-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; }
@@ -888,6 +883,7 @@
     .gest-preview-frame iframe { display: block; width: 100%; height: 68vh; border: 0; }
     .gest-preview-modal .fi-modal-footer { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #e5e7eb; }
     .gest-preview-modal .fi-modal-footer::before { content: "Il paziente e il firmatario si scelgono al passo successivo."; font-size: 0.875rem; color: #6b7280; }
+    .gest-preview-modal-patient .fi-modal-footer::before { content: "Compilato con i dati del paziente. Se ha un rappresentante legale, il firmatario si sceglie al passo successivo."; }
     .gest-preview-modal .fi-modal-footer-actions { flex-direction: row; }
     .gest-preview-modal .fi-modal-footer-actions > :last-child { order: 2; }
     .gest-generate-modal .gest-signers > .fi-section { padding: 0; }

@@ -433,7 +433,7 @@ class ViewPatient extends ViewRecord
             'name' => $name,
             'group' => $group,
             'ready' => isset($ready[$key]),
-            'url' => route('filament.gestionale.forms.pdf', ['form' => $key, 'patient' => $patient, 'signer' => 'patient']),
+            'url' => route('filament.gestionale.forms.preview', ['form' => $key, 'patient' => $patient, 'signer' => 'patient', 'embed' => 1]),
         ];
 
         return \App\Models\FormTemplate::query()->orderBy('name')->get()
@@ -441,6 +441,44 @@ class ViewPatient extends ViewRecord
             ->concat(Modulistica::library()->sortBy('name')->map(fn (array $form) => $row("lib:{$form['key']}", $form['name'], 'Libreria Standard'))->values())
             ->values()
             ->all();
+    }
+
+    /** The eye of "Genera o firma un modulo": the preview of that form filled with the patient's data. */
+    public function previewPatientForm(string $key): void
+    {
+        abort_unless(array_key_exists($key, FormDocuments::readyForms()), 404);
+
+        $this->replaceMountedAction('patientFormPreview', ['form' => $key]);
+    }
+
+    /** Like "Anteprima" of Modulistica: the PDF (pdf.js, as wide as the modal), "Genera PDF" and "Firma". */
+    public function patientFormPreviewAction(): Action
+    {
+        $form = fn (array $arguments) => FormDocuments::find((string) ($arguments['form'] ?? '')) ?? abort(404);
+
+        return Action::make('patientFormPreview')
+            ->modalHeading(fn (array $arguments) => new HtmlString(
+                '<span class="gest-preview-eyebrow">Modulo <span class="gest-preview-source">'
+                .(str_starts_with((string) ($arguments['form'] ?? ''), 'tpl:') ? 'I tuoi moduli' : 'Libreria Standard').'</span></span>'
+                .e($form($arguments)['name'])
+            ))
+            ->modalDescription(fn () => 'Per '.$this->getRecord()->full_name)
+            ->modalContent(fn (array $arguments) => view('filament.gestionale.form-preview', [
+                'url' => route('filament.gestionale.forms.preview', ['form' => $form($arguments)['key'], 'patient' => $this->getRecord()->getKey(), 'signer' => 'patient', 'embed' => 1]),
+            ]))
+            ->modalWidth(Width::FiveExtraLarge)
+            ->extraModalWindowAttributes(['class' => 'gest-preview-modal gest-preview-modal-patient'])
+            ->modalSubmitAction(false)
+            ->modalCancelAction(false)
+            ->extraModalFooterActions(fn (array $arguments) => [
+                Action::make('previewGenerate')
+                    ->label('Genera PDF')
+                    ->outlined()
+                    ->action(fn () => $this->replaceMountedAction('generate', ['forms' => [$form($arguments)['key']]])),
+                Action::make('previewSign')
+                    ->label('Firma')
+                    ->action(fn () => $this->replaceMountedAction('signForms', ['forms' => [$form($arguments)['key']]])),
+            ]);
     }
 
     /** "Genera" / "Firma" of "Genera o firma un modulo": the same modals as in Modulistica, with this patient. */

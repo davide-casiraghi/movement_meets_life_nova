@@ -106,6 +106,9 @@ class GestionalePanelProvider extends PanelProvider
                     ->name('forms.generated');
                 Route::get('/modulistica/genera/pdf', [\App\Http\Controllers\Gestionale\GeneratedFormsController::class, 'pdf'])
                     ->name('forms.generated.pdf');
+                Route::get('/modulistica/anteprima/{form}', \App\Http\Controllers\Gestionale\FormPreviewController::class)
+                    ->where('form', '(lib|tpl):[a-z0-9_]+')
+                    ->name('forms.preview');
                 Route::get('/modulistica/pdf/{form}', FormPdfController::class)
                     ->where('form', '(lib|tpl):[a-z0-9_]+')
                     ->name('forms.pdf');

@@ -91,7 +91,7 @@ trait HasFormDocumentActions
                         'documents' => collect($arguments['forms'] ?? [])
                             ->map(fn (string $key) => [
                                 'name' => FormDocuments::find($key)['name'] ?? $key,
-                                'url' => route('filament.gestionale.forms.pdf', array_filter([
+                                'url' => route('filament.gestionale.forms.preview', array_filter([
                                     'form' => $key,
                                     'patient' => $get('blank') ? null : $get('patient_id'),
                                     'signer' => $get('blank') ? null : $get('signer'),

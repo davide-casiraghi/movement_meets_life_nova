@@ -310,7 +310,7 @@ class Modulistica extends Page implements HasTable
             ))
             ->modalDescription(fn (mixed $record) => 'Ultima modifica '.self::date(FormDocuments::find($formKey($record))['updated_on'] ?? now()))
             ->modalContent(fn (mixed $record) => view('filament.gestionale.form-preview', [
-                'url' => route('filament.gestionale.forms.pdf', ['form' => $formKey($record)]),
+                'url' => route('filament.gestionale.forms.preview', ['form' => $formKey($record), 'embed' => 1]),
             ]))
             ->modalWidth(Width::FiveExtraLarge)
             ->extraModalWindowAttributes(['class' => 'gest-preview-modal'])

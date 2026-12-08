@@ -1,7 +1,7 @@
 {{--
     "Genera modulistica" of the patient page: "Genera o firma un modulo". The forms (I tuoi moduli,
     Libreria Standard) with search, pages of 10, the eye for the preview filled with the patient's
-    data (inside the modal: the selection stays) and "Genera" / "Firma" for the selected ones.
+    data (its own modal, with "Genera PDF" and "Firma") and "Genera" / "Firma" for the selected ones.
 --}}
 <div class="gest-fp"
      x-data="{
@@ -10,7 +10,6 @@
         selected: [],
         page: 0,
         perPage: 10,
-        preview: null,
         get filtered() { const q = this.search.trim().toLowerCase(); return q ? this.forms.filter((f) => f.name.toLowerCase().includes(q)) : this.forms; },
         get pages() { return Math.max(1, Math.ceil(this.filtered.length / this.perPage)); },
         get shown() { return this.filtered.slice(this.page * this.perPage, (this.page + 1) * this.perPage); },
@@ -21,7 +20,7 @@
      x-init="$watch('search', () => page = 0)">
 
     {{-- The list --}}
-    <div x-show="! preview">
+    <div>
         <label class="gest-fp-search">
             <x-filament::icon icon="heroicon-m-magnifying-glass" class="gest-icon" />
             <input type="search" x-model="search" placeholder="Cerca per nome" aria-label="Cerca per nome">
@@ -37,7 +36,7 @@
                             <span x-text="form.name"></span>
                             <em x-show="! form.ready">(senza testo)</em>
                         </label>
-                        <button type="button" class="gest-fp-eye" x-show="form.ready" x-on:click="preview = form" :aria-label="'Anteprima di ' + form.name" title="Anteprima">
+                        <button type="button" class="gest-fp-eye" x-show="form.ready" x-on:click="$wire.previewPatientForm(form.key)" :aria-label="'Anteprima di ' + form.name" title="Anteprima">
                             <x-filament::icon icon="heroicon-s-eye" class="gest-icon" />
                         </button>
                     </div>
@@ -50,20 +49,6 @@
             <button type="button" x-on:click="page--" :disabled="page === 0">Precedente</button>
             <span x-text="range"></span>
             <button type="button" x-on:click="page++" :disabled="page >= pages - 1">Successiva</button>
-        </div>
-    </div>
-
-    {{-- The preview of one form, filled with the patient's data --}}
-    <div x-show="preview" x-cloak class="gest-fp-preview">
-        <div class="gest-fp-preview-head">
-            <button type="button" class="gest-fp-back" x-on:click="preview = null">
-                <x-filament::icon icon="heroicon-m-arrow-left" class="gest-icon" /> Torna ai moduli
-            </button>
-            <span class="gest-fp-preview-source" x-text="preview?.group"></span>
-        </div>
-        <div class="gest-fp-preview-name" x-text="preview?.name"></div>
-        <div class="gest-preview-frame">
-            <template x-if="preview"><iframe :src="preview.url + '#view=FitH'" title="Anteprima del modulo"></iframe></template>
         </div>
     </div>
 

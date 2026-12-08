@@ -22,11 +22,15 @@
         .pages { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 1.25rem 0.5rem 2rem; }
         .pages canvas { max-width: 100%; height: auto !important; background: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / 0.45); }
         .status { margin: 4rem auto; color: #f3f4f6; text-align: center; font-size: 0.95rem; }
+        /* Inside a modal (Anteprima): compact bar, the page as wide as the frame. */
+        .embed .bar { padding: 0.35rem 0.6rem; }
+        .embed .bar-title { font-size: 0.85rem; }
+        .embed .pages { padding: 0.75rem 0.5rem 1rem; gap: 0.75rem; }
         @media print { body { background: #fff; } .bar { display: none; } .pages { padding: 0; gap: 0; } .pages canvas { box-shadow: none; } }
     </style>
 </head>
 <body>
-    <div data-pdf-viewer data-src="{{ $src }}" data-filename="{{ $filename }}">
+    <div data-pdf-viewer data-src="{{ $src }}" data-filename="{{ $filename }}" @if ($embed ?? false) data-fit="width" class="embed" @endif>
         <div class="bar">
             <div class="bar-title">{{ $title }}<small data-page-count></small></div>
             <div class="bar-tools">
