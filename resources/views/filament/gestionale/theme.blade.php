@@ -530,14 +530,21 @@
     .gest-ev-chooser-search { display: flex; align-items: center; gap: 0.5rem; flex: 1; padding: 0 0.8rem; border: 1px solid #d1d5db; border-radius: 0.5rem; color: #6b7280; }
     .gest-ev-chooser-search input { flex: 1; height: 2.6rem; border: 0; padding: 0; font-size: 0.9rem; background: transparent; }
     .gest-ev-chooser-search input:focus { outline: none; box-shadow: none; }
+    /* "Invia questionario": "Invia per email" / "Invia su WhatsApp", on mobile just "Email" / "WhatsApp". */
+    .gest-ev-mobile-only { display: none; }
     /* Mobile, "Invia questionario": the filter Sottocategoria under the search (it went off the screen),
        and the buttons Invia per email / su WhatsApp without their icons, to save space. */
     @media (max-width: 640px) {
         .gest-ev-questionnaire-tools { flex-wrap: wrap; }
         .gest-ev-questionnaire-tools .gest-ev-chooser-search { flex-basis: 100%; }
-        .gest-ev-questionnaire-tools .gest-ev-sort { flex-basis: 100%; white-space: normal; }
-        .gest-ev-questionnaire-tools .gest-ev-sort select { flex: 1; max-width: none; min-width: 0; }
+        .gest-ev-questionnaire-tools > * { min-width: 0; max-width: 100%; }
+        /* "Sottocategoria:" on one line, the dropdown on the line below, as wide as the popup. */
+        .gest-ev-questionnaire-tools .gest-ev-sort { flex-basis: 100%; flex-direction: column; align-items: stretch; gap: 0.3rem; white-space: normal; }
+        .gest-ev-questionnaire-tools .gest-ev-sort select { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; text-overflow: ellipsis; }
         .gest-ev-send-icon { display: none !important; }
+        .gest-ev-questionnaire-subtitle { display: none !important; }
+        .gest-ev-desktop-only { display: none; }
+        .gest-ev-mobile-only { display: inline; }
     }
     .gest-ev-sort { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: #4b5563; }
     .gest-ev-sort select { padding: 0.4rem 2rem 0.4rem 0.6rem; border: 1px solid #d1d5db; border-radius: 0.45rem; font-size: 0.85rem; color: #111827; }

@@ -226,7 +226,7 @@
                 <header class="gest-ev-chooser-head">
                     <div>
                         <h2 id="gest-ev-questionnaire-title" x-text="channel ? 'Anteprima del messaggio' : 'Invia questionario'">Invia questionario</h2>
-                        <p x-show="! channel">Scegli una scheda delle Scale di valutazione da inviare al paziente.</p>
+                        <p x-show="! channel" class="gest-ev-questionnaire-subtitle">Scegli una scheda delle Scale di valutazione da inviare al paziente.</p>
                         <p x-show="channel" x-cloak x-text="channel === 'email' ? 'Per email a ' + contacts.emailAddress : 'Su WhatsApp al ' + contacts.mobile"></p>
                     </div>
                     <button type="button" x-on:click="questionnaire = false; channel = null" aria-label="Chiudi"><x-filament::icon icon="heroicon-m-x-mark" class="gest-icon" /></button>
@@ -342,11 +342,11 @@
                     <button type="button" class="gest-hours-btn-light" x-on:click="questionnaire = false">Annulla</button>
                     <button type="button" class="gest-hours-btn" x-on:click="preview('email')" x-bind:disabled="! selected || sending || ! contacts.birthDate || ! contacts.email"
                             x-bind:title="contacts.email ? 'Anteprima del messaggio per email' : 'Il paziente non ha un indirizzo email'">
-                        <x-filament::icon icon="heroicon-m-envelope" class="gest-icon-sm gest-ev-send-icon" /> Invia per email
+                        <x-filament::icon icon="heroicon-m-envelope" class="gest-icon-sm gest-ev-send-icon" /> <span class="gest-ev-desktop-only">Invia per email</span><span class="gest-ev-mobile-only">Email</span>
                     </button>
                     <button type="button" class="gest-hours-btn gest-ev-btn-whatsapp" x-on:click="preview('whatsapp')" x-bind:disabled="! selected || sending || ! contacts.birthDate || ! contacts.whatsapp"
                             x-bind:title="contacts.whatsapp ? 'Anteprima del messaggio su WhatsApp' : 'Il paziente non ha un cellulare valido'">
-                        <img class="gest-ev-send-icon" src="{{ asset('images/gestionale/whatsapp.png') }}" alt="" width="18" height="18"> Invia su WhatsApp
+                        <img class="gest-ev-send-icon" src="{{ asset('images/gestionale/whatsapp.png') }}" alt="" width="18" height="18"> <span class="gest-ev-desktop-only">Invia su WhatsApp</span><span class="gest-ev-mobile-only">WhatsApp</span>
                     </button>
                 </div>
             </div>
