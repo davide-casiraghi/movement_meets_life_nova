@@ -135,7 +135,7 @@ class RemoteSigning
     /** Who signs the emails to the patients: the first name of the physiotherapist (Impostazioni > Dati studio), or the company. */
     private static function signatureName(): string
     {
-        return trim((string) (Studio::isCompany() ? Studio::get('company_name') : Studio::get('first_name')));
+        return Studio::senderName();
     }
 
     private static function studioName(): string

@@ -110,6 +110,12 @@ class Studio
         ];
     }
 
+    /** Who signs the messages to the patients ("Grazie e a presto, Davide"): the first name of the physiotherapist, or the company. */
+    public static function senderName(): string
+    {
+        return trim((string) (static::isCompany() ? static::get('company_name') : static::get('first_name')));
+    }
+
     /** A default of a new invoice, like config("gestionale.invoice.$key"). */
     public static function invoice(string $key): mixed
     {

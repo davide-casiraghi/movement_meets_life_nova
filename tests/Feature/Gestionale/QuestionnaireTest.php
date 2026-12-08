@@ -116,7 +116,8 @@ class QuestionnaireTest extends TestCase
 
         // By email: the message changed, then the button with the link.
         Mail::fake();
-        $this->assertStringStartsWith('Questionario da compilare', $this->page()->instance()->questionnaireContacts()['subject']);
+        // Only "Questionario da compilare": no name of the studio at the end.
+        $this->assertSame('Questionario da compilare', $this->page()->instance()->questionnaireContacts()['subject']);
         $this->page()->call('sendQuestionnaire', 'roland_morris', 'email', "Ciao Mario,\n\nci vediamo giovedì: compila questo prima, grazie!", 'Prima della seduta di giovedì')
             ->assertNotified('Questionario inviato per email');
         Mail::assertSent(QuestionnaireMail::class, function (QuestionnaireMail $mail) {
@@ -250,5 +251,20 @@ class QuestionnaireTest extends TestCase
         foreach (array_keys(AccessLog::EVENT_LABELS) as $event) {
             $this->assertLessThanOrEqual(32, strlen($event), $event);
         }
+    }
+
+    #[Test]
+    public function theProposedMessageIsSignedWithTheFirstNameOfThePhysiotherapist(): void
+    {
+        \App\Models\StudioSetting::create(['data' => ['entity_type' => 'individual', 'first_name' => 'Davide', 'last_name' => 'Casiraghi', 'name' => 'IlTuoFisio']]);
+        \App\Support\Gestionale\Studio::flush();
+        $patient = \App\Models\Patient::factory()->create(['first_name' => 'Linda']);
+
+        foreach (['first', 'another', 'followup'] as $type) {
+            $message = \App\Services\Gestionale\Questionnaires::defaultMessage($patient, \App\Scales\RolandMorris::class, $type);
+            $this->assertStringEndsWith("Grazie e a presto,\nDavide", $message);
+            $this->assertStringNotContainsString('IlTuoFisio', $message);
+        }
+        $this->assertSame('Questionario da compilare', \App\Services\Gestionale\Questionnaires::defaultSubject());
     }
 }

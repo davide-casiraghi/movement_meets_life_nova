@@ -63,7 +63,7 @@ class Questionnaires
     /** The email subject proposed in "Anteprima del messaggio". */
     public static function defaultSubject(): string
     {
-        return QuestionnaireMail::defaultSubject(self::studioName());
+        return QuestionnaireMail::defaultSubject();
     }
 
     /**
@@ -75,7 +75,8 @@ class Questionnaires
      */
     public static function defaultMessage(Patient $patient, ?string $scale = null, string $type = 'first'): string
     {
-        $studio = self::studioName();
+        // Signed with the first name of the physiotherapist (Impostazioni > Dati studio).
+        $sender = Studio::senderName();
         $time = $scale ? $scale::completionTime() : null;
 
         return 'Ciao '.trim((string) $patient->first_name).",\n\n"
@@ -87,7 +88,7 @@ class Questionnaires
                     .'mi aiuterà a capire da dove partiamo, a fissare insieme gli obiettivi e a monitorare i tuoi miglioramenti.',
             }."\n\n"
             .($time ? 'Per compilarlo servono '.mb_strtolower(mb_substr($time, 0, 1)).mb_substr($time, 1).".\n\n" : '')
-            .'Grazie e a presto'.($studio ? ",\n{$studio}" : '!');
+            .'Grazie e a presto'.($sender !== '' ? ",\n{$sender}" : '!');
     }
 
     /**

@@ -7,7 +7,7 @@
 @else
 Ciao {{ $firstName }},
 
-{{ $studio ?: 'lo studio' }} ti chiede di compilare un breve questionario. Bastano pochi minuti.
+ti chiederei di compilare un breve questionario. Bastano pochi minuti.
 @endif
 
 <x-mail::button :url="$url">

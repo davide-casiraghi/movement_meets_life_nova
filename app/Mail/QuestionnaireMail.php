@@ -24,13 +24,13 @@ class QuestionnaireMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: filled($this->customSubject) ? $this->customSubject : self::defaultSubject($this->studio));
+        return new Envelope(subject: filled($this->customSubject) ? $this->customSubject : self::defaultSubject());
     }
 
     /** The subject proposed in "Anteprima del messaggio" (and used when none is written). */
-    public static function defaultSubject(string $studio): string
+    public static function defaultSubject(): string
     {
-        return 'Questionario da compilare'.($studio ? ' - '.$studio : '');
+        return 'Questionario da compilare';
     }
 
     public function content(): Content
