@@ -264,7 +264,7 @@
                 </div>
 
                 <div class="gest-ev-chooser-step" x-show="! channel">
-                <div class="gest-ev-chooser-tools">
+                <div class="gest-ev-chooser-tools gest-ev-questionnaire-tools">
                     <label class="gest-ev-chooser-search">
                         <x-filament::icon icon="heroicon-m-magnifying-glass" class="gest-icon" />
                         <input type="search" placeholder="Cerca per nome..." x-model="search" x-on:input="page = 0" aria-label="Cerca per nome">
@@ -333,8 +333,8 @@
                 <div class="gest-ev-chooser-buttons" x-show="channel" x-cloak>
                     <button type="button" class="gest-hours-btn-light" x-on:click="channel = null">Indietro</button>
                     <button type="button" class="gest-hours-btn" x-bind:class="channel === 'whatsapp' && 'gest-ev-btn-whatsapp'" x-on:click="send()" x-bind:disabled="sending || message.trim() === '' || (channel === 'email' && subject.trim() === '')">
-                        <span x-show="channel === 'email'"><x-filament::icon icon="heroicon-m-envelope" class="gest-icon-sm" /></span>
-                        <img x-show="channel === 'whatsapp'" src="{{ asset('images/gestionale/whatsapp.png') }}" alt="" width="18" height="18">
+                        <span x-show="channel === 'email'" class="gest-ev-send-icon"><x-filament::icon icon="heroicon-m-envelope" class="gest-icon-sm" /></span>
+                        <img x-show="channel === 'whatsapp'" class="gest-ev-send-icon" src="{{ asset('images/gestionale/whatsapp.png') }}" alt="" width="18" height="18">
                         <span x-text="channel === 'email' ? 'Invia' : 'Apri WhatsApp e invia'"></span>
                     </button>
                 </div>
@@ -342,11 +342,11 @@
                     <button type="button" class="gest-hours-btn-light" x-on:click="questionnaire = false">Annulla</button>
                     <button type="button" class="gest-hours-btn" x-on:click="preview('email')" x-bind:disabled="! selected || sending || ! contacts.birthDate || ! contacts.email"
                             x-bind:title="contacts.email ? 'Anteprima del messaggio per email' : 'Il paziente non ha un indirizzo email'">
-                        <x-filament::icon icon="heroicon-m-envelope" class="gest-icon-sm" /> Invia per email
+                        <x-filament::icon icon="heroicon-m-envelope" class="gest-icon-sm gest-ev-send-icon" /> Invia per email
                     </button>
                     <button type="button" class="gest-hours-btn gest-ev-btn-whatsapp" x-on:click="preview('whatsapp')" x-bind:disabled="! selected || sending || ! contacts.birthDate || ! contacts.whatsapp"
                             x-bind:title="contacts.whatsapp ? 'Anteprima del messaggio su WhatsApp' : 'Il paziente non ha un cellulare valido'">
-                        <img src="{{ asset('images/gestionale/whatsapp.png') }}" alt="" width="18" height="18"> Invia su WhatsApp
+                        <img class="gest-ev-send-icon" src="{{ asset('images/gestionale/whatsapp.png') }}" alt="" width="18" height="18"> Invia su WhatsApp
                     </button>
                 </div>
             </div>

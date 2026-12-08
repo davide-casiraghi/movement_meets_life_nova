@@ -34,6 +34,10 @@
     }
     .fi-main-ctn { overflow-x: clip; }
 
+    /* Mobile (no top bar): the menu button (three lines) is part of the white band of the title,
+       with some space under it, instead of sitting on the top edge of the band. */
+    .fi-layout-sidebar-toggle-btn-ctn { background: #fff; padding-bottom: calc(var(--spacing) * 3); }
+
     /* ---------- Calendar: hover tooltip of an event (resources/js/gestionale-calendar.js) ---------- */
     .gest-event-tooltip { position: fixed; z-index: 60; display: none; max-width: 20rem; padding: 0.6rem 0.85rem; border-radius: 0.5rem; background: #f0f0fe; box-shadow: 0 4px 14px rgb(17 24 39 / .12); color: #374151; font-size: 0.875rem; line-height: 1.45; pointer-events: none; }
     .gest-event-tooltip-open { display: block; }
@@ -526,6 +530,15 @@
     .gest-ev-chooser-search { display: flex; align-items: center; gap: 0.5rem; flex: 1; padding: 0 0.8rem; border: 1px solid #d1d5db; border-radius: 0.5rem; color: #6b7280; }
     .gest-ev-chooser-search input { flex: 1; height: 2.6rem; border: 0; padding: 0; font-size: 0.9rem; background: transparent; }
     .gest-ev-chooser-search input:focus { outline: none; box-shadow: none; }
+    /* Mobile, "Invia questionario": the filter Sottocategoria under the search (it went off the screen),
+       and the buttons Invia per email / su WhatsApp without their icons, to save space. */
+    @media (max-width: 640px) {
+        .gest-ev-questionnaire-tools { flex-wrap: wrap; }
+        .gest-ev-questionnaire-tools .gest-ev-chooser-search { flex-basis: 100%; }
+        .gest-ev-questionnaire-tools .gest-ev-sort { flex-basis: 100%; white-space: normal; }
+        .gest-ev-questionnaire-tools .gest-ev-sort select { flex: 1; max-width: none; min-width: 0; }
+        .gest-ev-send-icon { display: none !important; }
+    }
     .gest-ev-sort { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: #4b5563; }
     .gest-ev-sort select { padding: 0.4rem 2rem 0.4rem 0.6rem; border: 1px solid #d1d5db; border-radius: 0.45rem; font-size: 0.85rem; color: #111827; }
     .gest-ev-sheets { display: flex; flex-direction: column; gap: 0.2rem; min-height: 21rem; padding: 0.25rem 1.5rem 0.6rem; overflow-y: auto; }
