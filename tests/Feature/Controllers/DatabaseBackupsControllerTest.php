@@ -58,13 +58,37 @@ class DatabaseBackupsControllerTest extends TestCase
         $this->get(route('databaseBackups.index'))->assertOk()->assertSee(['Backup now', 'Large files'])->assertSee(route('databaseBackups.largeFiles'), false);
 
         $response = $this->get(route('databaseBackups.largeFiles'))->assertOk()
-            ->assertSee(['Large files', 'Torna ai backup', 'Dimensione'])
+            ->assertSee(['Large files', 'Torna ai backup', 'Dove è usato', 'Dimensione', 'Non usato'])
             ->assertSeeInOrder(['large-files/allegati/sub/enorme.pdf', '3,3 MB', 'file-22.bin', '21,5 KB', 'file-21.bin'])
             ->assertDontSee('fuori.zip');
         // Only 20: the two smallest are not there.
         $response->assertSee('file-4.bin')->assertDontSee('file-3.bin')->assertDontSee('file-2.bin');
 
         \Illuminate\Support\Facades\File::deleteDirectory($root);
+    }
+
+    #[Test]
+    public function largeFilesSaysWhereEachFileIsUsedWithTheLink(): void
+    {
+        $usage = app(\App\Services\BackupFileUsage::class);
+
+        // An image put in the text of a post with the editor.
+        $user = \App\Models\User::factory()->create();
+        $post = \App\Models\Post::factory()->create(['user_id' => $user->id, 'category_id' => \App\Models\PostCategory::query()->value('id'), 'title' => 'Spalla congelata', 'body' => '<p><img src="/storage/uploads/spalla-ab12cd.jpg"></p>']);
+        $this->assertSame([['label' => 'Articolo: Spalla congelata', 'url' => route('posts.edit', $post->id)]], $usage->usage('storage/app/public/uploads/spalla-ab12cd.jpg'));
+        $this->assertSame([], $usage->usage('storage/app/public/uploads/mai-usata.jpg'));
+
+        // The fixed images of the site.
+        $this->assertSame([['label' => 'Pagine statiche del sito', 'url' => null]], $usage->usage('storage/app/public/static_pages/treatments/1.jpg'));
+
+        // A file of a patient: the page of the patient (no name here).
+        Storage::fake(\App\Models\PatientAttachment::DISK);
+        $patient = \App\Models\Patient::factory()->create(['last_name' => 'Rossi']);
+        $attachment = \App\Models\PatientAttachment::store($patient, \Illuminate\Http\UploadedFile::fake()->createWithContent('referto.pdf', 'pdf'));
+        $found = $usage->usage('storage/app/'.$attachment->path);
+        $this->assertSame('Allegato di un paziente', $found[0]['label']);
+        $this->assertSame(\App\Filament\Resources\Patients\PatientResource::getUrl('view', ['record' => $patient->id, 'tab' => 'allegati'], panel: 'gestionale'), $found[0]['url']);
+        $this->assertSame([], $usage->usage('storage/app/patient-attachments/non-esiste'));
     }
 
     #[Test]
