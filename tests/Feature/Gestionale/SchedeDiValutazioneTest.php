@@ -833,6 +833,21 @@ class SchedeDiValutazioneTest extends TestCase
             ->set('tab', 'library')
             ->mountTableAction('preview', 'kjoc')
             ->assertMountedActionModalSee(['Arto dominante', 'Ambidestro', 'Professionistico serie minori', 'Istruzioni per gli atleti', '4. Quanto instabile', 'No instabilità', '10. In che misura il tuo braccio', '/ 100']);
+
+        // Questions 1-10: a VAS line (a click puts the X, the value 0-10 is estimated), not the numbers.
+        foreach (range(1, 10) as $number) {
+            $this->assertNotNull(Kjoc::questions()[array_search('q'.$number, array_column(Kjoc::questions(), 'key'))]['vas']);
+        }
+        $html = view('filament.gestionale.scales.scale', ['scale' => Kjoc::class, 'mode' => 'edit'])->render();
+        $this->assertStringContainsString('role="slider"', $html);
+        $this->assertStringContainsString('place(\'q1\', $event)', $html);
+        $this->assertStringContainsString('Valore stimato', $html);
+        $this->assertStringNotContainsString('0 = Non mi sento mai rilassato', $html);
+        // The patient sees the line, not the value.
+        $patient = view('filament.gestionale.scales.scale', ['scale' => Kjoc::class, 'mode' => 'patient'])->render();
+        $this->assertStringContainsString('role="slider"', $patient);
+        $this->assertStringContainsString('name="answers[q1]"', $patient);
+        $this->assertStringNotContainsString('Valore stimato', $patient);
     }
 
     #[Test]

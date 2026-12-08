@@ -72,7 +72,8 @@ class Kjoc extends Scale
     public static function questions(): array
     {
         $optional = fn (array $question, ?string $section = null) => ['optional' => true, 'section' => $section] + $question;
-        $line = fn (int $number, string $text, string $worst, string $best, ?string $section = null) => ['section' => $section] + self::zeroToTen($number, $text, "0 = {$worst}\n10 = {$best}");
+        // A line from 0 to 10 (VAS): a click puts the X, the value (0-10) is estimated from where it is.
+        $line = fn (int $number, string $text, string $worst, string $best, ?string $section = null) => ['section' => $section, 'vas' => ['worst' => $worst, 'best' => $best]] + self::zeroToTen($number, $text);
 
         return [
             $optional(self::detail('dominant', 'Arto dominante', ['d' => 'Destro', 's' => 'Sinistro', 'ambidestro' => 'Ambidestro'])),

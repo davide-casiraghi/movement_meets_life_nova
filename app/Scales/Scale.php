@@ -511,6 +511,6 @@ abstract class Scale
 
     private static function question(int $number, string $type, string $text, array $options, ?string $hint = null): array
     {
-        return ['key' => 'q'.$number, 'number' => $number, 'type' => $type, 'text' => $text, 'hint' => $hint, 'options' => $options, 'optional' => false, 'stacked' => false, 'intro' => [], 'groups' => [], 'section' => null, 'measure' => null];
+        return ['key' => 'q'.$number, 'number' => $number, 'type' => $type, 'text' => $text, 'hint' => $hint, 'options' => $options, 'optional' => false, 'stacked' => false, 'intro' => [], 'groups' => [], 'section' => null, 'measure' => null, 'vas' => null];
     }
 }

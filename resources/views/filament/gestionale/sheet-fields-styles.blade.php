@@ -34,6 +34,18 @@
     /* NPRS pain scale (0-10) */
     .gest-nprs { margin: 0.75rem 0; padding: 0.75rem 0.9rem; border-left: 3px solid #65a30d; border-radius: 0.3rem; background: #f6f7f9; }
     .gest-nprs .gest-nprs-label { margin: 0 0 0.6rem; font-size: 0.9rem; color: #111827; }
+    /* VAS (e.g. KJOC): a line from 0 to 10, the X where it is clicked, the two ends below. */
+    .gest-vas { margin-top: 0.4rem; padding: 0 0.6rem; }
+    .gest-vas-line { position: relative; height: 2.4rem; cursor: default; outline: none; }
+    .gest-scale-edit .gest-vas-line, .gest-scale-patient .gest-vas-line { cursor: crosshair; }
+    .gest-vas-line::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 2px solid #374151; }
+    .gest-vas-line::after { content: ""; position: absolute; left: 0; right: 0; top: calc(50% - 0.5rem); height: 1rem; border-left: 2px solid #374151; border-right: 2px solid #374151; }
+    .gest-vas-line:focus-visible { box-shadow: 0 0 0 2px #65a30d; border-radius: 0.3rem; }
+    .gest-vas-x { position: absolute; top: 50%; transform: translate(-50%, -52%); font-size: 1.5rem; font-weight: 700; line-height: 1; color: #dc2626; pointer-events: none; }
+    .gest-vas-ends { display: flex; justify-content: space-between; gap: 1.5rem; font-size: 0.8rem; color: #4b5563; line-height: 1.3; }
+    .gest-vas-ends span:last-child { text-align: right; }
+    .gest-vas-ends span { max-width: 45%; }
+    .gest-vas-value { margin: 0.4rem 0 0; font-size: 0.85rem; color: #374151; }
     .gest-nprs-values { display: flex; flex-wrap: wrap; gap: 0.45rem; user-select: none; }
     .gest-nprs-value { display: inline-flex; align-items: center; justify-content: center; width: 2.2rem; height: 2.2rem; border: 1px solid #e5e7eb; border-radius: 0.3rem; background: #fff; color: #111827; font-size: 0.85rem; }
     .gest-editor-doc .gest-nprs-value { cursor: pointer; }

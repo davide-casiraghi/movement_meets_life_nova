@@ -32,6 +32,9 @@
             {{-- The patient gets only the keys of the questions: no scores, no interpretation. --}}
             scoring: {{ \Illuminate\Support\Js::from($mode === 'patient' ? ['scores' => (object) [], 'required' => $scale::requiredKeys(), 'ranges' => []] : $scale::scoring()) }},
             {{-- A second click on the answer of an optional question takes it away. --}}
+            {{-- VAS: the X where the line is clicked (or moved with the arrows), the value 0-10 from its position. --}}
+            place(key, event) { const box = event.currentTarget.getBoundingClientRect(); const value = Math.round(Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)) * 10); this.answers = { ...this.answers, [key]: String(value) }; this.missing = this.missing.filter((k) => k !== key); },
+            step(key, delta) { const now = this.answers[key] === null || this.answers[key] === undefined || this.answers[key] === '' ? 5 - delta : Number(this.answers[key]); this.answers = { ...this.answers, [key]: String(Math.min(10, Math.max(0, now + delta))) }; this.missing = this.missing.filter((k) => k !== key); },
             choose(key, value) { const off = this.answers[key] === value && ! this.scoring.required.includes(key); this.answers = { ...this.answers, [key]: off ? null : value }; this.missing = this.missing.filter((k) => k !== key); },
             get points() { return Object.entries(this.scoring.scores).reduce((sum, [key, scores]) => sum + (scores[this.answers[key]] ?? 0), 0); },
             get possible() { return Object.entries(this.scoring.scores).reduce((sum, [key, scores]) => sum + (scores[this.answers[key]] !== undefined ? Math.max(...Object.values(scores)) : 0), 0); },
@@ -99,6 +102,31 @@
                     @else
                         <div class="gest-scale-text-empty"></div>
                     @endif
+                @elseif ($question['vas'])
+                    {{-- VAS: a line with the two ends; the X where the patient clicks. --}}
+                    @php($chosen = $answers[$key] ?? null)
+                    <div class="gest-vas">
+                        @if ($interactive)
+                            <div class="gest-vas-line" role="slider" tabindex="0" aria-label="{{ $question['text'] }}" aria-valuemin="0" aria-valuemax="10"
+                                 x-bind:aria-valuenow="answers[@js($key)] ?? null"
+                                 x-on:click="place(@js($key), $event)"
+                                 x-on:keydown.arrow-left.prevent="step(@js($key), -1)" x-on:keydown.arrow-right.prevent="step(@js($key), 1)">
+                                <span class="gest-vas-x" x-cloak x-show="answers[@js($key)] !== null && answers[@js($key)] !== undefined && answers[@js($key)] !== ''" x-bind:style="'left: ' + (Number(answers[@js($key)]) * 10) + '%'">✕</span>
+                            </div>
+                        @else
+                            <div class="gest-vas-line">
+                                @if (is_numeric($chosen))
+                                    <span class="gest-vas-x" style="left: {{ (int) $chosen * 10 }}%">✕</span>
+                                @endif
+                            </div>
+                        @endif
+                        <div class="gest-vas-ends"><span>{{ $question['vas']['worst'] }}</span><span>{{ $question['vas']['best'] }}</span></div>
+                        @if ($mode === 'edit')
+                            <p class="gest-vas-value">Valore stimato: <strong x-text="answers[@js($key)] ?? '—'"></strong> / 10</p>
+                        @elseif ($mode === 'show')
+                            <p class="gest-vas-value">Valore stimato: <strong>{{ is_numeric($chosen) ? $chosen : '—' }}</strong> / 10</p>
+                        @endif
+                    </div>
                 @else
                     {{-- Options by group (8A / 8B / 8C) or all together. --}}
                     @foreach (collect($question['options'])->groupBy(fn ($option) => $option['group'] ?? '', true) as $group => $options)
