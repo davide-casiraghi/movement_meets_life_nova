@@ -8,6 +8,7 @@ use App\Filament\Resources\Patients\Pages\ListPatients;
 use App\Filament\Resources\Patients\Pages\PatientEvaluationEditor;
 use App\Filament\Resources\Patients\Pages\PatientScaleEditor;
 use App\Filament\Resources\Patients\Pages\ViewPatient;
+use App\Models\Label;
 use App\Models\Patient;
 use BackedEnum;
 use App\Filament\Resources\Patients\Schemas\PatientForm;
@@ -21,6 +22,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -99,6 +101,15 @@ class PatientResource extends Resource
             ->paginated([10, 25, 50, 100])
             ->defaultPaginationPageOption(50)
             ->filters([
+                // The patients with at least one of the chosen labels (names encrypted: options in PHP).
+                SelectFilter::make('labels')
+                    ->label('Etichette')
+                    ->multiple()
+                    ->options(fn () => Label::forPatients()->pluck('name', 'id')->all())
+                    ->visible(fn () => (bool) auth()->user()?->can('viewAny', Label::class))
+                    ->query(fn (Builder $query, array $data) => filled($data['values'] ?? null)
+                        ? $query->whereHas('labels', fn (Builder $query) => $query->whereKey($data['values']))
+                        : $query),
                 TernaryFilter::make('ts_transmission')
                     ->label('Trasmissione Sistema TS')
                     ->trueLabel('Sì')

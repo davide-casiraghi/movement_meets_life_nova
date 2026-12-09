@@ -311,6 +311,28 @@
     .gest-patient-pill-menu button:hover:not(:disabled) { background: #f3f4f6; }
     .gest-patient-pill-current { color: var(--gest-accent) !important; font-weight: 600; }
     .gest-patient-pill-note { min-width: 14rem; padding: 0.5rem 0.6rem; font-size: 0.8rem; color: #4b5563; }
+    /* Etichette paziente (patient-heading). */
+    .gest-labels-pop { position: absolute; top: calc(100% + 0.3rem); left: 0; z-index: 30; display: flex; flex-direction: column; gap: 0.6rem; width: 21rem; max-width: calc(100vw - 2rem); padding: 0.9rem 1rem 1rem; border: 1px solid #e5e7eb; border-radius: 0.6rem; background: #fff; box-shadow: 0 10px 25px #0000001f; font-size: 0.85rem; font-weight: 400; color: #111827; }
+    .gest-labels-head { display: flex; align-items: center; justify-content: space-between; }
+    .gest-labels-title { font-size: 1.05rem; font-weight: 700; }
+    .gest-labels-more { position: relative; display: inline-flex; }
+    .gest-labels-kebab { display: inline-flex; padding: 0.2rem; border-radius: 0.3rem; color: #6b7280; }
+    .gest-labels-kebab:hover { background: #f3f4f6; color: #111827; }
+    .gest-labels-menu { position: absolute; top: calc(100% + 0.2rem); right: 0; z-index: 31; display: flex; flex-direction: column; min-width: 11rem; padding: 0.25rem; border: 1px solid #e5e7eb; border-radius: 0.4rem; background: #fff; box-shadow: 0 10px 25px #0000001f; }
+    .gest-labels-menu a { padding: 0.45rem 0.6rem; border-radius: 0.3rem; font-size: 0.85rem; color: #111827; white-space: nowrap; }
+    .gest-labels-menu a:hover { background: #f3f4f6; }
+    .gest-labels-list { display: flex; flex-direction: column; gap: 0.35rem; padding-bottom: 0.75rem; border-bottom: 1px solid #e5e7eb; }
+    .gest-labels-empty { padding: 0.6rem; border-radius: 0.4rem; background: #f3f4f6; text-align: center; color: #4b5563; }
+    .gest-label-chip { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.35rem 0.6rem; border-radius: 0.4rem; background: #ede9fe; color: var(--gest-accent); font-weight: 500; overflow-wrap: anywhere; }
+    .gest-label-chip button { display: inline-flex; flex-shrink: 0; border-radius: 0.25rem; color: var(--gest-accent); }
+    .gest-label-chip button:hover { background: #ddd6fe; }
+    .gest-labels-add { display: flex; gap: 0.5rem; }
+    .gest-labels-add input { flex: 1; min-width: 0; padding: 0.45rem 0.7rem; border: 1px solid #d1d5db; border-radius: 0.45rem; background: #fff; font-size: 0.85rem; }
+    .gest-labels-add input:focus { outline: none; border-color: var(--gest-accent); box-shadow: 0 0 0 1px var(--gest-accent); }
+    .gest-labels-add button { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; border-radius: 0.45rem; background: var(--gest-accent); color: #fff; }
+    .gest-labels-add button:disabled { opacity: 0.45; cursor: default; }
+    .gest-labels-kebab .gest-icon, .gest-labels-add .gest-icon { width: 1.15rem; height: 1.15rem; }
+    .gest-label-chip .gest-icon-xs { color: inherit; }
     .gest-patient-name { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; }
     .gest-patient-warning { position: relative; display: inline-flex; color: #ca8a04; cursor: pointer; outline: none; }
     .gest-patient-warning::after { content: attr(data-tip); position: absolute; top: calc(100% + 0.45rem); left: 50%; z-index: 30; transform: translateX(-50%); width: max-content; max-width: 22rem; padding: 0.4rem 0.65rem; border-radius: 0.35rem; background: #374151; color: #fff; font-size: 0.8rem; font-weight: 500; line-height: 1.4; white-space: pre-line; text-align: left; box-shadow: 0 4px 12px #00000033; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.12s; }

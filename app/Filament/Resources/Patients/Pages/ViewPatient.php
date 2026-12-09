@@ -6,6 +6,7 @@ use App\Filament\Concerns\LogsRecordView;
 use App\Filament\Resources\Patients\Pages\Concerns\ManagesAppointmentsTab;
 use App\Filament\Resources\Patients\Pages\Concerns\ManagesAttachmentsTab;
 use App\Filament\Resources\Patients\Pages\Concerns\ManagesEvaluationsTab;
+use App\Filament\Resources\Patients\Pages\Concerns\ManagesLabels;
 use App\Filament\Resources\Patients\Pages\Concerns\ManagesSignedDocuments;
 use App\Filament\Resources\Patients\Pages\Concerns\ManagesTreatmentDiary;
 use App\Filament\Pages\Modulistica;
@@ -51,6 +52,7 @@ class ViewPatient extends ViewRecord
     use ManagesAppointmentsTab;
     use ManagesAttachmentsTab;
     use ManagesEvaluationsTab;
+    use ManagesLabels;
     use ManagesSignedDocuments;
     use \App\Filament\Concerns\HasFormDocumentActions;
     use ManagesTreatmentDiary;
@@ -308,6 +310,7 @@ class ViewPatient extends ViewRecord
             'patient' => $this->getRecord(),
             'missing' => $this->missingInvoiceData(),
             'missingConsents' => $this->missingRequiredConsents()->isNotEmpty(),
+            ...$this->labelsForHeading(),
         ])->render());
     }
 

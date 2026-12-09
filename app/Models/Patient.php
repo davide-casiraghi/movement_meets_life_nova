@@ -9,6 +9,7 @@ use App\Models\Concerns\LogsDataAccess;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -159,6 +160,12 @@ class Patient extends Model implements ContainsHealthData
     public function signedDocuments(): HasMany
     {
         return $this->hasMany(SignedDocument::class)->latest('signed_at')->latest('id');
+    }
+
+    /** Etichette of the patient (Label, type "patient"). */
+    public function labels(): BelongsToMany
+    {
+        return $this->belongsToMany(Label::class)->withPivot('created_at');
     }
 
     public function representatives(): HasMany
