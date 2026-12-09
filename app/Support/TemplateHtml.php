@@ -83,6 +83,11 @@ class TemplateHtml
         foreach (explode(';', html_entity_decode($style)) as $declaration) {
             [$property, $value] = array_pad(array_map('trim', explode(':', $declaration, 2)), 2, '');
             $property = strtolower($property);
+            // The editor (execCommand with styleWithCSS) writes underline and strikethrough as
+            // text-decoration-line: kept as text-decoration, which the PDFs (dompdf) know too.
+            if ($property === 'text-decoration-line') {
+                $property = 'text-decoration';
+            }
 
             if (in_array($property, self::STYLE_PROPERTIES, true) && preg_match('/^[#\w\s.,%()-]{1,60}$/', $value) && ! preg_match('/url|expression|javascript/i', $value)) {
                 $kept[] = "{$property}: {$value}";

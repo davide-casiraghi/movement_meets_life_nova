@@ -232,6 +232,8 @@ class SchedeDiValutazioneTest extends TestCase
         Livewire::test(EvaluationTemplateEditor::class)->assertSeeHtml(['title="Grassetto"', 'title="Corsivo"', 'title="Sottolineato"', 'formats.underline']);
         Livewire::test(\App\Filament\Resources\FormTemplates\Pages\FormTemplateEditor::class)->assertDontSeeHtml('title="Linea orizzontale"');
         $this->assertSame('<p>a</p><hr /><p>b</p>', \App\Support\TemplateHtml::sanitize('<p>a</p><hr><p>b</p>', true));
+        // Underline and strikethrough of the editor (styleWithCSS) survive the save.
+        $this->assertSame('<p><u>a</u> <span style="text-decoration: underline">b</span> <span style="text-decoration: line-through">c</span></p>', \App\Support\TemplateHtml::sanitize('<p><u>a</u> <span style="text-decoration-line: underline;">b</span> <span style="text-decoration-line: line-through;">c</span></p>', true));
 
         Livewire::test(EvaluationTemplateEditor::class)
             ->assertSee(['Torna alle schede di valutazione', 'Es. Scala di Oswestry', 'Salva'])
