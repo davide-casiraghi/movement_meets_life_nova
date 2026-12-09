@@ -20,6 +20,7 @@
                         <h2 class="text-4xl tracking-tight leading-10 font-extrabold text-gray-900 sm:text-5xl sm:leading-none md:text-6xl">
                             <span class="text-primary-600">Movement meets life</span>
                         </h2>
+                        <img src="{{ asset('images/logo-movement-meets-life.jpg') }}" alt="Logo di Movement meets life" width="867" height="806" class="mx-auto mt-10 w-40 md:w-56 h-auto">
                         <h3 class='text-xl md:text-3xl mt-10'>Coming Soon</h3>
                         <div class="text-gray-500">
                             <p class="text-lg md:text-xl mt-10">
