@@ -656,8 +656,8 @@ class SchedeDiValutazioneTest extends TestCase
         $this->assertTrue(TimedUpAndGo::therapistOnly());
         $answers = ['aid' => 'Bastone', 'trial_1' => '14.20', 'trial_2' => '13.80', 'trial_3' => '14.00'];
         $this->assertSame(14.0, TimedUpAndGo::total($answers));
-        $this->assertSame('13,5 s o più', TimedUpAndGo::interpretation(14.0)['label']);
-        $this->assertSame('Meno di 13,5 s', TimedUpAndGo::interpretation(TimedUpAndGo::total(['trial_1' => '9.50']))['label']);
+        $this->assertSame('Rischio di caduta: 13,5 s o più', TimedUpAndGo::interpretation(14.0)['label']);
+        $this->assertSame('Rischio di caduta: meno di 13,5 s', TimedUpAndGo::interpretation(TimedUpAndGo::total(['trial_1' => '9.50']))['label']);
         $this->assertNull(TimedUpAndGo::total(['aid' => 'Nessuno']));
 
         Livewire::test(SchedeDiValutazione::class)
@@ -1268,5 +1268,22 @@ class SchedeDiValutazioneTest extends TestCase
         $labels = array_column(\App\Scales\FuglMeyer::interpretations(), 'label');
         $this->assertContains('Punteggio motorio da 85 a 94: compromissione moderata', $labels);
         $this->assertContains('Punteggio motorio da 95 a 99: compromissione lieve', $labels);
+    }
+
+    #[Test]
+    public function theTugHasTheGroupsOfTheAuthorsAndTheCutOffOfTheFalls(): void
+    {
+        $tug = \App\Scales\TimedUpAndGo::class;
+        $labels = fn (float $time) => array_map(fn (int $i) => $tug::interpretations()[$i]['label'], $tug::holdingInterpretations($time));
+
+        $this->assertSame(['10 s o meno: mobilità normale', 'Rischio di caduta: meno di 13,5 s'], $labels(8.5));
+        $this->assertSame(['Meno di 20 s: mobilità autonoma', 'Rischio di caduta: 13,5 s o più'], $labels(15));
+        $this->assertSame(['Da 20 a 29 s: zona grigia', 'Rischio di caduta: 13,5 s o più'], $labels(25));
+        $this->assertSame(['30 s o più: mobilità dipendente', 'Rischio di caduta: 13,5 s o più'], $labels(41));
+        $this->assertStringContainsString('5 secondi o meno', $tug::scoreReading());
+
+        // Both highlighted in the sheet: one trial of 15 s.
+        $html = view('filament.gestionale.scales.scale', ['scale' => $tug, 'mode' => 'show', 'answers' => ['trial_1' => '15']])->render();
+        $this->assertSame(2, substr_count($html, 'gest-scale-range-on'));
     }
 }

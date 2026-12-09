@@ -167,6 +167,8 @@ class Sf36 extends Scale
 
     public static function scoreReading(): ?string
     {
-        return 'Ogni dominio da 0 a 100, più alto è meglio; non c’è un punteggio totale. Confronta ogni dominio nel tempo e con i valori normativi della popolazione italiana per età e sesso (Apolone e Mosconi 1998). La minima variazione rilevante cambia secondo il dominio e la popolazione.';
+        return 'Ogni dominio da 0 a 100, più alto è meglio; non c’è un punteggio totale. Confronta ogni dominio nel tempo e con i valori normativi della popolazione italiana per età e sesso (Apolone e Mosconi 1998). '
+            .'Il punteggio segue le regole della RAND-36: rispetto alla versione di Ware (SF-36 v1) cambiano solo Dolore fisico e Salute in generale (risposte a intervalli uguali), con punteggi quasi identici (correlazione 0,99), quindi confrontabili con gli studi. '
+            .'La minima variazione rilevante dei singoli domini cambia secondo il dominio e la popolazione; i 3 punti spesso citati valgono per gli indici sintetici fisico e mentale (PCS e MCS), che qui non si calcolano (Laucis, Hays e Bhattacharyya 2015).';
     }
 }

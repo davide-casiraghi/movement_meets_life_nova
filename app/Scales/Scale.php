@@ -360,7 +360,7 @@ abstract class Scale
     public static function holdingInterpretations(int|float|null $total, array $answers = []): array
     {
         $ranges = static::interpretations();
-        if (array_filter(array_column($ranges, 'on')) === []) {
+        if (! static::groupedInterpretations()) {
             $current = static::interpretation($total, $answers);
 
             return $current === null ? [] : [array_search($current, $ranges, true)];
@@ -378,10 +378,16 @@ abstract class Scale
         return array_values($last);
     }
 
+    /** With 'on' (a domain) or 'group': more interpretations can hold at the same time, one per group. */
+    protected static function groupedInterpretations(): bool
+    {
+        return array_filter(static::interpretations(), fn (array $range) => isset($range['on']) || isset($range['group'])) !== [];
+    }
+
     public static function interpretation(int|float|null $total, array $answers = []): ?array
     {
         $ranges = static::interpretations();
-        if (array_filter(array_column($ranges, 'on')) !== []) {
+        if (static::groupedInterpretations()) {
             $domains = static::domainScores($answers);
             $holding = array_filter($ranges, function (array $range) use ($total, $domains) {
                 $value = isset($range['on']) ? ($domains[$range['on']]['score'] ?? null) : $total;
