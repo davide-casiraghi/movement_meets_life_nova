@@ -17,7 +17,7 @@ use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/** "Invia questionario": link by email or WhatsApp, date of birth, filled in without logging in. */
+/** "Invia questionario": link by email or WhatsApp, filled in without logging in. */
 class QuestionnaireTest extends TestCase
 {
     use RefreshDatabase;
@@ -142,13 +142,9 @@ class QuestionnaireTest extends TestCase
     }
 
     #[Test]
-    public function itCannotBeSentWithoutBirthDateOrContacts(): void
+    public function itCannotBeSentWithoutContacts(): void
     {
-        $this->patient->update(['birth_date' => null]);
-        $this->page()->call('sendQuestionnaire', 'roland_morris', 'email')
-            ->assertNotified('Inserisci la data di nascita del paziente: serve per aprire il questionario');
-
-        $this->patient->update(['birth_date' => '1980-01-15', 'email' => null, 'mobile' => null]);
+        $this->patient->update(['email' => null, 'mobile' => null]);
         $this->page()->call('sendQuestionnaire', 'roland_morris', 'email')->assertNotified('Il paziente non ha un indirizzo email')->assertReturned(null);
         $this->page()->call('sendQuestionnaire', 'roland_morris', 'whatsapp')->assertNotified('Il paziente non ha un cellulare valido');
         // A scale that does not exist or is not "Compilabile dal paziente".
@@ -160,25 +156,18 @@ class QuestionnaireTest extends TestCase
     }
 
     #[Test]
-    public function thePatientConfirmsTheBirthDateAndFillsInTheQuestionnaire(): void
+    public function thePatientOpensTheLinkAndFillsInTheQuestionnaire(): void
     {
+        $this->patient->update(['birth_date' => null]);
         $token = $this->sendByEmail();
         auth()->logout();
 
-        // Only the first name before the date of birth.
-        $this->get("/questionario/{$token}")->assertOk()
-            ->assertSee(['Ciao Mario', 'Data di nascita'])
-            ->assertDontSee(['Rossi', 'Roland', 'Lattice', '1980'])
-            ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
-
-        $this->post("/questionario/{$token}/verifica", ['birth_date' => '1980-02-15'])->assertSessionHasErrors('birth_date');
-        $this->assertSame(1, QuestionnaireRequest::sole()->failed_attempts);
-        $this->post("/questionario/{$token}", ['answers' => ['q1' => 'si']])->assertRedirect("/questionario/{$token}");
-
-        $this->post("/questionario/{$token}/verifica", ['birth_date' => '1980-01-15'])->assertRedirect("/questionario/{$token}");
+        // No date of birth asked: straight to the questions, nothing about the patient.
         $this->get("/questionario/{$token}")->assertOk()
             ->assertSee(['Roland and Morris Disability Questionnaire', 'Resto a casa per la maggior parte del tempo'])
-            ->assertDontSee(['Rossi', 'Lattice']);
+            ->assertDontSee(['Data di nascita', 'Rossi', 'Lattice'])
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+        $this->assertNotNull(QuestionnaireRequest::sole()->verified_at);
 
         // Only the questionnaire: the part of the physiotherapist is never on the page.
         $this->get("/questionario/{$token}")->assertDontSee(['Parte del terapista', 'Totale:', 'Osservazioni', 'INTERPRETAZIONE', 'Interpretazione', 'Lombalgia']);
@@ -211,7 +200,7 @@ class QuestionnaireTest extends TestCase
         $this->assertNull($request->token_hash);
         $this->assertSame($result->id, $request->result_id);
         $this->assertSame($result->id, $request->result()->id);
-        foreach (['questionnaire_wrong_birth_date', 'questionnaire_opened', 'questionnaire_completed'] as $event) {
+        foreach (['questionnaire_opened', 'questionnaire_completed'] as $event) {
             $this->assertTrue(AccessLog::where('event', $event)->whereNull('user_id')->exists(), $event);
         }
 
@@ -224,19 +213,8 @@ class QuestionnaireTest extends TestCase
     }
 
     #[Test]
-    public function tooManyWrongBirthDatesOrAnExpiredLinkStopIt(): void
+    public function anExpiredLinkStopsWorking(): void
     {
-        $token = $this->sendByEmail();
-        auth()->logout();
-
-        for ($i = 0; $i < QuestionnaireRequest::MAX_ATTEMPTS; $i++) {
-            $this->post("/questionario/{$token}/verifica", ['birth_date' => '2000-01-01']);
-        }
-        $this->get("/questionario/{$token}")->assertOk()->assertSee('Link non valido');
-        $this->post("/questionario/{$token}/verifica", ['birth_date' => '1980-01-15'])->assertRedirect("/questionario/{$token}");
-        $this->get("/questionario/{$token}")->assertSee('Link non valido');
-
-        $this->actingAs(User::role(User::PHYSIOTHERAPIST_ROLE)->first());
         $token = $this->sendByEmail();
         auth()->logout();
         $this->travel(QuestionnaireRequest::DAYS + 1)->days();

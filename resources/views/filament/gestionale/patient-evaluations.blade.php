@@ -258,7 +258,7 @@
                     <small class="gest-ev-message-count" x-text="message.length + ' / ' + contacts.messageMax"></small>
                     <div class="gest-ev-message-auto">
                         <strong>Aggiunto in automatico in fondo</strong>
-                        <p x-show="channel === 'email'">Il pulsante «Compila il questionario» e la nota: il link vale {{ \App\Models\QuestionnaireRequest::DAYS }} giorni, si può usare una sola volta e chiede la data di nascita.</p>
+                        <p x-show="channel === 'email'">Il pulsante «Compila il questionario» e la nota: il link vale {{ \App\Models\QuestionnaireRequest::DAYS }} giorni, si può usare una sola volta.</p>
                         <p x-show="channel === 'whatsapp'" x-text="contacts.linkNote"></p>
                     </div>
                     <p class="gest-ev-message-privacy">Il nome del questionario non viene scritto nel messaggio, per non rivelare dati sulla salute.</p>
@@ -329,7 +329,6 @@
                         <div class="gest-ev-description-body" x-html="described?.description"></div>
                     </div>
                 </div>
-                <p class="gest-ev-chooser-note" x-show="! contacts.birthDate">Per inviare il questionario inserisci la data di nascita del paziente: al paziente verrà chiesta per aprirlo.</p>
                 </div>
                 <div class="gest-ev-chooser-buttons" x-show="channel" x-cloak>
                     <button type="button" class="gest-hours-btn-light" x-on:click="channel = null">Indietro</button>
@@ -341,11 +340,11 @@
                 </div>
                 <div class="gest-ev-chooser-buttons" x-show="! channel">
                     <button type="button" class="gest-hours-btn-light" x-on:click="questionnaire = false">Annulla</button>
-                    <button type="button" class="gest-hours-btn" x-on:click="preview('email')" x-bind:disabled="! selected || sending || ! contacts.birthDate || ! contacts.email"
+                    <button type="button" class="gest-hours-btn" x-on:click="preview('email')" x-bind:disabled="! selected || sending || ! contacts.email"
                             x-bind:title="contacts.email ? 'Anteprima del messaggio per email' : 'Il paziente non ha un indirizzo email'">
                         <x-filament::icon icon="heroicon-m-envelope" class="gest-icon-sm gest-ev-send-icon" /> <span class="gest-ev-desktop-only">Invia per email</span><span class="gest-ev-mobile-only">Email</span>
                     </button>
-                    <button type="button" class="gest-hours-btn gest-ev-btn-whatsapp" x-on:click="preview('whatsapp')" x-bind:disabled="! selected || sending || ! contacts.birthDate || ! contacts.whatsapp"
+                    <button type="button" class="gest-hours-btn gest-ev-btn-whatsapp" x-on:click="preview('whatsapp')" x-bind:disabled="! selected || sending || ! contacts.whatsapp"
                             x-bind:title="contacts.whatsapp ? 'Anteprima del messaggio su WhatsApp' : 'Il paziente non ha un cellulare valido'">
                         <img class="gest-ev-send-icon" src="{{ asset('images/gestionale/whatsapp.png') }}" alt="" width="18" height="18"> <span class="gest-ev-desktop-only">Invia su WhatsApp</span><span class="gest-ev-mobile-only">WhatsApp</span>
                     </button>

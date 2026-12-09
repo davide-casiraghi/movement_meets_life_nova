@@ -251,7 +251,6 @@ trait ManagesEvaluationsTab
         return [
             'email' => filled($patient->email),
             'whatsapp' => $patient->whatsappNumber() !== null,
-            'birthDate' => $patient->birth_date !== null,
             // "Anteprima del messaggio": to whom, and the message proposed.
             'emailAddress' => (string) $patient->email,
             'mobile' => (string) $patient->mobile,

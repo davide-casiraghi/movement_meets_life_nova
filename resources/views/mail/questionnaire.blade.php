@@ -14,7 +14,7 @@ ti chiederei di compilare un breve questionario. Bastano pochi minuti.
 Compila il questionario
 </x-mail::button>
 
-Il link vale {{ $days }} giorni e si può usare una sola volta. Per proteggere i tuoi dati, prima di iniziare ti verrà chiesta la tua data di nascita.
+Il link vale {{ $days }} giorni e si può usare una sola volta.
 
 Se non ti aspettavi questa email, ignorala.
 </x-mail::patient-message>

@@ -12,8 +12,8 @@ use Illuminate\Support\Str;
 /**
  * A questionnaire sent to a patient ("Invia questionario" of the patient page): a link to
  * fill in a sheet of the Scale di valutazione without logging in. The link is the only key,
- * so only its hash is stored, it expires, it works once, and it asks for the patient's
- * date of birth first (MAX_ATTEMPTS mistakes and it stops working).
+ * so only its hash is stored, it expires and it works once. (The date of birth is no longer
+ * asked: failed_attempts and MAX_ATTEMPTS stay for the links sent before.)
  */
 class QuestionnaireRequest extends Model
 {

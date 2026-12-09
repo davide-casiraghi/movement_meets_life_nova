@@ -41,7 +41,6 @@ class Questionnaires
         return match (true) {
             ! self::scale($scaleKey) => 'Scheda non trovata',
             ! in_array($channel, QuestionnaireRequest::CHANNELS, true) => 'Canale non valido',
-            $patient->birth_date === null => 'Inserisci la data di nascita del paziente: serve per aprire il questionario',
             $channel === 'email' && blank($patient->email) => 'Il paziente non ha un indirizzo email',
             $channel === 'whatsapp' && $patient->whatsappNumber() === null => 'Il paziente non ha un cellulare valido',
             default => null,
@@ -186,7 +185,7 @@ class Questionnaires
     public static function linkNote(?string $url = null): string
     {
         return 'Compila il questionario qui: '.($url ?? '[link al questionario]')."\n"
-            .'Il link vale '.QuestionnaireRequest::DAYS.' giorni e ti verrà chiesta la tua data di nascita.';
+            .'Il link vale '.QuestionnaireRequest::DAYS.' giorni e si può usare una sola volta.';
     }
 
     private static function studioName(): string

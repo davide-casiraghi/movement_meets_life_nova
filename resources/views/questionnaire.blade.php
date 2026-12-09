@@ -1,5 +1,5 @@
 {{-- Page of the "Invia questionario" link: App\Http\Controllers\QuestionnaireController.
-     States: invalid, verify (date of birth), fill, done. Nothing about the patient but the first name. --}}
+     States: invalid, fill, done. Nothing about the patient but the first name. --}}
 <!doctype html>
 <html lang="it">
 <head>
@@ -42,24 +42,12 @@
     @if ($state === 'invalid')
         <main class="card">
             <h1>Link non valido</h1>
-            <p class="lead">Il link è scaduto, è già stato usato oppure la data di nascita è stata sbagliata troppe volte. Chiedi allo studio di inviarti un nuovo link.</p>
+            <p class="lead">Il link è scaduto oppure è già stato usato. Chiedi allo studio di inviarti un nuovo link.</p>
         </main>
     @elseif ($state === 'done')
         <main class="card">
             <h1>Grazie{{ $firstName ? ', '.$firstName : '' }}!</h1>
             <p class="lead">Il questionario è stato inviato allo studio. Puoi chiudere questa pagina.</p>
-        </main>
-    @elseif ($state === 'verify')
-        <main class="card">
-            <h1>Ciao {{ $questionnaire->patient->first_name }}</h1>
-            <p class="lead">Per proteggere i tuoi dati, prima di iniziare inserisci la tua data di nascita.</p>
-            <form method="post" action="{{ route('questionnaire.verify', ['token' => $token]) }}">
-                @csrf
-                <label for="birth_date">Data di nascita</label>
-                <input id="birth_date" type="date" name="birth_date" required max="{{ now()->format('Y-m-d') }}" autocomplete="bday">
-                @error('birth_date')<div class="error">{{ $message }}</div>@enderror
-                <button type="submit" class="btn">Continua</button>
-            </form>
         </main>
     @else
         <main class="card card-wide">
