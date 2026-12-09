@@ -333,9 +333,10 @@
                 <div class="gest-ev-chooser-buttons" x-show="channel" x-cloak>
                     <button type="button" class="gest-hours-btn-light" x-on:click="channel = null">Indietro</button>
                     <button type="button" class="gest-hours-btn" x-bind:class="channel === 'whatsapp' && 'gest-ev-btn-whatsapp'" x-on:click="send()" x-bind:disabled="sending || message.trim() === '' || (channel === 'email' && subject.trim() === '')">
-                        <span x-show="channel === 'email'" class="gest-ev-send-icon"><x-filament::icon icon="heroicon-m-envelope" class="gest-icon-sm" /></span>
-                        <img x-show="channel === 'whatsapp'" class="gest-ev-send-icon" src="{{ asset('images/gestionale/whatsapp.png') }}" alt="" width="18" height="18">
-                        <span x-text="channel === 'email' ? 'Invia' : 'Apri WhatsApp e invia'"></span>
+                        <x-filament::loading-indicator class="gest-icon-sm gest-ev-send-icon" x-show="sending" x-cloak />
+                        <span x-show="channel === 'email' && ! sending" class="gest-ev-send-icon"><x-filament::icon icon="heroicon-m-envelope" class="gest-icon-sm" /></span>
+                        <img x-show="channel === 'whatsapp' && ! sending" class="gest-ev-send-icon" src="{{ asset('images/gestionale/whatsapp.png') }}" alt="" width="18" height="18">
+                        <span x-text="sending ? 'Invio in corso…' : (channel === 'email' ? 'Invia' : 'Apri WhatsApp e invia')"></span>
                     </button>
                 </div>
                 <div class="gest-ev-chooser-buttons" x-show="! channel">

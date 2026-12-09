@@ -729,6 +729,20 @@
     .gest-dy-send-options button { display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 0.8rem; border: 1px solid #e5e7eb; border-radius: 0.5rem; background: #fff; text-align: left; color: #111827; }
     .gest-dy-send-options button:hover:not(:disabled) { border-color: var(--gest-accent); background: #f5f3ff; }
     .gest-dy-send-options button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .gest-dy-confirm.gest-dy-send { width: min(38rem, calc(100vw - 2rem)); max-width: none; text-align: left; }
+    .gest-dy-send .gest-dy-confirm-buttons { justify-content: flex-end; }
+    .gest-dy-send-loading { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: #4b5563; }
+    .gest-dy-send-message { display: flex; flex-direction: column; gap: 0.6rem; margin: 0.5rem 0 0.75rem; }
+    .gest-dy-send-message > p { margin: 0; font-size: 0.85rem; color: #4b5563; overflow-wrap: anywhere; }
+    .gest-dy-send-field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.85rem; font-weight: 600; color: #374151; }
+    .gest-dy-send-field input, .gest-dy-send-field textarea { width: 100%; padding: 0.5rem 0.75rem; border: 1px solid #d1d5db; border-radius: 0.45rem; font-size: 0.9rem; font-weight: 400; line-height: 1.45; color: #111827; }
+    .gest-dy-send-field textarea { resize: vertical; max-height: 55vh; }
+    .gest-dy-send-field input:focus, .gest-dy-send-field textarea:focus { outline: none; border-color: var(--gest-accent); box-shadow: 0 0 0 2px #c7d2fe; }
+    .gest-dy-send-count { align-self: flex-end; font-size: 0.75rem; color: #6b7280; }
+    .gest-dy-send-over { color: #b91c1c; font-weight: 600; }
+    .gest-dy-send-btn { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 1rem; border-radius: 0.45rem; background: var(--gest-accent); color: #fff; font-size: 0.875rem; font-weight: 600; }
+    .gest-dy-send-btn-whatsapp { background: #16a34a; }
+    .gest-dy-send-btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .gest-dy-send-options .gest-icon { flex: none; width: 1.25rem; height: 1.25rem; color: var(--gest-accent); }
     .gest-dy-send-options img { flex: none; }
     .gest-dy-send-options span { display: flex; flex-direction: column; }

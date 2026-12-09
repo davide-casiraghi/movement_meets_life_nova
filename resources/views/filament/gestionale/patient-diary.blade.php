@@ -96,34 +96,74 @@
     {{-- "Invia al paziente": by email (PDF attached) or WhatsApp (the text in the chat). --}}
     @php($patient = $this->getRecord())
     <div class="gest-pa-dialog-backdrop" x-show="dialog === 'send'" x-cloak>
-        <div class="gest-dy-confirm gest-dy-send" role="dialog" aria-modal="true" aria-labelledby="gest-dy-send-title" x-on:click.outside="if (! sending) dialog = null"
+        <div class="gest-dy-confirm gest-dy-send" role="dialog" aria-modal="true" aria-labelledby="gest-dy-send-title" x-on:click.outside="if (! sending && ! loading) dialog = null"
              x-data="{
-                sending: false,
-                async send(channel) {
-                    if (this.sending) { return; }
+                channel: null, message: '', subject: '', loading: false, sending: false,
+                max: { email: {{ \App\Services\Gestionale\TreatmentNoteSender::EMAIL_MAX }}, whatsapp: {{ \App\Services\Gestionale\TreatmentNoteSender::WHATSAPP_MAX }} },
+                init() { $watch('dialog', (value) => { if (value === 'send') { this.channel = null; } }); },
+                async choose(channel) {
+                    if (this.loading) { return; }
+                    this.loading = true;
+                    const proposed = await $wire.noteMessage(note);
+                    this.loading = false;
+                    this.message = proposed.message;
+                    this.subject = proposed.subject;
+                    this.channel = channel;
+                    this.$nextTick(() => this.$refs.message.focus());
+                },
+                get ready() { return this.message.trim() !== '' && this.message.length <= this.max[this.channel] && (this.channel !== 'email' || this.subject.trim() !== ''); },
+                async send() {
+                    if (this.sending || ! this.ready) { return; }
                     this.sending = true;
                     // WhatsApp: the tab is opened now (a tab opened after the answer would be blocked).
-                    const tab = channel === 'whatsapp' ? window.open('', '_blank') : null;
-                    const url = await $wire.sendNote(note, channel);
+                    const tab = this.channel === 'whatsapp' ? window.open('', '_blank') : null;
+                    const url = await $wire.sendNote(note, this.channel, this.message, this.channel === 'email' ? this.subject : null);
                     this.sending = false;
                     if (tab) { url ? (tab.location.href = url) : tab.close(); }
                     if (url !== null) { dialog = null; }
                 },
              }">
-            <h2 id="gest-dy-send-title">Invia il trattamento n° <span x-text="number"></span> al paziente</h2>
-            <p>Come vuoi inviarlo a {{ $patient->first_name }}?</p>
-            <div class="gest-dy-send-options">
-                <button type="button" x-on:click="send('email')" x-bind:disabled="sending" @disabled(blank($patient->email))>
-                    <x-filament::icon icon="heroicon-o-envelope" class="gest-icon" />
-                    <span><strong>Email</strong><small>{{ filled($patient->email) ? 'Con il PDF allegato, a '.$patient->email : 'Il paziente non ha un indirizzo email' }}</small></span>
-                </button>
-                <button type="button" x-on:click="send('whatsapp')" x-bind:disabled="sending" @disabled($patient->whatsappNumber() === null)>
-                    <img src="{{ asset('images/gestionale/whatsapp.png') }}" alt="" width="20" height="20">
-                    <span><strong>WhatsApp</strong><small>{{ $patient->whatsappNumber() !== null ? 'Apre la chat con il testo del trattamento già scritto' : 'Il paziente non ha un cellulare valido' }}</small></span>
-                </button>
+            <h2 id="gest-dy-send-title" x-text="channel ? 'Anteprima del messaggio' : 'Invia il trattamento n° ' + number + ' al paziente'"></h2>
+
+            {{-- Step 1: the channel. --}}
+            <template x-if="! channel">
+                <div>
+                    <p>Come vuoi inviarlo a {{ $patient->first_name }}?</p>
+                    <div class="gest-dy-send-options">
+                        <button type="button" x-on:click="choose('email')" x-bind:disabled="loading" @disabled(blank($patient->email))>
+                            <x-filament::icon icon="heroicon-o-envelope" class="gest-icon" />
+                            <span><strong>Email</strong><small>{{ filled($patient->email) ? 'A '.$patient->email : 'Il paziente non ha un indirizzo email' }}</small></span>
+                        </button>
+                        <button type="button" x-on:click="choose('whatsapp')" x-bind:disabled="loading" @disabled($patient->whatsappNumber() === null)>
+                            <img src="{{ asset('images/gestionale/whatsapp.png') }}" alt="" width="20" height="20">
+                            <span><strong>WhatsApp</strong><small>{{ $patient->whatsappNumber() !== null ? 'Al '.$patient->mobile : 'Il paziente non ha un cellulare valido' }}</small></span>
+                        </button>
+                    </div>
+                    <p class="gest-dy-send-loading" x-show="loading" x-cloak><x-filament::loading-indicator class="gest-icon-sm" /> Preparo il messaggio…</p>
+                </div>
+            </template>
+
+            {{-- Step 2: the message, editable. --}}
+            <div class="gest-dy-send-message" x-show="channel" x-cloak>
+                <p x-text="channel === 'email' ? {{ \Illuminate\Support\Js::from('Per email a '.$patient->email) }} : {{ \Illuminate\Support\Js::from('Su WhatsApp al '.$patient->mobile.': il messaggio lo invii tu dalla chat.') }}"></p>
+                <template x-if="channel === 'email'">
+                    <label class="gest-dy-send-field">Oggetto
+                        <input type="text" x-model="subject" maxlength="{{ \App\Services\Gestionale\TreatmentNoteSender::SUBJECT_MAX }}">
+                    </label>
+                </template>
+                <label class="gest-dy-send-field">Messaggio
+                    <textarea x-ref="message" rows="12" x-model="message"></textarea>
+                </label>
+                <small class="gest-dy-send-count" x-bind:class="channel && message.length > max[channel] && 'gest-dy-send-over'" x-text="channel ? message.length + ' / ' + max[channel] : ''"></small>
             </div>
+
             <div class="gest-dy-confirm-buttons">
-                <button type="button" class="gest-dy-confirm-cancel" x-on:click="dialog = null" x-bind:disabled="sending">Annulla</button>
+                <button type="button" class="gest-dy-confirm-cancel" x-show="! channel" x-on:click="dialog = null" x-bind:disabled="loading">Annulla</button>
+                <button type="button" class="gest-dy-confirm-cancel" x-show="channel" x-cloak x-on:click="channel = null" x-bind:disabled="sending">Indietro</button>
+                <button type="button" class="gest-dy-send-btn" x-show="channel" x-cloak x-bind:class="channel === 'whatsapp' && 'gest-dy-send-btn-whatsapp'" x-on:click="send()" x-bind:disabled="sending || ! ready">
+                    <x-filament::loading-indicator class="gest-icon-sm" x-show="sending" x-cloak />
+                    <span x-text="sending ? 'Invio in corso…' : (channel === 'email' ? 'Invia' : 'Apri WhatsApp e invia')"></span>
+                </button>
             </div>
         </div>
     </div>

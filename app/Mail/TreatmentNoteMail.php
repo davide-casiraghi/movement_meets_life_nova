@@ -3,34 +3,24 @@
 namespace App\Mail;
 
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
-/** A treatment of the Diario trattamenti sent to the patient, with the PDF attached. */
+/** A treatment of the Diario trattamenti sent to the patient: the text written in "Invia al paziente". */
 class TreatmentNoteMail extends Mailable
 {
     public function __construct(
-        public string $firstName,
-        public string $date,
-        private string $pdf,
-        private string $filename,
-        // Who signs the email: the first name of the physiotherapist, or the practice.
-        public string $signature = '',
+        public string $customSubject,
+        public string $body,
     ) {}
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Il tuo trattamento del '.$this->date);
+        return new Envelope(subject: $this->customSubject);
     }
 
     public function content(): Content
     {
         return new Content(markdown: 'mail.treatment-note');
-    }
-
-    public function attachments(): array
-    {
-        return [Attachment::fromData(fn () => $this->pdf, $this->filename)->withMime('application/pdf')];
     }
 }

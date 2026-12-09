@@ -7,56 +7,30 @@ use App\Models\AccessLog;
 use App\Models\TreatmentNote;
 use App\Support\Gestionale\Studio;
 use App\Support\TemplateHtml;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Mail;
 use InvalidArgumentException;
 
 /**
- * "Invia al paziente" of the Diario trattamenti: by email with the treatment as a PDF attached, or
- * on WhatsApp with the text of the treatment already written (sent from WhatsApp by the
- * physiotherapist). Every sending goes to the access log.
+ * "Invia al paziente" of the Diario trattamenti: the treatment as a text message, proposed by
+ * defaultMessage() and changed by the physiotherapist before sending. By email it is sent right
+ * away; on WhatsApp the chat opens with the text ready (sent from WhatsApp). Every sending goes
+ * to the access log.
  */
 class TreatmentNoteSender
 {
     /** wa.me links much longer than this are not opened by every browser and phone. */
     public const WHATSAPP_MAX = 4000;
 
-    public static function sendByEmail(TreatmentNote $note): void
+    public const EMAIL_MAX = 20000;
+
+    public const SUBJECT_MAX = 150;
+
+    public static function defaultSubject(TreatmentNote $note): string
     {
-        $patient = $note->patient;
-        if (blank($patient->email)) {
-            throw new InvalidArgumentException('Il paziente non ha un indirizzo email');
-        }
-
-        Mail::to($patient->email)->send(new TreatmentNoteMail(
-            firstName: trim((string) $patient->first_name),
-            date: self::date($note),
-            pdf: self::pdf($note),
-            filename: 'trattamento-'.$note->treated_on->format('Y-m-d').'.pdf',
-            signature: Studio::senderName() ?: (string) Studio::config()['name'],
-        ));
-
-        AccessLog::record('treatment_note_sent', $note, ['channel' => 'email']);
+        return 'Il tuo trattamento del '.self::date($note);
     }
 
-    /** The wa.me address with the message ready. */
-    public static function whatsappUrl(TreatmentNote $note): string
-    {
-        $number = $note->patient->whatsappNumber();
-        if ($number === null) {
-            throw new InvalidArgumentException('Il paziente non ha un cellulare valido');
-        }
-        $text = self::whatsappText($note);
-        if (mb_strlen($text) > self::WHATSAPP_MAX) {
-            throw new InvalidArgumentException('Il trattamento è troppo lungo per WhatsApp: invialo per email');
-        }
-
-        AccessLog::record('treatment_note_sent', $note, ['channel' => 'whatsapp']);
-
-        return 'https://wa.me/'.$number.'?text='.rawurlencode($text);
-    }
-
-    public static function whatsappText(TreatmentNote $note): string
+    public static function defaultMessage(TreatmentNote $note): string
     {
         $sender = Studio::senderName();
 
@@ -66,15 +40,40 @@ class TreatmentNoteSender
             .'A presto'.($sender !== '' ? ",\n{$sender}" : '!');
     }
 
-    public static function pdf(TreatmentNote $note): string
+    /** Why it cannot be sent by this channel with this message and subject, or null. */
+    public static function problem(TreatmentNote $note, string $channel, string $message, ?string $subject = null): ?string
     {
-        return Pdf::loadView('pdf.treatment-note', [
-            'note' => $note,
-            'date' => self::date($note),
-            'patient' => $note->patient,
-            'studio' => (string) Studio::config()['name'],
-            'body' => TemplateHtml::sanitize($note->body),
-        ])->setPaper('a4')->output();
+        $patient = $note->patient;
+
+        return match (true) {
+            ! in_array($channel, ['email', 'whatsapp'], true) => 'Canale non valido',
+            $channel === 'email' && blank($patient->email) => 'Il paziente non ha un indirizzo email',
+            $channel === 'whatsapp' && $patient->whatsappNumber() === null => 'Il paziente non ha un cellulare valido',
+            trim($message) === '' => 'Scrivi il messaggio',
+            $channel === 'whatsapp' && mb_strlen($message) > self::WHATSAPP_MAX => 'Il messaggio è troppo lungo per WhatsApp (al massimo '.self::WHATSAPP_MAX.' caratteri): accorcialo o invialo per email',
+            $channel === 'email' && mb_strlen($message) > self::EMAIL_MAX => 'Il messaggio può avere al massimo '.self::EMAIL_MAX.' caratteri',
+            $channel === 'email' && trim((string) $subject) === '' => 'Scrivi l’oggetto dell’email',
+            $channel === 'email' && mb_strlen((string) $subject) > self::SUBJECT_MAX => 'L’oggetto può avere al massimo '.self::SUBJECT_MAX.' caratteri',
+            default => null,
+        };
+    }
+
+    /** Sends it by email, or returns the wa.me address with the message ready (null for email). */
+    public static function send(TreatmentNote $note, string $channel, string $message, ?string $subject = null): ?string
+    {
+        $message = trim(str_replace("\r\n", "\n", $message));
+        if ($problem = self::problem($note, $channel, $message, $subject)) {
+            throw new InvalidArgumentException($problem);
+        }
+
+        if ($channel === 'email') {
+            Mail::to($note->patient->email)->send(new TreatmentNoteMail(trim((string) $subject), $message));
+        }
+        AccessLog::record('treatment_note_sent', $note, ['channel' => $channel]);
+
+        return $channel === 'whatsapp'
+            ? 'https://wa.me/'.$note->patient->whatsappNumber().'?text='.rawurlencode($message)
+            : null;
     }
 
     /** The HTML of the editor as text: paragraphs and lines kept, list items with a bullet. */

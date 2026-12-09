@@ -15,7 +15,7 @@ use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/** "Invia al paziente" of the Diario trattamenti: email with the PDF, or WhatsApp with the text. */
+/** "Invia al paziente" of the Diario trattamenti: the text, changed before sending, by email or WhatsApp. */
 class DiarioInvioTest extends TestCase
 {
     use RefreshDatabase;
@@ -49,31 +49,39 @@ class DiarioInvioTest extends TestCase
     }
 
     #[Test]
-    public function theTreatmentIsSentByEmailWithThePdf(): void
+    public function theMessageIsProposedAndSentByEmailAsChanged(): void
     {
-        $this->page()
-            ->assertSee(['Invia al paziente', 'Con il PDF allegato, a mario@example.test'])
-            ->call('sendNote', $this->note->id, 'email')
+        $page = $this->page()->assertSee(['Invia al paziente', 'A mario@example.test']);
+
+        $proposed = $page->call('noteMessage', $this->note->id)->effects['returns'][0];
+        $this->assertSame('Il tuo trattamento del 09/12/2026', $proposed['subject']);
+        $this->assertStringStartsWith("Ciao Mario,\n\nti invio il trattamento del 09/12/2026:\n\nMobilizzazione lombare\n• Esercizio 1\n• Esercizio 2", $proposed['message']);
+
+        $page->call('sendNote', $this->note->id, 'email', '   ', 'Oggetto')->assertReturned(null)->assertNotified('Scrivi il messaggio')
+            ->call('sendNote', $this->note->id, 'email', 'Ciao', ' ')->assertReturned(null)->assertNotified('Scrivi l’oggetto dell’email');
+        Mail::assertNothingSent();
+
+        $page->call('sendNote', $this->note->id, 'email', "Ciao Mario,\n\nesercizi cambiati da me.", 'Il trattamento di oggi')
             ->assertReturned('')
             ->assertNotified('Trattamento inviato per email a mario@example.test');
 
         Mail::assertSent(TreatmentNoteMail::class, fn (TreatmentNoteMail $mail) => $mail->hasTo('mario@example.test')
-            && $mail->hasSubject('Il tuo trattamento del 09/12/2026')
-            && $mail->attachments()[0]->as === 'trattamento-2026-12-09.pdf');
-        $this->assertStringStartsWith('%PDF', TreatmentNoteSender::pdf($this->note));
+            && $mail->hasSubject('Il trattamento di oggi')
+            && str_contains($mail->render(), 'esercizi cambiati da me.'));
         $this->assertDatabaseHas('access_logs', ['event' => 'treatment_note_sent', 'subject_id' => $this->note->id]);
     }
 
     #[Test]
-    public function onWhatsappTheChatOpensWithTheText(): void
+    public function onWhatsappTheChatOpensWithTheMessage(): void
     {
-        $url = $this->page()->call('sendNote', $this->note->id, 'whatsapp')->effects['returns'][0];
+        $url = $this->page()->call('sendNote', $this->note->id, 'whatsapp', "Ciao Mario,\nesercizi di oggi")->effects['returns'][0];
 
-        $this->assertStringStartsWith('https://wa.me/393331234567?text=', $url);
-        $text = rawurldecode(substr($url, strpos($url, '=') + 1));
-        $this->assertStringContainsString("Ciao Mario,\n\nti invio il trattamento del 09/12/2026:\n\nMobilizzazione lombare\n• Esercizio 1\n• Esercizio 2", $text);
+        $this->assertSame('https://wa.me/393331234567?text='.rawurlencode("Ciao Mario,\nesercizi di oggi"), $url);
         Mail::assertNothingSent();
         $this->assertDatabaseHas('access_logs', ['event' => 'treatment_note_sent', 'subject_id' => $this->note->id]);
+
+        $this->page()->call('sendNote', $this->note->id, 'whatsapp', str_repeat('a', TreatmentNoteSender::WHATSAPP_MAX + 1))
+            ->assertReturned(null)->assertNotified('Il messaggio è troppo lungo per WhatsApp (al massimo '.TreatmentNoteSender::WHATSAPP_MAX.' caratteri): accorcialo o invialo per email');
     }
 
     #[Test]
@@ -83,8 +91,8 @@ class DiarioInvioTest extends TestCase
 
         $this->page()
             ->assertSee(['Il paziente non ha un indirizzo email', 'Il paziente non ha un cellulare valido'])
-            ->call('sendNote', $this->note->id, 'email')->assertReturned(null)->assertNotified('Il paziente non ha un indirizzo email')
-            ->call('sendNote', $this->note->id, 'whatsapp')->assertReturned(null)->assertNotified('Il paziente non ha un cellulare valido');
+            ->call('sendNote', $this->note->id, 'email', 'Ciao', 'Oggetto')->assertReturned(null)->assertNotified('Il paziente non ha un indirizzo email')
+            ->call('sendNote', $this->note->id, 'whatsapp', 'Ciao')->assertReturned(null)->assertNotified('Il paziente non ha un cellulare valido');
 
         Mail::assertNothingSent();
         $this->assertDatabaseMissing('access_logs', ['event' => 'treatment_note_sent']);

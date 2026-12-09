@@ -1,8 +1,6 @@
 <x-mail::patient-message>
-Ciao {{ $firstName }},
+@foreach (preg_split('/\n\s*\n/', $body) as $paragraph)
+{!! nl2br(e($paragraph)) !!}
 
-in allegato trovi il trattamento del {{ $date }}.
-
-A presto,<br>
-{{ $signature ?: 'lo studio' }}
+@endforeach
 </x-mail::patient-message>

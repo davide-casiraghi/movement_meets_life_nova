@@ -97,24 +97,32 @@ trait ManagesTreatmentDiary
         Notification::make()->title('Trattamento n° '.$note->number.' eliminato')->success()->send();
     }
 
-    /**
-     * "Invia al paziente": by email (the PDF attached, sent now) or WhatsApp (returns the wa.me
-     * address with the text ready). Returns null when it was not sent.
-     */
-    public function sendNote(int $id, string $channel): ?string
+    /** "Invia al paziente": the message and the email subject proposed, to be changed before sending. */
+    public function noteMessage(int $id): array
     {
         $note = $this->ownNote($id);
         abort_unless(auth()->user()->can('view', $note), 403);
 
-        try {
-            if ($channel === 'whatsapp') {
-                return TreatmentNoteSender::whatsappUrl($note);
-            }
-            TreatmentNoteSender::sendByEmail($note);
-        } catch (\InvalidArgumentException $e) {
-            Notification::make()->title($e->getMessage())->danger()->send();
+        return ['message' => TreatmentNoteSender::defaultMessage($note), 'subject' => TreatmentNoteSender::defaultSubject($note)];
+    }
+
+    /**
+     * Sends the message written in "Invia al paziente": by email right away (returns ''), on
+     * WhatsApp returns the wa.me address with the text ready. Null when it was not sent.
+     */
+    public function sendNote(int $id, string $channel, string $message, ?string $subject = null): ?string
+    {
+        $note = $this->ownNote($id);
+        abort_unless(auth()->user()->can('view', $note), 403);
+
+        if ($problem = TreatmentNoteSender::problem($note, $channel, $message, $subject)) {
+            Notification::make()->title($problem)->danger()->send();
 
             return null;
+        }
+
+        try {
+            $url = TreatmentNoteSender::send($note, $channel, $message, $subject);
         } catch (\Throwable $e) {
             report($e);
             Notification::make()->title('Invio non riuscito')->body('Riprova tra poco.')->danger()->send();
@@ -122,9 +130,11 @@ trait ManagesTreatmentDiary
             return null;
         }
 
-        Notification::make()->title('Trattamento inviato per email a '.$note->patient->email)->success()->send();
+        if ($channel === 'email') {
+            Notification::make()->title('Trattamento inviato per email a '.$note->patient->email)->success()->send();
+        }
 
-        return '';
+        return $url ?? '';
     }
 
     /** Other physiotherapists of the practice, for "Condividi" (sharing itself is not built yet). */
