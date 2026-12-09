@@ -55,7 +55,7 @@ class AchillesRupture extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-03';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -89,5 +89,10 @@ class AchillesRupture extends Scale
             self::zeroToTen(9, 'Ha difficoltà durante le attività che includono i salti?', self::HINT),
             self::zeroToTen(10, 'E’ limitato quando esegue lavori pesanti?', self::HINT),
         ];
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Da 0 a 100, più alto è meglio (100 = nessun sintomo né limitazione). Minima variazione rilevabile: circa 7 punti (Carmont et al. 2013); una minima variazione clinicamente rilevante (MCID) non è ancora stabilita.';
     }
 }

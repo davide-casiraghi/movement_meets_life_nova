@@ -56,7 +56,7 @@ class Tampa extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-03';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -109,5 +109,10 @@ class Tampa extends Scale
             'tsk1' => ['label' => 'TSK 1 (1, 2, 10, 14, 15, 17)', 'items' => ['q1', 'q2', 'q10', 'q14', 'q15', 'q17'], 'sum' => true],
             'tsk2' => ['label' => 'TSK 2 (3, 5, 6, 7, 9, 11, 13)', 'items' => ['q3', 'q5', 'q6', 'q7', 'q9', 'q11', 'q13'], 'sum' => true],
         ];
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Da 13 a 52, più alto = più paura del movimento. Per la versione a 13 domande non esiste un cut-off condiviso (il noto > 37 riguarda la versione a 17 domande). Minima variazione importante nella versione italiana: 5,5 punti, o il 18% (Monticone et al. 2016, lombalgia cronica).';
     }
 }

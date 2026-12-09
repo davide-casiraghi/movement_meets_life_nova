@@ -68,7 +68,7 @@ class RotatorCuff extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-08';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -175,5 +175,10 @@ class RotatorCuff extends Scale
     {
         return 'Media delle domande a cui il paziente ha risposto, ognuna da 0 a 100: da 0 (qualità di vita peggiore) a 100 (nessun problema alla spalla). '
             .'Le sezioni B (lavoro) e C (sport) si saltano se non riguardano il paziente.';
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Da 0 a 100, più alto è meglio (100 = nessun problema alla spalla). Minima variazione clinicamente rilevante (MCID): da 7 a 14 punti (Eubank et al. 2017).';
     }
 }

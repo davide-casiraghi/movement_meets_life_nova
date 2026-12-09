@@ -58,7 +58,7 @@ class HamstringTendon extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-03';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -110,5 +110,10 @@ class HamstringTendon extends Scale
                 'C' => ['Se ha dolore che le impedisce di completare l’allenamento nelle attività sportive, per quanto tempo riesce ad allenarsi?', $minutes(['Per niente', '1-10 minuti', '11-20 minuti', '21-30 minuti', 'Più di 30 minuti'], [0, 2, 5, 7, 10])],
             ]),
         ];
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Da 0 a 100, più alto è meglio: le persone sane ottengono in media circa 99. Minima variazione clinicamente rilevante (MCID): 22 punti (Cacchio et al. 2014).';
     }
 }

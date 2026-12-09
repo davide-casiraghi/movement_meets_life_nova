@@ -91,7 +91,7 @@ class Cait extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-03';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -139,7 +139,26 @@ class Cait extends Scale
     public static function domainsNote(): ?string
     {
         return 'Ogni caviglia da 0 a 30: 30 = nessuna instabilità, più basso = instabilità più grave. '
-            .'Cut-off della versione italiana: ≤ 24,75 indica instabilità cronica di caviglia (originale inglese: ≤ 27,5, poi ricalibrato a 25). '
-            .'Minima variazione rilevabile (MDC individuale): circa 8-9 punti.';
+            .'Cut-off della versione italiana: ≤ 24,75 indica instabilità cronica di caviglia (originale inglese: ≤ 27,5, poi ricalibrato a 25).';
+    }
+
+    /** The cut-off of the Italian version (≤ 24,75, Contri et al. 2023), for each ankle (one band highlighted for each). */
+    public static function interpretations(): array
+    {
+        return [
+            ['min' => 0, 'max' => 24.75, 'on' => 'left', 'group' => 'left', 'label' => 'Caviglia sinistra da 0 a 24: instabilità cronica',
+                'text' => 'Sotto il cut-off della versione italiana (≤ 24,75): instabilità cronica di caviglia.'],
+            ['min' => 24.76, 'max' => 30, 'on' => 'left', 'group' => 'left', 'label' => 'Caviglia sinistra da 25 a 30: nessuna instabilità',
+                'text' => 'Sopra il cut-off: nessuna instabilità cronica di caviglia.'],
+            ['min' => 0, 'max' => 24.75, 'on' => 'right', 'group' => 'right', 'label' => 'Caviglia destra da 0 a 24: instabilità cronica',
+                'text' => 'Sotto il cut-off della versione italiana (≤ 24,75): instabilità cronica di caviglia.'],
+            ['min' => 24.76, 'max' => 30, 'on' => 'right', 'group' => 'right', 'label' => 'Caviglia destra da 25 a 30: nessuna instabilità',
+                'text' => 'Sopra il cut-off: nessuna instabilità cronica di caviglia.'],
+        ];
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Più alto è meglio (30 = nessuna instabilità). Minima variazione rilevabile per il singolo paziente: circa 8-9 punti.';
     }
 }

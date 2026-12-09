@@ -54,7 +54,7 @@ class Barthel extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-04';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -135,5 +135,27 @@ class Barthel extends Scale
     public static function totalNote(): ?string
     {
         return 'Da 0 a 100: la somma indica il grado di autonomia del paziente nelle attività di vita quotidiana; più alto = più indipendente.';
+    }
+
+    /** Shah, Vanclay e Cooper (J Clin Epidemiol 1989): the bands of dependence of the Barthel Index (0-100). */
+    public static function interpretations(): array
+    {
+        return [
+            ['min' => 0, 'max' => 20, 'label' => 'Da 0 a 20: dipendenza totale',
+                'text' => 'Il paziente ha bisogno di aiuto in tutte o quasi tutte le attività della vita quotidiana (Shah et al. 1989).'],
+            ['min' => 21, 'max' => 60, 'label' => 'Da 21 a 60: dipendenza grave',
+                'text' => 'Il paziente ha bisogno di aiuto nella maggior parte delle attività della vita quotidiana.'],
+            ['min' => 61, 'max' => 90, 'label' => 'Da 61 a 90: dipendenza moderata',
+                'text' => 'Il paziente svolge da solo molte attività, ma ha bisogno di aiuto in alcune.'],
+            ['min' => 91, 'max' => 99, 'label' => 'Da 91 a 99: dipendenza lieve',
+                'text' => 'Il paziente è quasi del tutto autonomo; ha bisogno di poco aiuto o di supervisione.'],
+            ['min' => 100, 'max' => 100, 'label' => '100: indipendenza',
+                'text' => 'Il paziente è autonomo in tutte le attività valutate (non significa che possa vivere da solo: la scala non valuta, per esempio, cucinare o le faccende domestiche).'],
+        ];
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Più alto è meglio. Minima variazione clinicamente rilevante dopo un ictus: 1,85 punti sulla versione da 0 a 20 (Hsieh et al. 2007), cioè circa 9 punti su 100.';
     }
 }

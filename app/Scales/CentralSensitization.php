@@ -71,7 +71,7 @@ class CentralSensitization extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-03';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -156,5 +156,10 @@ class CentralSensitization extends Scale
             ['min' => 60, 'max' => 100, 'label' => 'Da 60 a 100: estremo',
                 'text' => 'Sintomi di sensibilizzazione centrale numerosi e frequenti.'],
         ];
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Più alto = più sintomi di sensibilizzazione centrale. La soglia di 40 orienta il ragionamento clinico, ma non fa diagnosi. Una minima variazione clinicamente rilevante (MCID) non è stabilita: confronta il punteggio nel tempo.';
     }
 }

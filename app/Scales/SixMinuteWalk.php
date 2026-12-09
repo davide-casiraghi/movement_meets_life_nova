@@ -53,7 +53,7 @@ class SixMinuteWalk extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-03';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -97,7 +97,11 @@ class SixMinuteWalk extends Scale
 
     public static function resultsNote(): ?string
     {
-        return 'Non esiste un valore soglia unico: confronta la distanza con i valori attesi per età, sesso, altezza e peso e con i test precedenti. '
-            .'Nelle malattie respiratorie croniche una variazione di 25-33 m è considerata clinicamente rilevante (Holland et al. 2014).';
+        return 'Non esiste un valore soglia unico: confronta la distanza con i valori attesi per età, sesso, altezza e peso e con i test precedenti.';
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Più lunga è la distanza, meglio è. Negli adulti sani (40-80 anni) la distanza attesa si calcola dalle equazioni di Enright e Sherrill (1998), con altezza, peso, età e sesso. Variazione clinicamente rilevante: 25-33 m nelle malattie respiratorie croniche (Holland et al. 2014); negli anziani circa 20 m è un piccolo cambiamento significativo (Perera et al. 2006).';
     }
 }

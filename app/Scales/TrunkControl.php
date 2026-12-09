@@ -61,7 +61,7 @@ class TrunkControl extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-03';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -92,5 +92,10 @@ class TrunkControl extends Scale
     public static function totalNote(): ?string
     {
         return 'Da 0 a 100, più alto è meglio: ogni attività vale 25 (normale), 12 (con strategie particolari o compensi non neuromuscolari) o 0 (incapace senza aiuto).';
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Da 0 a 100, più alto è meglio. Nello studio originale i pazienti che camminavano senza aiuto avevano una mediana di 61 punti (Collin e Wade 1990); più è buono il controllo del tronco all’inizio, migliore è il recupero del cammino (Franchignoni et al. 1997). Nei pazienti cronici molti raggiungono il massimo (effetto tetto). Una minima variazione clinicamente rilevante (MCID) non è stabilita.';
     }
 }

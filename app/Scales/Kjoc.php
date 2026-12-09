@@ -56,7 +56,7 @@ class Kjoc extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-08';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -138,5 +138,10 @@ class Kjoc extends Scale
     public static function totalNote(): ?string
     {
         return 'Somma delle 10 domande (ognuna da 0 a 10, con un decimale: la distanza in mm della X dall’inizio della linea di 10 cm, diviso 10): da 0 a 100, più alto è meglio (100 = nessun problema al braccio). Le domande sull’anamnesi non entrano nel punteggio.';
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Da 0 a 100, più alto è meglio: gli atleti overhead senza disturbi ottengono di solito più di 90. Nei lanciatori giovani un punteggio sotto 90 a inizio stagione è stato associato a un rischio di infortunio circa 3,5 volte maggiore. Una minima variazione clinicamente rilevante (MCID) non è stabilita.';
     }
 }

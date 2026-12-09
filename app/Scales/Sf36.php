@@ -73,7 +73,7 @@ class Sf36 extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-03';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -163,5 +163,10 @@ class Sf36 extends Scale
             'mh' => ['label' => 'Salute mentale', 'items' => ['q24', 'q25', 'q26', 'q28', 'q30']],
             'ht' => ['label' => 'Cambiamento della salute rispetto a un anno fa', 'items' => ['q2']],
         ];
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Ogni dominio da 0 a 100, più alto è meglio; non c’è un punteggio totale. Confronta ogni dominio nel tempo e con i valori normativi della popolazione italiana per età e sesso (Apolone e Mosconi 1998). La minima variazione rilevante cambia secondo il dominio e la popolazione.';
     }
 }

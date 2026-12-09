@@ -57,7 +57,7 @@ class GlutealTendon extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-03';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -142,5 +142,10 @@ class GlutealTendon extends Scale
                 'C' => ['Non avverte dolore durante l’attività fisica come camminare, fare la spesa, correre o svolgere altra attività in carico. Se questo è il caso, per quanto tempo svolge quotidianamente queste attività?', $minutes([6, 12, 18, 24, 30], $home)],
             ]),
         ];
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Da 0 a 100, più alto è meglio: quasi tutte le persone senza disturbi ottengono il massimo (Fearon et al. 2015; media 96-98 nelle validazioni danese e olandese). Una minima variazione clinicamente rilevante di 29 punti è stata stimata solo dopo la riparazione chirurgica degli abduttori; nel trattamento conservativo non è stabilita.';
     }
 }

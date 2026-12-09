@@ -58,7 +58,7 @@ class Fabq extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-03';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -132,5 +132,28 @@ class Fabq extends Scale
             ."\n\n".'Adattamenti: "cerchi un numero" è diventato "selezioni un numero"; il "SUO mal di schiena" è in maiuscolo perché nell’originale "your" è in corsivo.'
             ."\n\n".'Le domande sul lavoro (6-16) sono obbligatorie come nell’originale: anche un paziente che non lavora (per esempio in pensione) deve rispondere.'
             ."\n\n".'Non ci sono soglie di interpretazione: quelle citate in letteratura vengono da studi diversi e non fanno parte del questionario.';
+    }
+
+    /**
+     * The cut-offs most used for the two subscales (one band highlighted for each): FABQ-PA > 14
+     * (Burton et al. 1999), FABQ-W > 34 (Fritz e George 2002, risk of not going back to work).
+     */
+    public static function interpretations(): array
+    {
+        return [
+            ['min' => 0, 'max' => 14, 'on' => 'physical', 'group' => 'physical', 'label' => 'Attività fisica (FABQ-PA) da 0 a 14',
+                'text' => 'Credenze di paura ed evitamento per l’attività fisica non elevate.'],
+            ['min' => 15, 'max' => 24, 'on' => 'physical', 'group' => 'physical', 'label' => 'Attività fisica (FABQ-PA) da 15 a 24: elevate',
+                'text' => 'Credenze di paura ed evitamento per l’attività fisica elevate (cut-off > 14, Burton et al. 1999): associate a un rischio maggiore di dolore persistente e disabilità.'],
+            ['min' => 0, 'max' => 34, 'on' => 'work', 'group' => 'work', 'label' => 'Lavoro (FABQ-W) da 0 a 34',
+                'text' => 'Credenze di paura ed evitamento legate al lavoro non elevate.'],
+            ['min' => 35, 'max' => 42, 'on' => 'work', 'group' => 'work', 'label' => 'Lavoro (FABQ-W) da 35 a 42: elevate',
+                'text' => 'Credenze di paura ed evitamento legate al lavoro elevate (cut-off > 34, Fritz e George 2002): rischio maggiore di non tornare al lavoro.'],
+        ];
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Più alto = credenze di paura ed evitamento più forti. Minima variazione clinicamente rilevante nella versione italiana: 4 punti per l’attività fisica e 7 per il lavoro (Monticone et al.).';
     }
 }

@@ -59,7 +59,7 @@ class Prwhe extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-03';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -163,5 +163,10 @@ class Prwhe extends Scale
     {
         return 'Dolore (0-50) + metà della Funzione (0-50) = 0-100: quanto più il punteggio totale si avvicina a zero, migliore è lo stato della mano (0 = ottimo stato di salute, 100 = pessimo stato di salute). '
             .'L’aspetto estetico non entra nel punteggio.';
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Da 0 a 100, più basso è meglio. Minima variazione clinicamente rilevante (MCID): circa 11,5 punti nelle fratture del radio distale (Walenkamp et al. 2015).';
     }
 }

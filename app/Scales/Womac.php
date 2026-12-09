@@ -59,7 +59,7 @@ class Womac extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-03';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -129,5 +129,10 @@ class Womac extends Scale
     public static function domainsNote(): ?string
     {
         return 'Ogni risposta da 0 (nessuno) a 4 (estrema): più alto è il punteggio, maggiori sono dolore, rigidità e limitazioni.';
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Più basso è meglio (dolore 0-20, rigidità 0-8, funzione 0-68). La minima variazione clinicamente rilevante cambia molto tra gli studi: come riferimento, un miglioramento di circa il 20-26% rispetto all’inizio (Tubach et al. 2005). Confronta il punteggio nel tempo.';
     }
 }

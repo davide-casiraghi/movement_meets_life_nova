@@ -56,7 +56,7 @@ class Oswestry extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-03';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -181,5 +181,10 @@ class Oswestry extends Scale
             ['min' => 81, 'max' => 100, 'label' => 'Da 81% a 100%',
                 'text' => 'Questi pazienti sono costretti a letto oppure stanno esagerando i sintomi.'],
         ];
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Più basso è meglio. Variazione clinicamente rilevante: 10 punti, o un miglioramento del 30% rispetto all’inizio (Ostelo et al. 2008).';
     }
 }

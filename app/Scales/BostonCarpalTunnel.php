@@ -60,7 +60,7 @@ class BostonCarpalTunnel extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-03';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -131,5 +131,10 @@ class BostonCarpalTunnel extends Scale
     public static function domainsNote(): ?string
     {
         return 'Ogni parte è la media delle risposte date, da 1 (nessun sintomo, nessuna difficoltà) a 5 (sintomi più gravi, attività impossibile).';
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Ogni parte da 1 a 5, più basso è meglio. La minima variazione clinicamente rilevante cambia molto tra gli studi (per esempio circa 1,5 punti dopo l’intervento di decompressione, meno nel trattamento conservativo): confronta il punteggio nel tempo.';
     }
 }

@@ -110,3 +110,5 @@
     .gest-scale-interpretation h4 { margin: 1.25rem 0 0.5rem; font-size: 0.95rem; font-weight: 700; text-transform: uppercase; color: #111827; }
     .gest-scale-interpretation p { margin: 0.4rem 0; padding: 0.5rem 0.75rem; border: 1px solid transparent; border-radius: 0.35rem; font-size: 0.9rem; line-height: 1.45; }
     .gest-scale-interpretation p.gest-scale-range-on { border-color: #3b82f6; background: #eff6ff; }
+    .gest-scale-interpretation p.gest-scale-no-bands { color: #374151; }
+    .gest-scale-interpretation p.gest-scale-reading { margin-top: 0.75rem; border-color: #e5e7eb; background: #f9fafb; color: #374151; }

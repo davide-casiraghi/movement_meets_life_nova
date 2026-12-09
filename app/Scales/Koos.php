@@ -79,7 +79,7 @@ class Koos extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-03';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -168,5 +168,10 @@ class Koos extends Scale
     public static function domainsNote(): ?string
     {
         return 'Ogni sottoscala da 0 (problemi estremi) a 100 (nessun problema): 100 − media delle risposte (da 0 a 4) × 25. Si calcola con al massimo 2 risposte mancanti; il KOOS non ha un punteggio totale.';
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Ogni sottoscala da 0 a 100, più alto è meglio. Una variazione di 8-10 punti è considerata clinicamente rilevante (Roos e Lohmander 2003); studi più recenti nell’artrosi di ginocchio indicano 10-15 punti, secondo la sottoscala.';
     }
 }

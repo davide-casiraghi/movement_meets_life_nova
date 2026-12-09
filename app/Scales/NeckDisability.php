@@ -54,7 +54,7 @@ class NeckDisability extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-08';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -96,7 +96,7 @@ class NeckDisability extends Scale
     public static function totalNote(): ?string
     {
         return 'Ogni sezione vale da 0 a 5 punti (totale 0-50); il punteggio è in percentuale sulle sezioni a cui il paziente ha risposto: più è alto, maggiore è la disabilità. '
-            .'Interpretazione secondo Vernon e Mior (1991). La minima variazione clinicamente rilevante (MCID) varia negli studi da circa 5 a 10 punti (10-20%), secondo la popolazione (Vernon 2008).';
+            .'Interpretazione secondo Vernon e Mior (1991).';
     }
 
     public static function instructions(): ?string
@@ -191,5 +191,10 @@ class NeckDisability extends Scale
             ]),
             self::text('comments', 'Commenti'),
         ];
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Più basso è meglio. La minima variazione clinicamente rilevante proposta dagli autori è di 5 punti su 50, cioè il 10% (Vernon e Mior 1991); altri studi indicano da circa 3,5 a 7,5 punti, secondo la popolazione.';
     }
 }

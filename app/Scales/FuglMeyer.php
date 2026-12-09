@@ -126,7 +126,7 @@ class FuglMeyer extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-04';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -356,5 +356,27 @@ class FuglMeyer extends Scale
             ."\n\n".'Nel modulo la valutazione motoria dell’arto inferiore ha le caselle sovrapposte: l’ordine qui (supino: riflessi e sinergie; seduto; eretto; seduto: riflessi; supino: coordinazione) è quello della scala originale.'
             ."\n\n".'Arto superiore, velocità del movimento: nel modulo il punteggio 1 è “prolungamento di 5-6”, mentre nell’arto inferiore e nella versione originale è “2-5 secondi”. È stato lasciato come nel modulo.'
             ."\n\n".'Riflessi da seduto dell’arto inferiore: il modulo scrive “medio plantare”; nella versione originale sono i flessori del ginocchio.';
+    }
+
+    /** Fugl-Meyer et al. (Scand J Rehabil Med 1980): the degree of the motor impairment, on the motor score (upper + lower limb, 0-100). */
+    public static function interpretations(): array
+    {
+        return [
+            ['min' => 0, 'max' => 49, 'on' => 'motor', 'label' => 'Punteggio motorio meno di 50: compromissione grave',
+                'text' => 'Compromissione motoria grave (Fugl-Meyer et al. 1980).'],
+            ['min' => 50, 'max' => 84, 'on' => 'motor', 'label' => 'Punteggio motorio da 50 a 84: compromissione marcata',
+                'text' => 'Compromissione motoria marcata.'],
+            ['min' => 85, 'max' => 94, 'on' => 'motor', 'label' => 'Punteggio motorio da 85 a 94: compromissione moderata',
+                'text' => 'Compromissione motoria moderata.'],
+            ['min' => 95, 'max' => 99, 'on' => 'motor', 'label' => 'Punteggio motorio da 95 a 99: compromissione lieve',
+                'text' => 'Compromissione motoria lieve.'],
+            ['min' => 100, 'max' => 100, 'on' => 'motor', 'label' => 'Punteggio motorio 100: nessuna compromissione',
+                'text' => 'Funzione motoria normale nei movimenti valutati.'],
+        ];
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Più alto è meglio. Minima variazione clinicamente rilevante dell’arto superiore (0-66): circa 4-7 punti nell’ictus cronico con deficit lieve-moderato (Page et al. 2012); circa 12 punti nei pazienti subacuti con deficit moderato-grave.';
     }
 }

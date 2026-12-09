@@ -87,7 +87,7 @@ class Lefs extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-04';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -120,7 +120,6 @@ class Lefs extends Scale
     public static function totalNote(): ?string
     {
         return 'Da 0 a 80: più alto = funzione migliore. In percentuale: (punteggio ÷ 80) × 100. '
-            .'Variazione minima clinicamente importante (MCID): circa 9 punti; cambiamento minimo rilevabile (MDC): circa 6 punti. '
             .'Se il paziente lascia un’attività senza risposta, chiedigli di completarla.';
     }
 
@@ -128,5 +127,10 @@ class Lefs extends Scale
     {
         return 'Traduzione italiana NON ufficiale della Lower Extremity Functional Scale (Binkley et al., 1999), presa dal modulo dello studio: non è la versione validata. '
             .'Per ricerca e documentazione formale è da preferire la versione italiana validata (Cacchio A, De Blasis E, Necozione S, et al. J Clin Epidemiol 2010;63(5):550-557).';
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Da 0 a 80, più alto è meglio. Minima variazione clinicamente rilevante (MCID): 9 punti (Binkley et al. 1999); minima variazione rilevabile: 9 punti nello studio originale, 6 in una revisione successiva (Mehta et al.).';
     }
 }

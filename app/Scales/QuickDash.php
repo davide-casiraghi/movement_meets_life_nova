@@ -60,7 +60,7 @@ class QuickDash extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-03';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -126,5 +126,10 @@ class QuickDash extends Scale
     public static function domainsNote(): ?string
     {
         return 'Punteggi da 0 (nessuna disabilità) a 100 (massima disabilità): (media delle risposte − 1) × 25. Il QuickDASH richiede almeno 10 risposte su 11, ogni modulo tutte e 4.';
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Da 0 a 100, più basso è meglio. Nella popolazione generale il punteggio cresce con l’età: in media circa 5 tra i 20 e i 29 anni, tra 13 (uomini) e 22 (donne) tra i 70 e i 79 anni (Aasheim e Finsen 2014). Minima variazione clinicamente rilevante (MCID): circa 8 punti nel dolore di spalla (Mintken et al. 2009); altri studi indicano fino a 14 punti.';
     }
 }

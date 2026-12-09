@@ -54,7 +54,7 @@ class TenMeterWalk extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-03';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -111,5 +111,10 @@ class TenMeterWalk extends Scale
             ['min' => 0.4, 'max' => 0.8, 'label' => 'Da 0,4 a 0,8 m/s', 'text' => 'Deambulazione limitata nella comunità.'],
             ['min' => 0.81, 'max' => 99, 'label' => 'Più di 0,8 m/s', 'text' => 'Deambulazione nella comunità.'],
         ];
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Più alta è la velocità, meglio è. Negli anziani una variazione di 0,05 m/s è un piccolo cambiamento significativo e 0,10 m/s un cambiamento sostanziale (Perera et al. 2006); dopo un ictus la minima variazione clinicamente rilevante è di circa 0,16 m/s.';
     }
 }

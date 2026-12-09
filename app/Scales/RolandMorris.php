@@ -54,7 +54,7 @@ class RolandMorris extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-03';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -110,6 +110,11 @@ class RolandMorris extends Scale
     /** The authors gave no levels of disability: no interpretation, how to read the change instead. */
     public static function totalNote(): ?string
     {
-        return 'Punteggio da 0 (nessuna disabilità) a 24 (disabilità massima). Valuta il cambiamento nel tempo: un miglioramento di circa il 30%, o di almeno 5 punti, è considerato clinicamente rilevante (Ostelo et al. 2008).';
+        return 'Punteggio da 0 (nessuna disabilità) a 24 (disabilità massima).';
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Più basso è meglio (0 = nessuna disabilità). Variazione clinicamente rilevante: almeno 5 punti, o un miglioramento del 30% rispetto all’inizio (Ostelo et al. 2008); alcuni studi indicano valori più bassi (2-3,5 punti).';
     }
 }

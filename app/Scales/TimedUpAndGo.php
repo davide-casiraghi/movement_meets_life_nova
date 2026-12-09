@@ -56,7 +56,7 @@ class TimedUpAndGo extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-04';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -104,5 +104,10 @@ class TimedUpAndGo extends Scale
     public static function therapistNote(): ?string
     {
         return 'Il protocollo e le istruzioni sono scritti da Claude (l’assistente AI del gestionale) dalla procedura standard del test, non presi da un modulo ufficiale. Il cut-off di 13,5 s vale per gli anziani a domicilio: in altre popolazioni (per esempio Parkinson, ictus) i valori di riferimento sono diversi.';
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Più basso è meglio. Confronta il tempo con le valutazioni precedenti: il cut-off di rischio di caduta cambia secondo la popolazione (vedi la nota per il terapista).';
     }
 }

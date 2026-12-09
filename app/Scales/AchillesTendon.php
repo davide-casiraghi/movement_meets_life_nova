@@ -59,7 +59,7 @@ class AchillesTendon extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-03';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -126,5 +126,10 @@ class AchillesTendon extends Scale
     private static function minutes(array $scores): array
     {
         return array_map(null, $scores, self::MINUTES);
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Da 0 a 100, più alto è meglio: le persone senza disturbi al tendine d’Achille ottengono in media 96-98. Minima variazione clinicamente rilevante (MCID): circa 6,5 punti (McCormack et al. 2015); minima variazione rilevabile: circa 7 punti.';
     }
 }

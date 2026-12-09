@@ -58,7 +58,7 @@ class Fash extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-03';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -117,5 +117,10 @@ class Fash extends Scale
         return 'Traduzione italiana NON ufficiale e non validata, fatta da Claude (l’assistente AI del gestionale) dalla versione francese FASH-F (Locquet et al., Disabil Rehabil 2019), perché manca una versione italiana. Confronta i punteggi con cautela con quelli della letteratura.'
             ."\n\n".'Domanda 10: nel modulo francese i punti sono 0, 4, 5 e 10 ("riesco a farne due" vale 5), mentre nelle domande 2 e 9 la risposta equivalente vale 7. Sono stati lasciati come nel modulo; potrebbe essere un refuso.'
             ."\n\n".'Il modulo francese ha anche le figure degli esercizi delle domande 6, 7, 8 e 9, che qui non ci sono.';
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Da 0 a 100, più alto è meglio: gli atleti sani ottengono quasi il massimo (mediana 99, Malliaropoulos et al. 2014; media 97,5 nella versione tedesca). Una minima variazione clinicamente rilevante (MCID) non è stabilita.';
     }
 }

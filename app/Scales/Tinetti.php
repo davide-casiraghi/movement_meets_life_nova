@@ -56,7 +56,7 @@ class Tinetti extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-03';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -130,5 +130,10 @@ class Tinetti extends Scale
         return 'Le domande 8 (girarsi di 360°) e 11 (lunghezza e altezza del passo) sono divise in parti, come nella scala originale di Tinetti: 8a passi (0-1) e 8b stabilità (0-1); 11a-11d lunghezza e altezza del passo del piede destro e sinistro (0-1 ciascuna). '
             .'Nel modulo italiano la domanda 8 era stampata con un’unica scala da 0 a 3, che avrebbe portato l’equilibrio a 17 invece di 16.'
             ."\n\n".'Le fasce di rischio (≤ 18 alto, 19-23 moderato, ≥ 24 basso) sono quelle più usate in letteratura, ma non sono nel modulo.';
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Più alto è meglio (28 = nessun problema di equilibrio e andatura). Minima variazione rilevabile: circa 4 punti negli anziani in struttura (Faber et al. 2006), 6 punti dopo un ictus (Canbek et al. 2013).';
     }
 }

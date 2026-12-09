@@ -76,7 +76,7 @@ class Updrs extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-04';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -371,5 +371,10 @@ class Updrs extends Scale
     {
         return 'In questo modulo gli item 20-26 della valutazione motoria (tremore, rigidità, movimenti delle dita, delle mani e dei piedi) hanno un solo punteggio, mentre nella UPDRS originale si valutano per ogni distretto (volto, arti destri e sinistri): il punteggio della parte III è quindi più basso e non va confrontato direttamente con la letteratura.'
             ."\n\n".'Item 22: “Ignorare la troclea” è la traduzione del modulo; nell’originale inglese è “ignore cogwheeling”, cioè ignorare il fenomeno della ruota dentata.';
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Più alto = compromissione maggiore. Variazione clinicamente rilevante (Shulman et al. 2010): totale delle parti I-III, minima 4,3 punti, moderata 9,1, grande 17,1; parte III (motoria), minima 2,5, moderata 5,2, grande 10,8.';
     }
 }

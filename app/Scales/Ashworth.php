@@ -83,7 +83,7 @@ class Ashworth extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-04';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -133,5 +133,10 @@ class Ashworth extends Scale
     public static function therapistNote(): ?string
     {
         return 'Il modulo non dice quanto vale il grado 1+ nei totali: qui vale 1,5 punti, così gli altri gradi mantengono il loro valore. In letteratura si usa anche la ricodifica 0, 1, 2, 3, 4, 5 (1+ = 2, 2 = 3 e così via): confronta i totali con cautela.';
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Più alto = spasticità maggiore. Per la MAS non esistono fasce di gravità del punteggio sommato né una minima variazione clinicamente rilevante: si legge distretto per distretto, confrontando i gradi nel tempo.';
     }
 }

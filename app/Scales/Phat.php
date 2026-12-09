@@ -56,7 +56,7 @@ class Phat extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-08';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -108,13 +108,17 @@ class Phat extends Scale
 
     public static function totalNote(): ?string
     {
-        return 'Da 0 a 100, più alto è meglio: dolore 1A-1C (10 − dolore segnato sulla linea, con un decimale; 0-30), tempo senza fastidio 2A-2C (0-45), livello di attività (0-15), dolorabilità locale (0-10). '
-            .'Secondo gli autori una variazione di più di 5,9 punti è significativa (SEM); la minima variazione rilevabile (MDC 95%) è di 16,4 punti.';
+        return 'Da 0 a 100, più alto è meglio: dolore 1A-1C (10 − dolore segnato sulla linea, con un decimale; 0-30), tempo senza fastidio 2A-2C (0-45), livello di attività (0-15), dolorabilità locale (0-10).';
     }
 
     public static function therapistNote(): ?string
     {
         return 'Traduzione italiana NON ufficiale e non validata, fatta da Claude (l’assistente AI del gestionale) dal questionario inglese originale (Blakeney et al., Knee Surg Sports Traumatol Arthrosc 2016, Appendice), perché manca una versione italiana. Confronta i punteggi con cautela con quelli della letteratura.'
             ."\n\n".'Il dolore (domanda 1) si segna con una X su una linea da 0 a 10, come nell’originale; il valore è la distanza della X dall’inizio della linea, al decimo (34 mm = 3,4). "Stride-out stretch" è l’allungamento degli hamstring fatto con un passo lungo in avanti.';
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Più alto è meglio. Secondo gli autori una variazione di più di 5,9 punti (errore di misura, SEM) è significativa; la minima variazione rilevabile con il 95% di confidenza è di 16,4 punti (Blakeney et al. 2017): variazioni più piccole possono essere errore di misura.';
     }
 }

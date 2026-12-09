@@ -198,7 +198,7 @@ class SchedeDiValutazioneTest extends TestCase
             ->set('tab', 'library')
             ->assertSee(['Roland and Morris Disability Questionnaire', 'Valutazione Tendinopatia Achillea (VISA-A)'])
             ->mountTableAction('preview', 'achilles')
-            ->assertMountedActionModalSee(['Scala di valutazione', 'Valutazione Tendinopatia Achillea (VISA-A)', 'Ultima modifica 3 dic 2026', '6. Quanti saltelli a una gamba può fare senza aver dolore?', 'Lato affetto', '8A.', 'Oppure', '10C.', 'Parte del terapista', 'Totale:', '/ 100', 'Osservazioni:']);
+            ->assertMountedActionModalSee(['Scala di valutazione', 'Valutazione Tendinopatia Achillea (VISA-A)', 'Ultima modifica 9 dic 2026', '6. Quanti saltelli a una gamba può fare senza aver dolore?', 'Lato affetto', '8A.', 'Oppure', '10C.', 'Parte del terapista', 'Totale:', '/ 100', 'Osservazioni:']);
         $this->assertSame(9, EvaluationTemplate::count());
 
         Livewire::test(SchedeDiValutazione::class)
@@ -378,14 +378,15 @@ class SchedeDiValutazioneTest extends TestCase
             ->set('tab', 'library')
             ->mountTableAction('preview', 'roland_morris')
             ->assertMountedActionModalSee([
-                'Roland and Morris Disability Questionnaire', 'Ultima modifica 3 dic 2026',
+                'Roland and Morris Disability Questionnaire', 'Ultima modifica 9 dic 2026',
                 'A causa della schiena', '1. Resto a casa per la maggior parte del tempo', 'pensa a te stesso OGGI',
                 '24. Sto a letto la maggior parte del tempo',
                 'Parte del terapista', 'Non visibile al paziente', 'Totale:', '/ 24', 'Osservazioni:',
                 'Punteggio da 0 (nessuna disabilità) a 24 (disabilità massima)', 'Ostelo et al. 2008',
             ])
-            // The authors gave no levels of disability.
-            ->assertMountedActionModalDontSee(['Interpretazione del risultato', 'risposte SI']);
+            // The authors gave no levels of disability: read over time.
+            ->assertMountedActionModalSee(['Interpretazione del risultato', 'si legge confrontandolo nel tempo'])
+            ->assertMountedActionModalDontSee(['risposte SI']);
 
         // Every SI counts 1; no interpretation.
         $this->assertSame(24, count(RolandMorris::questions()));
@@ -1110,7 +1111,8 @@ class SchedeDiValutazioneTest extends TestCase
             ->set('tab', 'library')
             ->mountTableAction('preview', 'sf36')
             ->assertMountedActionModalSee(['Questionario sullo stato di salute (SF-36)', 'Scelga una risposta per ogni domanda', '36. Godo di ottima salute', 'Per quanto tempo nelle ultime quattro settimane si è sentito…', 'Attività fisica', 'Salute mentale', 'più alto è il punteggio'])
-            ->assertMountedActionModalDontSee(['Totale:', 'Interpretazione del risultato']);
+            ->assertMountedActionModalSee(['si legge confrontandolo nel tempo', 'Apolone e Mosconi 1998'])
+            ->assertMountedActionModalDontSee(['Totale:']);
     }
 
     #[Test]
@@ -1217,5 +1219,54 @@ class SchedeDiValutazioneTest extends TestCase
         $answers = array_fill_keys(array_map(fn (int $n) => 'q'.$n, range(1, 10)), '3');
         $this->assertEquals(60, $scale::total($answers));
         $this->assertStringContainsString('disabilità grave', view('filament.gestionale.scales.scale', ['scale' => $scale, 'mode' => 'show', 'answers' => $answers])->render());
+    }
+
+    #[Test]
+    public function theBarthelTheFuglMeyerTheFabqAndTheCaitAreInterpreted(): void
+    {
+        $label = fn (string $scale, $total, array $answers = []) => array_map(fn (int $i) => $scale::interpretations()[$i]['label'], $scale::holdingInterpretations($total, $answers));
+
+        // Barthel (Shah et al. 1989).
+        $this->assertSame(['Da 0 a 20: dipendenza totale'], $label(\App\Scales\Barthel::class, 20));
+        $this->assertSame(['Da 61 a 90: dipendenza moderata'], $label(\App\Scales\Barthel::class, 75));
+        $this->assertSame(['100: indipendenza'], $label(\App\Scales\Barthel::class, 100));
+
+        // FABQ: one band for each subscale.
+        $fabq = \App\Scales\Fabq::class;
+        $high = array_fill_keys(array_map(fn (int $n) => 'q'.$n, range(1, 16)), '6');
+        $this->assertSame(['Attività fisica (FABQ-PA) da 15 a 24: elevate', 'Lavoro (FABQ-W) da 35 a 42: elevate'], $label($fabq, null, $high));
+        $low = array_fill_keys(array_map(fn (int $n) => 'q'.$n, range(1, 16)), '0');
+        $this->assertSame(['Attività fisica (FABQ-PA) da 0 a 14', 'Lavoro (FABQ-W) da 0 a 34'], $label($fabq, null, $low));
+        // Both highlighted in the sheet.
+        $html = view('filament.gestionale.scales.scale', ['scale' => $fabq, 'mode' => 'show', 'answers' => $high])->render();
+        $this->assertSame(2, substr_count($html, 'gest-scale-range-on'));
+
+        // STarT Back: still one (the high risk wins over the medium one).
+        $this->assertCount(1, \App\Scales\StartBack::holdingInterpretations(9, array_fill_keys(array_map(fn (int $n) => 'q'.$n, range(1, 9)), '1')));
+
+        // CAIT and Fugl-Meyer: on their domains.
+        foreach ([\App\Scales\Cait::class, \App\Scales\FuglMeyer::class] as $scale) {
+            $this->assertNotEmpty($scale::interpretations(), $scale);
+            foreach ($scale::interpretations() as $range) {
+                $this->assertArrayHasKey($range['on'], $scale::domains(), $scale);
+            }
+        }
+    }
+
+    #[Test]
+    public function everyScaleSaysHowToReadTheScore(): void
+    {
+        foreach (\App\Scales\Scales::all() as $scale) {
+            $this->assertNotEmpty($scale::scoreReading(), $scale);
+            $html = view('filament.gestionale.scales.scale', ['scale' => $scale, 'mode' => 'show', 'answers' => []])->render();
+            $this->assertStringContainsString('Come leggere il punteggio:', $html, $scale);
+            // Without bands: read over time.
+            $this->assertSame($scale::interpretations() === [], str_contains($html, 'si legge confrontandolo nel tempo'), $scale);
+        }
+
+        // Fugl-Meyer 1980: 85-94 moderate, 95-99 slight.
+        $labels = array_column(\App\Scales\FuglMeyer::interpretations(), 'label');
+        $this->assertContains('Punteggio motorio da 85 a 94: compromissione moderata', $labels);
+        $this->assertContains('Punteggio motorio da 95 a 99: compromissione lieve', $labels);
     }
 }

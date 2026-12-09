@@ -245,6 +245,15 @@ abstract class Scale
     }
 
     /** "INTERPRETAZIONE DEL RISULTATO", in ascending order (in % with percentOfAnswered): @return list<array{min: int, max: int, label: string, text: string}> */
+    /** "Interpretazione del risultato", for every scale: how to read the score, the MCID or the values of healthy people (with the sources). */
+    public static function scoreReading(): ?string
+    {
+        return null;
+    }
+
+    /** With no bands of severity in the literature: shown in place of the bands. */
+    public const NO_BANDS = 'In letteratura non esistono fasce di gravità validate per questa scala: il punteggio si legge confrontandolo nel tempo, tra una valutazione e l’altra.';
+
     public static function interpretations(): array
     {
         return [];
@@ -340,6 +349,35 @@ abstract class Scale
      *
      * @return array{min: int, max: int, label: string, text: string, on?: string}|null
      */
+    /**
+     * The interpretations that hold (their indexes), the ones to highlight. With 'on' (a domain):
+     * the last rule that holds of each 'group' (rules without a group are one group, e.g. STarT Back:
+     * "alto" wins over "medio"; CAIT: one for the left ankle and one for the right). Without 'on':
+     * the one of the total, as interpretation().
+     *
+     * @return array<int, int>
+     */
+    public static function holdingInterpretations(int|float|null $total, array $answers = []): array
+    {
+        $ranges = static::interpretations();
+        if (array_filter(array_column($ranges, 'on')) === []) {
+            $current = static::interpretation($total, $answers);
+
+            return $current === null ? [] : [array_search($current, $ranges, true)];
+        }
+
+        $domains = static::domainScores($answers);
+        $last = [];
+        foreach ($ranges as $index => $range) {
+            $value = isset($range['on']) ? ($domains[$range['on']]['score'] ?? null) : $total;
+            if ($value !== null && $value >= $range['min'] && $value <= $range['max']) {
+                $last[$range['group'] ?? ''] = $index;
+            }
+        }
+
+        return array_values($last);
+    }
+
     public static function interpretation(int|float|null $total, array $answers = []): ?array
     {
         $ranges = static::interpretations();

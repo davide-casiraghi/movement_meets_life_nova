@@ -59,7 +59,7 @@ class Prtee extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-03';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -148,5 +148,10 @@ class Prtee extends Scale
         return 'Punteggio totale = Dolore (0-50) + Funzione ((Attività specifiche 0-60 + Attività abituali 0-40) / 2, 0-50): da 0 (migliore) a 100 (peggiore). '
             .'Il dolore e la disabilità contribuiscono in egual misura. Una domanda lasciata in bianco perché l’attività non si compie mai non conta; '
             .'se tutte le domande di una sottoscala sono in bianco, si può attribuirle il risultato medio delle altre sottoscale.';
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Da 0 a 100, più basso è meglio. Minima variazione clinicamente rilevante: 7 punti (22%) per un piccolo miglioramento, 11 punti (37%) per un miglioramento netto (Poltawski e Watson 2011); con punteggi iniziali alti servono variazioni maggiori.';
     }
 }

@@ -80,7 +80,7 @@ class Hagos extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-03';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -172,5 +172,10 @@ class Hagos extends Scale
     public static function domainsNote(): ?string
     {
         return 'Ogni sezione da 0 (problema estremo) a 100 (nessun problema): 100 − (somma delle risposte, da 0 a 4, × 100 / punteggio massimo della sezione). Si calcola con al massimo 2 risposte mancanti (AF: 1), sostituite dalla media della sezione.';
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Ogni sezione da 0 a 100, più alto è meglio. Minima variazione rilevabile per il singolo paziente: da circa 18 a 34 punti, secondo la sezione (Thorborg et al. 2011): variazioni più piccole possono essere errore di misura. Una minima variazione clinicamente rilevante (MCID) non è stabilita.';
     }
 }

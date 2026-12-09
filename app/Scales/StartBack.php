@@ -58,7 +58,7 @@ class StartBack extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-03';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -129,5 +129,10 @@ class StartBack extends Scale
     {
         return 'Versione italiana tradotta e adattata culturalmente (Maggiani e Abenavoli, Ann Ig 2019) e approvata dagli autori originali, ma non ancora validata dal punto di vista psicometrico.'
             ."\n\n".'Il testo è stato trascritto dalla figura 1B dell’articolo, che è a bassa risoluzione: se hai il modulo italiano originale, confronta le frasi.';
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Il risultato è una classe di rischio (basso, medio, alto) che orienta il trattamento, non una misura da seguire nel tempo: non ha una minima variazione clinicamente rilevante.';
     }
 }

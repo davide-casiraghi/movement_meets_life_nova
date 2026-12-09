@@ -73,7 +73,7 @@ class Hoos extends Scale
 
     public static function updatedOn(): string
     {
-        return '2026-12-03';
+        return '2026-12-09';
     }
 
     public static function model(): string
@@ -158,5 +158,10 @@ class Hoos extends Scale
     public static function domainsNote(): ?string
     {
         return 'Ogni sottoscala da 0 (problemi estremi) a 100 (nessun problema): 100 − media delle risposte (da 0 a 4) × 25. Si calcola con al massimo 2 risposte mancanti; l’HOOS non ha un punteggio totale.';
+    }
+
+    public static function scoreReading(): ?string
+    {
+        return 'Ogni sottoscala da 0 a 100, più alto è meglio. Una minima variazione clinicamente rilevante specifica dell’HOOS non è stabilita in modo univoco: confronta ogni sottoscala nel tempo.';
     }
 }
