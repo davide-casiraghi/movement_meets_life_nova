@@ -46,6 +46,17 @@
                     <span class="gest-cf-badge" x-show="activeFilters" x-text="activeFilters" x-cloak></span>
                 </button>
 
+                <span class="gest-cal-more" x-data="{ open: false }" x-on:click.outside="open = false" x-on:keydown.escape="open = false">
+                    <button type="button" class="gest-icon-btn" x-on:click="open = ! open" aria-label="Altre azioni" title="Altre azioni" aria-haspopup="true" x-bind:aria-expanded="open">
+                        <x-filament::icon icon="heroicon-m-ellipsis-vertical" class="gest-icon" />
+                    </button>
+                    <span class="gest-cal-more-menu" x-show="open" x-cloak>
+                        <button type="button" x-on:click="open = false; printCalendar()">
+                            <x-filament::icon icon="heroicon-o-printer" class="gest-icon" /> Stampa
+                        </button>
+                    </span>
+                </span>
+
                 <x-filament::button icon="heroicon-o-plus" x-on:click="$wire.mountAction('createEvent')">
                     Nuovo evento
                 </x-filament::button>

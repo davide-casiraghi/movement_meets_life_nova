@@ -295,6 +295,36 @@ class CalendarioTest extends TestCase
     }
 
     #[Test]
+    public function theCalendarIsPrintedAsAPdf(): void
+    {
+        $patient = Patient::factory()->create(['first_name' => 'Luca', 'last_name' => 'Bianchi']);
+        $at = fn (string $day) => ['starts_at' => CarbonImmutable::parse("{$day} 10:15", 'Europe/Rome')->utc(), 'ends_at' => CarbonImmutable::parse("{$day} 10:45", 'Europe/Rome')->utc()];
+        Appointment::factory()->create(['patient_id' => $patient->id, 'title' => 'Terapia manuale', 'user_id' => $this->pro->id, 'status' => AppointmentStatus::Scheduled, ...$at('2026-12-08')]);
+
+        $this->assertSame('Dal 7 al 13 Dicembre 2026', \App\Services\Gestionale\CalendarPdf::period(CarbonImmutable::parse('2026-12-07'), CarbonImmutable::parse('2026-12-13')));
+        $this->assertSame('Dal 28 Dicembre 2026 al 3 Gennaio 2027', \App\Services\Gestionale\CalendarPdf::period(CarbonImmutable::parse('2026-12-28'), CarbonImmutable::parse('2027-01-03')));
+
+        Livewire::test(Calendario::class)
+            ->assertSee(['Altre azioni', 'Stampa'])
+            ->mountAction('printCalendar', ['start' => '2026-12-07', 'end' => '2026-12-13'])
+            ->assertActionDataSet(['from' => '2026-12-07', 'to' => '2026-12-13', 'calendar' => 'studio'])
+            ->assertMountedActionModalSee(['Stampa calendario', 'Periodo selezionato:', 'Dal 7 dicembre 2026 al 13 dicembre 2026 (7 giorni)', 'Non chiudere la finestra.'])
+            ->setActionData(['to' => '2026-12-01'])
+            ->callMountedAction()
+            ->assertHasActionErrors(['to'])
+            ->setActionData(['to' => '2027-03-01'])
+            ->callMountedAction()
+            ->assertHasActionErrors(['to'])
+            ->setActionData(['to' => '2026-12-13'])
+            ->callMountedAction()
+            ->assertHasNoActionErrors()
+            ->assertFileDownloaded('calendario-2026-12-07-2026-12-13.pdf');
+
+        $this->assertDatabaseHas('access_logs', ['event' => 'calendar_printed', 'user_id' => $this->pro->id]);
+        $this->assertStringStartsWith('%PDF', \App\Services\Gestionale\CalendarPdf::render(CarbonImmutable::parse('2026-12-07'), CarbonImmutable::parse('2027-01-10')));
+    }
+
+    #[Test]
     public function anEventGetsTheLabelsOfTheCalendar(): void
     {
         $sport = Label::create(['name' => 'Sportivi', 'type' => Label::CALENDAR]);

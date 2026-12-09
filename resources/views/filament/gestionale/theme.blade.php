@@ -1243,6 +1243,15 @@
     .gest-evp-delete:hover { text-decoration: underline; }
 
     /* "Duplica" side panel */
+    /* ⋮ menu of the Calendario and "Stampa calendario" */
+    .gest-cal-more { position: relative; display: inline-flex; }
+    .gest-cal-more-menu { position: absolute; top: calc(100% + 0.3rem); right: 0; z-index: 30; display: flex; flex-direction: column; min-width: 10rem; padding: 0.25rem; border: 1px solid #e5e7eb; border-radius: 0.5rem; background: #fff; box-shadow: 0 10px 25px #0000001f; }
+    .gest-cal-more-menu button { display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.6rem; border-radius: 0.35rem; font-size: 0.875rem; color: #111827; text-align: left; }
+    .gest-cal-more-menu button:hover { background: #f3f4f6; }
+    .gest-cal-more-menu .gest-icon { width: 1.1rem; height: 1.1rem; color: #6b7280; }
+    .gest-print-period { padding: 0.65rem 0.8rem; border: 1px solid #c7d2fe; border-radius: 0.4rem; background: #eef2ff; font-size: 0.875rem; color: #3730a3; }
+    .gest-print-note { display: flex; align-items: center; gap: 0.45rem; margin: 0; font-size: 0.82rem; color: #4b5563; }
+    .gest-print-note svg { flex: none; width: 1rem; height: 1rem; color: #9ca3af; }
     /* "Filtri calendario" side panel */
     .gest-cf-toggle { position: relative; }
     .gest-cf-toggle-on { background: #e5e7eb; }

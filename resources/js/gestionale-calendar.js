@@ -298,6 +298,14 @@ window.gestionaleCalendar = ({ $wire, initialView = 'timeGridWeek', initialDate 
             .catch(() => info.revert());
     },
 
+    /** "Stampa" in the ⋮ menu: the print dialog, with the period on screen. */
+    printCalendar() {
+        const view = this.calendar.view;
+        const end = new Date(view.currentEnd);
+        end.setDate(end.getDate() - 1);
+        $wire.mountAction('printCalendar', { start: this.key(view.currentStart), end: this.key(end) });
+    },
+
     prev() { this.calendar.prev(); },
     next() { this.calendar.next(); },
     today() { this.calendar.today(); },

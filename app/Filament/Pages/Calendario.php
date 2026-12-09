@@ -12,7 +12,9 @@ use App\Models\Label;
 use App\Models\Patient;
 use App\Models\Service;
 use App\Models\User;
+use App\Models\AccessLog;
 use App\Services\Gestionale\AvailabilityFinder;
+use App\Services\Gestionale\CalendarPdf;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
@@ -28,6 +30,7 @@ use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Html;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
@@ -398,6 +401,104 @@ class Calendario extends Page
                     })
                     ->cancelParentActions(),
             ]);
+    }
+
+    /**
+     * "Stampa" in the ⋮ menu: the PDF of the events of a period (CalendarPdf), proposed for the
+     * period on screen. Downloaded, written to the access log (it has the names of the patients).
+     */
+    public function printCalendarAction(): Action
+    {
+        $date = fn (?string $value) => filled($value) ? CarbonImmutable::parse($value, config('gestionale.timezone'))->startOfDay() : null;
+
+        return Action::make('printCalendar')
+            ->label('Stampa')
+            ->authorize(fn () => auth()->user()->can('viewAny', Appointment::class))
+            ->modalHeading('Stampa calendario')
+            ->modalDescription('Genera un PDF con gli appuntamenti del periodo selezionato')
+            ->modalWidth(Width::Large)
+            ->modalSubmitActionLabel('Genera PDF')
+            ->modalCancelActionLabel('Annulla')
+            ->extraModalWindowAttributes(['class' => 'gest-print-modal'])
+            ->fillForm(function (array $arguments): array {
+                $tz = config('gestionale.timezone');
+                $valid = fn ($v) => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v);
+                $today = CarbonImmutable::now($tz);
+
+                return [
+                    'from' => $valid($arguments['start'] ?? null) ? $arguments['start'] : $today->startOfWeek()->format('Y-m-d'),
+                    'to' => $valid($arguments['end'] ?? null) ? $arguments['end'] : $today->endOfWeek()->format('Y-m-d'),
+                    'calendar' => 'studio',
+                    'professionals' => [],
+                ];
+            })
+            ->schema([
+                Grid::make(2)->schema([
+                    DatePicker::make('from')
+                        ->label('Data inizio')
+                        ->required()
+                        ->native(false)
+                        ->displayFormat('d-m-Y')
+                        ->live(),
+                    DatePicker::make('to')
+                        ->label('Data fine')
+                        ->required()
+                        ->native(false)
+                        ->displayFormat('d-m-Y')
+                        ->afterOrEqual('from')
+                        ->rule(fn (Get $get) => function (string $attribute, $value, \Closure $fail) use ($get, $date): void {
+                            $from = $date($get('from'));
+                            if ($from && $value && $from->diffInDays($date($value)) + 1 > CalendarPdf::MAX_DAYS) {
+                                $fail('Puoi stampare al massimo '.CalendarPdf::MAX_DAYS.' giorni alla volta.');
+                            }
+                        })
+                        ->validationMessages(['after_or_equal' => 'La data di fine non può essere prima della data di inizio.'])
+                        ->live(),
+                ]),
+                Section::make('Filtri')
+                    ->collapsible()
+                    ->collapsed()
+                    ->compact()
+                    ->schema([
+                        Select::make('calendar')
+                            ->label('Calendari')
+                            ->options(['studio' => (string) config('gestionale.calendar_name')])
+                            ->required()
+                            ->selectablePlaceholder(false)
+                            ->native(false),
+                        Select::make('professionals')
+                            ->label('Professionisti')
+                            ->multiple()
+                            ->options(fn () => self::professionalOptions())
+                            ->placeholder('Seleziona professionisti...')
+                            ->helperText('Se non ne scegli nessuno, si stampano tutti.')
+                            ->native(false),
+                    ]),
+                Html::make(function (Get $get) use ($date): ?HtmlString {
+                    $from = $date($get('from'));
+                    $to = $date($get('to'));
+                    if (! $from || ! $to || $to->lt($from)) {
+                        return null;
+                    }
+                    $f = fn (CarbonImmutable $d) => $d->locale('it')->translatedFormat('j F Y');
+                    $days = $from->diffInDays($to) + 1;
+
+                    return new HtmlString('<div class="gest-print-period"><strong>Periodo selezionato:</strong> Dal '.e($f($from)).' al '.e($f($to)).' ('.$days.($days === 1 ? ' giorno' : ' giorni').')</div>');
+                }),
+                Html::make(new HtmlString('<p class="gest-print-note"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z" clip-rule="evenodd"/></svg>La generazione del PDF può richiedere alcuni secondi. Non chiudere la finestra.</p>')),
+            ])
+            ->modalSubmitAction(fn (Action $action) => $action->icon(Heroicon::Printer))
+            ->action(function (array $data) use ($date) {
+                $from = $date($data['from']);
+                $to = $date($data['to']);
+                $professionals = array_map('intval', $data['professionals'] ?? []);
+
+                AccessLog::record('calendar_printed', null, ['from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d')]);
+
+                $pdf = CalendarPdf::render($from, $to, $professionals);
+
+                return response()->streamDownload(fn () => print ($pdf), CalendarPdf::filename($from, $to), ['Content-Type' => 'application/pdf']);
+            });
     }
 
     /** "Elimina" in the popover of an event. */
