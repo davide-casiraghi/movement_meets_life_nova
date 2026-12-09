@@ -58,6 +58,9 @@
                                             <button type="button" x-on:click="open = false; note = {{ $note->id }}; number = {{ $note->number }}; dialog = 'fse'">
                                                 <x-filament::icon icon="heroicon-o-clock" class="gest-icon" /> Storico invii FSE
                                             </button>
+                                            <button type="button" x-on:click="open = false; note = {{ $note->id }}; number = {{ $note->number }}; dialog = 'send'">
+                                                <x-filament::icon icon="heroicon-o-paper-airplane" class="gest-icon" /> Invia al paziente
+                                            </button>
                                             <button type="button" x-on:click="open = false; side = 'diario'; dialog = 'share'">
                                                 <x-filament::icon icon="heroicon-o-share" class="gest-icon" /> Condividi
                                             </button>
@@ -86,6 +89,41 @@
             <div class="gest-dy-confirm-buttons">
                 <button type="button" class="gest-dy-confirm-cancel" x-on:click="dialog = null">Annulla</button>
                 <button type="button" class="gest-dy-confirm-ok" x-on:click="dialog = null; $wire.deleteNote(note)">Sì, elimina</button>
+            </div>
+        </div>
+    </div>
+
+    {{-- "Invia al paziente": by email (PDF attached) or WhatsApp (the text in the chat). --}}
+    @php($patient = $this->getRecord())
+    <div class="gest-pa-dialog-backdrop" x-show="dialog === 'send'" x-cloak>
+        <div class="gest-dy-confirm gest-dy-send" role="dialog" aria-modal="true" aria-labelledby="gest-dy-send-title" x-on:click.outside="if (! sending) dialog = null"
+             x-data="{
+                sending: false,
+                async send(channel) {
+                    if (this.sending) { return; }
+                    this.sending = true;
+                    // WhatsApp: the tab is opened now (a tab opened after the answer would be blocked).
+                    const tab = channel === 'whatsapp' ? window.open('', '_blank') : null;
+                    const url = await $wire.sendNote(note, channel);
+                    this.sending = false;
+                    if (tab) { url ? (tab.location.href = url) : tab.close(); }
+                    if (url !== null) { dialog = null; }
+                },
+             }">
+            <h2 id="gest-dy-send-title">Invia il trattamento n° <span x-text="number"></span> al paziente</h2>
+            <p>Come vuoi inviarlo a {{ $patient->first_name }}?</p>
+            <div class="gest-dy-send-options">
+                <button type="button" x-on:click="send('email')" x-bind:disabled="sending" @disabled(blank($patient->email))>
+                    <x-filament::icon icon="heroicon-o-envelope" class="gest-icon" />
+                    <span><strong>Email</strong><small>{{ filled($patient->email) ? 'Con il PDF allegato, a '.$patient->email : 'Il paziente non ha un indirizzo email' }}</small></span>
+                </button>
+                <button type="button" x-on:click="send('whatsapp')" x-bind:disabled="sending" @disabled($patient->whatsappNumber() === null)>
+                    <img src="{{ asset('images/gestionale/whatsapp.png') }}" alt="" width="20" height="20">
+                    <span><strong>WhatsApp</strong><small>{{ $patient->whatsappNumber() !== null ? 'Apre la chat con il testo del trattamento già scritto' : 'Il paziente non ha un cellulare valido' }}</small></span>
+                </button>
+            </div>
+            <div class="gest-dy-confirm-buttons">
+                <button type="button" class="gest-dy-confirm-cancel" x-on:click="dialog = null" x-bind:disabled="sending">Annulla</button>
             </div>
         </div>
     </div>

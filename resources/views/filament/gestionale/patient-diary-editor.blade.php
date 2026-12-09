@@ -7,9 +7,24 @@
         <span class="gest-dy-editor-title">
             <x-filament::icon icon="heroicon-s-pencil" class="gest-icon-xs" /> {{ $note ? 'Modifica' : 'Nuovo trattamento' }}
         </span>
-        <span class="gest-dy-date">
-            <x-filament::icon icon="heroicon-o-calendar" class="gest-icon-xs" />
-            <input type="date" x-model="date" x-on:change="dirty = true" aria-label="Data del trattamento" max="{{ now()->addYear()->format('Y-m-d') }}">
+        {{-- Always dd/mm/yyyy (a native date input follows the language of the browser): typed, or
+             picked from the calendar of the browser (hidden input, opened by the icon). --}}
+        <span class="gest-dy-date" x-data="{
+                text: '',
+                show() { const [y, m, d] = (this.date || '').split('-'); this.text = y ? `${d}/${m}/${y}` : ''; },
+                typed() {
+                    const match = this.text.trim().match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/);
+                    const value = match ? `${match[3]}-${match[2].padStart(2, '0')}-${match[1].padStart(2, '0')}` : '';
+                    const check = value && new Date(value + 'T00:00:00');
+                    if (check && ! isNaN(check) && check.getDate() === Number(match[1])) { if (value !== this.date) { this.date = value; this.dirty = true; } }
+                    this.show();
+                },
+            }" x-init="show(); $watch('date', () => show())">
+            <button type="button" class="gest-dy-date-icon" x-on:click="try { $refs.picker.showPicker() } catch (e) { $refs.picker.focus() }" aria-label="Scegli la data dal calendario">
+                <x-filament::icon icon="heroicon-o-calendar" class="gest-icon-xs" />
+            </button>
+            <input type="text" x-model="text" x-on:change="typed()" x-on:keydown.enter.prevent="typed()" placeholder="gg/mm/aaaa" inputmode="numeric" maxlength="10" aria-label="Data del trattamento (gg/mm/aaaa)">
+            <input type="date" x-ref="picker" class="gest-dy-date-picker" x-model="date" x-on:change="dirty = true" tabindex="-1" aria-hidden="true" max="{{ now()->addYear()->format('Y-m-d') }}">
         </span>
         @if ($note)<span class="gest-dy-number">#{{ $note->number }}</span>@endif
         <span class="gest-dy-editor-buttons">

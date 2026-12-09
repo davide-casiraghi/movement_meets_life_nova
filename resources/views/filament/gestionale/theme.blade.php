@@ -725,7 +725,20 @@
     .gest-dy-editor-title { display: inline-flex; align-items: center; gap: 0.3rem; font-weight: 700; color: #111827; }
     .gest-dy-editor-title .gest-icon-xs { color: var(--gest-accent); }
     .gest-dy-date { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.5rem; border: 1px solid #d1d5db; border-radius: 0.35rem; background: #fff; color: #6b7280; }
-    .gest-dy-date input { border: 0; padding: 0; font-size: 0.85rem; color: #111827; background: transparent; }
+    .gest-dy-send-options { display: flex; flex-direction: column; gap: 0.5rem; margin: 0.75rem 0; }
+    .gest-dy-send-options button { display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 0.8rem; border: 1px solid #e5e7eb; border-radius: 0.5rem; background: #fff; text-align: left; color: #111827; }
+    .gest-dy-send-options button:hover:not(:disabled) { border-color: var(--gest-accent); background: #f5f3ff; }
+    .gest-dy-send-options button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .gest-dy-send-options .gest-icon { flex: none; width: 1.25rem; height: 1.25rem; color: var(--gest-accent); }
+    .gest-dy-send-options img { flex: none; }
+    .gest-dy-send-options span { display: flex; flex-direction: column; }
+    .gest-dy-send-options small { font-size: 0.8rem; color: #6b7280; overflow-wrap: anywhere; }
+    .gest-dy-date { position: relative; }
+    .gest-dy-date input { width: 6.2rem; border: 0; padding: 0; font-size: 0.85rem; color: #111827; background: transparent; }
+    .gest-dy-date-icon { display: inline-flex; padding: 0; color: #6b7280; }
+    .gest-dy-date-icon:hover { color: var(--gest-accent); }
+    /* The calendar of the browser, opened by the icon: invisible, under the field. */
+    .gest-dy-date .gest-dy-date-picker { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
     .gest-dy-date input:focus { outline: none; box-shadow: none; }
     .gest-dy-editor-buttons { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; }
     .gest-dy-cancel { font-size: 0.85rem; font-weight: 600; color: #374151; }
