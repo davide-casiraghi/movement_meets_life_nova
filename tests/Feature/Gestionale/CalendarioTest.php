@@ -8,6 +8,7 @@ use App\Enums\VatCode;
 use App\Filament\Pages\Calendario;
 use App\Models\AccessLog;
 use App\Models\GestionaleMember;
+use App\Models\Label;
 use App\Models\Appointment;
 use App\Models\Patient;
 use App\Models\Service;
@@ -256,6 +257,69 @@ class CalendarioTest extends TestCase
             'professional' => 'Luca Bianchi',
             'status' => 'programmato',
         ], $events[0]['extendedProps']['tooltip']);
+    }
+
+    #[Test]
+    public function theFiltersOfTheCalendarChooseTheEvents(): void
+    {
+        $other = User::factory()->create();
+        $other->assignRole(User::PHYSIOTHERAPIST_ROLE);
+        GestionaleMember::create(['user_id' => $other->id, 'role' => GestionaleMember::COLLABORATOR, 'accepted_at' => now(), 'first_name' => 'Anna', 'last_name' => 'Verdi', 'color' => GestionaleMember::COLORS[2]]);
+        $sport = Label::create(['name' => 'Sportivi', 'type' => Label::CALENDAR]);
+        $at = fn (string $time) => ['starts_at' => CarbonImmutable::parse("2026-12-01 {$time}", 'Europe/Rome')->utc(), 'ends_at' => CarbonImmutable::parse("2026-12-01 {$time}", 'Europe/Rome')->addMinutes(30)->utc()];
+
+        $mine = Appointment::factory()->create(['title' => 'Mio', 'user_id' => $this->pro->id, 'color' => Service::COLORS[1], 'status' => AppointmentStatus::Scheduled, 'type' => AppointmentType::Work, ...$at('09:00')]);
+        $hers = Appointment::factory()->create(['title' => 'Suo', 'user_id' => $other->id, 'color' => null, 'status' => AppointmentStatus::Completed, 'type' => AppointmentType::Work, ...$at('10:00')]);
+        $nobody = Appointment::factory()->create(['title' => 'Nessuno', 'patient_id' => null, 'user_id' => null, 'color' => null, 'status' => AppointmentStatus::Scheduled, 'type' => AppointmentType::Other, ...$at('11:00')]);
+        $cancelled = Appointment::factory()->create(['title' => 'Annullato', 'patient_id' => null, 'user_id' => $this->pro->id, 'status' => AppointmentStatus::Cancelled, 'type' => AppointmentType::Work, ...$at('12:00')]);
+        $hers->labels()->attach($sport);
+
+        $page = Livewire::test(Calendario::class)
+            ->assertSee(['Filtri calendario', 'Membri dello staff', 'Colore evento', 'Blu lavanda', 'Stato evento', 'Tipo evento', 'Sportivi', 'Anna Verdi'])
+            ->instance();
+        $titles = fn (array $filters) => collect($page->getEvents('2026-11-30T00:00:00+01:00', '2026-12-07T00:00:00+01:00', $filters))
+            ->map(fn (array $e) => $e['extendedProps']['tooltip']['title'])->sort()->values()->all();
+
+        $this->assertSame(['Mio', 'Nessuno', 'Suo'], $titles([]));
+        $this->assertSame([], $titles(['calendar' => false]));
+        // The events without a professional stay with any member of the staff.
+        $this->assertSame(['Nessuno', 'Suo'], $titles(['professionals' => [(string) $other->id]]));
+        // The colour shown: its own, else the one of the professional.
+        $this->assertSame(['Mio'], $titles(['colors' => [Service::COLORS[1]]]));
+        $this->assertSame(['Suo'], $titles(['colors' => [GestionaleMember::COLORS[2]]]));
+        $this->assertSame(['Suo'], $titles(['labels' => [(string) $sport->id]]));
+        $this->assertSame(['Annullato', 'Suo'], $titles(['statuses' => ['cancelled', 'completed']]));
+        $this->assertSame(['Nessuno'], $titles(['types' => ['other']]));
+        $this->assertSame(['Mio'], $titles(['types' => ['work'], 'statuses' => ['scheduled']]));
+        $this->assertSame(['Mio', 'Nessuno', 'Suo'], $titles(['statuses' => ['nonsense'], 'types' => ['x']]));
+    }
+
+    #[Test]
+    public function anEventGetsTheLabelsOfTheCalendar(): void
+    {
+        $sport = Label::create(['name' => 'Sportivi', 'type' => Label::CALENDAR]);
+        $patientLabel = Label::create(['name' => 'Sclerosi', 'type' => Label::PATIENT]);
+
+        // Only the labels of the calendar can be chosen.
+        Livewire::test(Calendario::class)
+            ->mountAction('createEvent', ['start' => '2026-12-01T10:00:00+01:00', 'end' => '2026-12-01T11:00:00+01:00'])
+            ->setActionData(['title' => 'Valutazione', 'labels' => [$patientLabel->id]])
+            ->callMountedAction()
+            ->assertHasActionErrors(['labels.0'])
+            ->setActionData(['labels' => [$sport->id]])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+
+        $event = Appointment::sole();
+        $this->assertSame([$sport->id], $event->labels()->pluck('labels.id')->all());
+
+        Livewire::test(Calendario::class)
+            ->mountAction('editEvent', ['id' => $event->id])
+            ->assertSet('mountedActions.0.data.labels', [$sport->id])
+            ->setActionData(['labels' => []])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+        $this->assertSame(0, $event->labels()->count());
     }
 
     #[Test]

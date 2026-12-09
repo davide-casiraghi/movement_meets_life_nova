@@ -2,7 +2,8 @@
     @vite('resources/js/gestionale-calendar.js')
 
     @php
-        $professionals = collect(\App\Filament\Pages\Calendario::professionalOptions());
+        $professionals = \App\Filament\Pages\Calendario::professionalOptions();
+        $calendarLabels = auth()->user()?->can('viewAny', \App\Models\Label::class) ? \App\Filament\Pages\Calendario::calendarLabelOptions() : [];
     @endphp
 
     <div
@@ -33,26 +34,17 @@
             <h2 class="gest-calendar-title" x-text="title"></h2>
 
             <div class="gest-calendar-toolbar-right">
-                @if ($professionals->count() > 1)
-                    <select class="gest-select" x-model="professional" x-on:change="refetch()" aria-label="Professionista">
-                        <option value="">Tutti i professionisti</option>
-                        @foreach ($professionals as $id => $email)
-                            <option value="{{ $id }}">{{ $email }}</option>
-                        @endforeach
-                    </select>
-                @endif
-
-                <label class="gest-check">
-                    <input type="checkbox" x-model="showCancelled" x-on:change="refetch()">
-                    Mostra annullati
-                </label>
-
                 <select class="gest-select" x-bind:value="view" x-on:change="changeView($event.target.value)" aria-label="Vista">
                     <option value="timeGridDay">Giorno</option>
                     <option value="timeGridWeek">Settimana</option>
                     <option value="dayGridMonth">Mese</option>
                     <option value="listWeek">Programma</option>
                 </select>
+
+                <button type="button" class="gest-icon-btn gest-cf-toggle" x-on:click="toggleFilters()" x-bind:class="{ 'gest-cf-toggle-on': filtersOpen }" aria-label="Filtri calendario" title="Filtri calendario" x-bind:aria-expanded="filtersOpen">
+                    <x-filament::icon icon="heroicon-s-funnel" class="gest-icon" />
+                    <span class="gest-cf-badge" x-show="activeFilters" x-text="activeFilters" x-cloak></span>
+                </button>
 
                 <x-filament::button icon="heroicon-o-plus" x-on:click="$wire.mountAction('createEvent')">
                     Nuovo evento
@@ -66,6 +58,7 @@
             </div>
 
             @include('filament.gestionale.calendar-duplicate')
+            @include('filament.gestionale.calendar-filters')
         </div>
 
         @include('filament.gestionale.calendar-event-popover')

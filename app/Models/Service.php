@@ -30,6 +30,22 @@ class Service extends Model
         '#9B6B4E',
     ];
 
+    /** Names of the colours, for the filters of the Calendario. */
+    public const COLOR_NAMES = [
+        '#A8B8F8' => 'Blu lavanda',
+        '#8FE3C0' => 'Verde acqua',
+        '#D4B0F8' => 'Lilla',
+        '#F08C7C' => 'Corallo',
+        '#F5D76E' => 'Giallo',
+        '#F4B87E' => 'Pesca',
+        '#76D3D8' => 'Turchese',
+        '#E0E0E0' => 'Grigio',
+        '#5B82E6' => 'Blu',
+        '#6AB04C' => 'Verde',
+        '#C8372D' => 'Rosso',
+        '#9B6B4E' => 'Marrone',
+    ];
+
     protected $fillable = [
         'name',
         'code',

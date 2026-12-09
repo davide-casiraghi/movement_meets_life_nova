@@ -7,12 +7,15 @@ import timeGridPlugin from '@fullcalendar/timegrid';
 import listPlugin from '@fullcalendar/list';
 import interactionPlugin from '@fullcalendar/interaction';
 
+const FILTERS_KEY = 'gestionale-calendar-filters';
+
 window.gestionaleCalendar = ({ $wire, initialView = 'timeGridWeek', initialDate = null }) => ({
     calendar: null,
     title: '',
     view: initialView,
-    professional: '',
-    showCancelled: false,
+    // "Filtri calendario" side panel, remembered in this browser.
+    filtersOpen: false,
+    filters: { calendar: true, professionals: [], colors: [], labels: [], statuses: [], types: [] },
 
     // Popover of the clicked event
     detail: null,
@@ -27,6 +30,16 @@ window.gestionaleCalendar = ({ $wire, initialView = 'timeGridWeek', initialDate 
     picked: {},
 
     init() {
+        try {
+            const saved = JSON.parse(localStorage.getItem(FILTERS_KEY) || 'null');
+            if (saved && typeof saved === 'object') {
+                for (const key of Object.keys(this.filters)) {
+                    if (key === 'calendar') { this.filters.calendar = saved.calendar !== false; }
+                    else if (Array.isArray(saved[key])) { this.filters[key] = saved[key].map(String); }
+                }
+            }
+        } catch (e) { /* ignore a broken value */ }
+
         this.calendar = new Calendar(this.$refs.calendar, {
             plugins: [dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin],
             locale: itLocale,
@@ -54,7 +67,7 @@ window.gestionaleCalendar = ({ $wire, initialView = 'timeGridWeek', initialDate 
 
             events: (info, success, failure) => {
                 $wire
-                    .getEvents(info.startStr, info.endStr, this.professional ? Number(this.professional) : null, this.showCancelled)
+                    .getEvents(info.startStr, info.endStr, JSON.parse(JSON.stringify(this.filters)))
                     .then(success)
                     .catch(failure);
             },
@@ -181,6 +194,7 @@ window.gestionaleCalendar = ({ $wire, initialView = 'timeGridWeek', initialDate 
     // ---- Duplica -------------------------------------------------------
 
     startDuplicate() {
+        this.filtersOpen = false;
         this.duplicate = { ...this.detail };
         this.closeDetail();
         this.copyNotes = true;
@@ -193,6 +207,31 @@ window.gestionaleCalendar = ({ $wire, initialView = 'timeGridWeek', initialDate 
     closeDuplicate() {
         this.duplicate = null;
         this.$nextTick(() => this.calendar.updateSize());
+    },
+
+    // ---- Filtri calendario -------------------------------------------
+
+    toggleFilters() {
+        this.filtersOpen = ! this.filtersOpen;
+        if (this.filtersOpen) { this.duplicate = null; }
+        this.$nextTick(() => this.calendar.updateSize());
+    },
+
+    /** Called when a filter changes: remember it and reload the events. */
+    applyFilters() {
+        try { localStorage.setItem(FILTERS_KEY, JSON.stringify(this.filters)); } catch (e) { /* private mode */ }
+        this.calendar.refetchEvents();
+    },
+
+    clearFilters() {
+        this.filters = { calendar: true, professionals: [], colors: [], labels: [], statuses: [], types: [] };
+        this.applyFilters();
+    },
+
+    /** How many filters are on, for the badge of the funnel. */
+    get activeFilters() {
+        const f = this.filters;
+        return (f.calendar ? 0 : 1) + f.professionals.length + f.colors.length + f.labels.length + f.statuses.length + f.types.length;
     },
 
     key(date) {

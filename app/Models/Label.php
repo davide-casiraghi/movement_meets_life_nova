@@ -37,6 +37,11 @@ class Label extends Model
         return $this->belongsToMany(Patient::class)->withPivot('created_at');
     }
 
+    public function appointments(): BelongsToMany
+    {
+        return $this->belongsToMany(Appointment::class);
+    }
+
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
@@ -73,6 +78,17 @@ class Label extends Model
     /** @return Collection<int, self> the active labels of the patients, by name */
     public static function forPatients(): Collection
     {
-        return self::query()->ofType(self::PATIENT)->active()->get()->sortBy(fn (self $label) => mb_strtolower($label->name))->values();
+        return self::activeOfType(self::PATIENT);
+    }
+
+    /** @return Collection<int, self> the active labels of the events of the calendar, by name */
+    public static function forCalendar(): Collection
+    {
+        return self::activeOfType(self::CALENDAR);
+    }
+
+    private static function activeOfType(string $type): Collection
+    {
+        return self::query()->ofType($type)->active()->get()->sortBy(fn (self $label) => mb_strtolower($label->name))->values();
     }
 }

@@ -8,6 +8,7 @@ use App\Filament\Forms\Components\ServiceTitleInput;
 use App\Filament\Support\FormHelpers;
 use App\Models\Appointment;
 use App\Models\GestionaleMember;
+use App\Models\Label;
 use App\Models\Patient;
 use App\Models\Service;
 use App\Models\User;
@@ -100,21 +101,40 @@ class Calendario extends Page
     // ------------------------------------------------------------------
 
     /**
-     * Events between two ISO dates, as FullCalendar event objects.
+     * Events between two ISO dates, as FullCalendar event objects, with the "Filtri calendario"
+     * of the side panel. An empty list means no filter; with no status chosen the cancelled
+     * events are hidden. The events without a professional are shown with any staff member.
      *
+     * @param  array{calendar?: bool, professionals?: array<int>, colors?: array<string>, labels?: array<int>, statuses?: array<string>, types?: array<string>}  $filters
      * @return array<int, array<string, mixed>>
      */
-    public function getEvents(string $start, string $end, ?int $professionalId = null, bool $showCancelled = false): array
+    public function getEvents(string $start, string $end, array $filters = []): array
     {
         $tz = config('gestionale.timezone');
+        $list = fn (string $key) => array_values(array_filter(Arr::wrap($filters[$key] ?? []), fn ($v) => is_scalar($v) && $v !== ''));
+        $professionals = array_map('intval', $list('professionals'));
+        $colors = array_map('strtoupper', $list('colors'));
+        $labels = auth()->user()?->can('viewAny', Label::class) ? array_map('intval', $list('labels')) : [];
+        $statuses = array_values(array_intersect($list('statuses'), array_column(AppointmentStatus::cases(), 'value')));
+        $types = array_values(array_intersect($list('types'), array_column(AppointmentType::cases(), 'value')));
+
+        // "Calendari disponibili": the only calendar of the practice, unticked.
+        if (($filters['calendar'] ?? true) === false) {
+            return [];
+        }
 
         return Appointment::query()
             ->with(['patient:id,first_name,last_name', 'professional.gestionaleMember', 'professional.profile'])
             ->overlapping(CarbonImmutable::parse($start)->utc(), CarbonImmutable::parse($end)->utc())
-            ->when($professionalId, fn ($q) => $q->where(fn ($q) => $q->where('user_id', $professionalId)->orWhereNull('user_id')))
-            ->when(! $showCancelled, fn ($q) => $q->where('status', '!=', AppointmentStatus::Cancelled->value))
+            ->when($professionals, fn ($q) => $q->where(fn ($q) => $q->whereIn('user_id', $professionals)->orWhereNull('user_id')))
+            ->when($statuses, fn ($q) => $q->whereIn('status', $statuses), fn ($q) => $q->where('status', '!=', AppointmentStatus::Cancelled->value))
+            ->when($types, fn ($q) => $q->whereIn('type', $types))
+            ->when($labels, fn ($q) => $q->whereHas('labels', fn ($q) => $q->whereKey($labels)))
             ->orderBy('starts_at')
             ->get()
+            // The colour shown: its own, or the one of the professional (not in the database).
+            ->when($colors, fn (Collection $events) => $events->filter(fn (Appointment $a) => in_array(strtoupper(self::eventColor($a)), $colors, true)))
+            ->values()
             ->map(fn (Appointment $a) => [
                 'id' => (string) $a->id,
                 'title' => $a->patient ? "{$a->patient->full_name} · {$a->title}" : $a->title,
@@ -266,6 +286,8 @@ class Calendario extends Page
 
         $attributes = Arr::only($appointment->getAttributes(), ['type', 'patient_id', 'service_id', 'user_id', 'title', 'price', 'color', 'address']);
 
+        $labels = $appointment->labels()->pluck('labels.id');
+
         foreach ($slots as [$starts, $ends]) {
             Appointment::create([
                 ...$attributes,
@@ -274,7 +296,7 @@ class Calendario extends Page
                 'notes' => $copyNotes ? $appointment->notes : null,
                 'starts_at' => $starts->utc(),
                 'ends_at' => $ends->utc(),
-            ]);
+            ])->labels()->sync($labels);
         }
 
         $count = count($slots);
@@ -347,10 +369,12 @@ class Calendario extends Page
                     'starts_at' => $record->starts_at->format('Y-m-d H:i:s'),
                     'ends_at' => $record->ends_at->format('Y-m-d H:i:s'),
                     'show_availability' => false,
+                    'labels' => $record->labels()->pluck('labels.id')->all(),
                 ];
             })
             ->action(function (array $data, Appointment $record): void {
                 $record->update($this->appointmentAttributes($data));
+                $this->syncLabels($record, $data);
 
                 Notification::make()->success()->title('Evento aggiornato')->send();
                 $this->dispatch('gestionale-calendar-refresh');
@@ -593,6 +617,13 @@ class Calendario extends Page
                         ->native(false)
                         ->live()
                         ->afterStateUpdated(fn (Get $get, Set $set) => $this->isHoliday($get) && $this->applyHoliday($get, $set)),
+                    Select::make('labels')
+                        ->label(FormHelpers::optional('Etichette'))
+                        ->multiple()
+                        ->options(fn (?Appointment $record) => self::calendarLabelOptions($record))
+                        ->placeholder('Scegli le etichette')
+                        ->native(false)
+                        ->visible(fn () => (bool) auth()->user()?->can('viewAny', Label::class)),
                 ]),
         ];
     }
@@ -882,6 +913,17 @@ class Calendario extends Page
         };
     }
 
+    /** The active labels of the calendar, and the ones the event already has: id => name. */
+    public static function calendarLabelOptions(?Appointment $record = null): array
+    {
+        $labels = Label::forCalendar();
+        if ($record) {
+            $labels = $labels->merge($record->labels)->unique('id');
+        }
+
+        return $labels->pluck('name', 'id')->all();
+    }
+
     /** @return array<int, string> */
     /** The health professionals of the practice: id => name (or email). */
     public static function professionalOptions(): array
@@ -925,13 +967,23 @@ class Calendario extends Page
         ];
     }
 
+    /** The labels chosen in the form (only labels of the calendar; untouched for who cannot see them). */
+    private function syncLabels(Appointment $appointment, array $data): void
+    {
+        if (! array_key_exists('labels', $data) || ! auth()->user()?->can('viewAny', Label::class)) {
+            return;
+        }
+        $ids = Label::query()->ofType(Label::CALENDAR)->whereKey(array_map('intval', Arr::wrap($data['labels'])))->pluck('id');
+        $appointment->labels()->sync($ids);
+    }
+
     /** Creates the event, and its repetitions when it is recurring. Returns how many were created. */
     private function createAppointments(array $data): int
     {
         $attributes = $this->appointmentAttributes($data);
 
         if (empty($data['recurring']) || blank($data['recurrence_until'] ?? null)) {
-            Appointment::create($attributes);
+            $this->syncLabels(Appointment::create($attributes), $data);
 
             return 1;
         }
@@ -955,12 +1007,12 @@ class Calendario extends Page
                 break;
             }
 
-            Appointment::create([
+            $this->syncLabels(Appointment::create([
                 ...$attributes,
                 'starts_at' => $occurrence->utc(),
                 'ends_at' => $occurrence->addMinutes($length)->utc(),
                 'recurrence_group' => $group,
-            ]);
+            ]), $data);
             $count++;
         }
 
