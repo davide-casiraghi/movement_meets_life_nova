@@ -1250,6 +1250,8 @@
     .gest-cal-more-menu button:hover { background: #f3f4f6; }
     .gest-cal-more-menu .gest-icon { width: 1.1rem; height: 1.1rem; color: #6b7280; }
     .gest-print-period { padding: 0.65rem 0.8rem; border: 1px solid #c7d2fe; border-radius: 0.4rem; background: #eef2ff; font-size: 0.875rem; color: #3730a3; }
+    /* Buttons on the right: "Annulla", then "Genera PDF". */
+    .gest-print-modal .fi-modal-footer-actions { flex-direction: row-reverse; justify-content: flex-start; }
     .gest-print-note { display: flex; align-items: center; gap: 0.45rem; margin: 0; font-size: 0.82rem; color: #4b5563; }
     .gest-print-note svg { flex: none; width: 1rem; height: 1rem; color: #9ca3af; }
     /* "Filtri calendario" side panel */
