@@ -1,5 +1,6 @@
 {{-- Page of the "Chiedi i dati al paziente" link: App\Http\Controllers\PatientDataController.
-     States: invalid, fill, done. Nothing about the patient but the first name; the fields start empty. --}}
+     States: invalid, fill, done. Nothing about the patient but the first name; the fields start empty.
+     Asked: codice fiscale, date of birth, address. --}}
 <!doctype html>
 <html lang="it">
 <head>
@@ -40,12 +41,16 @@
     @else
         <main class="card">
             <h1>Ciao {{ $firstName }}</h1>
-            <p class="lead">Inserisci i tuoi dati per la fattura: codice fiscale e indirizzo di residenza.</p>
+            <p class="lead">Inserisci i tuoi dati per la fattura: codice fiscale, data di nascita e indirizzo di residenza.</p>
             <form method="post" action="{{ route('patient-data.submit', ['token' => $token]) }}" onsubmit="this.querySelector('button').disabled = true; this.querySelector('button').textContent = 'Invio in corso…'">
                 @csrf
                 <label for="fiscal_code">Codice fiscale</label>
                 <input id="fiscal_code" name="fiscal_code" value="{{ old('fiscal_code') }}" maxlength="16" autocomplete="off" autocapitalize="characters" required>
                 @error('fiscal_code')<div class="error">{{ $message }}</div>@enderror
+
+                <label for="birth_date">Data di nascita</label>
+                <input type="date" id="birth_date" name="birth_date" value="{{ old('birth_date') }}" min="1900-01-02" max="{{ now()->subDay()->format('Y-m-d') }}" autocomplete="bday" required>
+                @error('birth_date')<div class="error">{{ $message }}</div>@enderror
 
                 <label for="address_country">Nazione</label>
                 <select id="address_country" name="address_country" required autocomplete="country">

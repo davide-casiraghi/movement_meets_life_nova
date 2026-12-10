@@ -94,13 +94,18 @@ class PatientForm
                         ->searchable()
                         ->required()
                         ->live(),
+                    // Optional, as the address: the patient can complete them with "Chiedi dati al paziente"
+                    // (required: only tipologia, nome e cognome, sesso, nazionalità). Checked when written.
                     TextInput::make('fiscal_code')
-                        ->label('Codice fiscale')
+                        ->label(FormHelpers::optional('Codice fiscale'))
                         ->placeholder('Es. RSSMRA80A01H501U')
                         ->hintIcon(Heroicon::QuestionMarkCircle, tooltip: 'Per le persone fisiche il codice fiscale ha 16 caratteri. Per società ed enti ne ha 11 (come la partita IVA).')
-                        ->required()
                         ->maxLength(16)
                         ->rule(fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
+                            if (blank($value)) {
+                                return;
+                            }
+
                             $code = CodiceFiscale::normalize($value) ?? '';
 
                             if (self::isCompany($get)) {
@@ -199,28 +204,25 @@ class PatientForm
 
     private static function home(): Section
     {
-        $isItaly = fn (Get $get): bool => $get('address_country') === 'IT';
-
         return self::darkSection('Domicilio', 'Domicilio del paziente', Heroicon::BuildingOffice2)
             ->columns(8)
             ->schema([
+                // Always a value (Italia unless changed): it is not something to fill in.
                 Select::make('address_country')
                     ->label('Nazione')
                     ->options(FormHelpers::countryOptions())
                     ->default('IT')
+                    ->selectablePlaceholder(false)
                     ->searchable()
                     ->required()
                     ->live()
                     ->columnSpan(2),
-                TextInput::make('address')->label('Indirizzo')->placeholder('Es. Via Roma 10')->required()->maxLength(255)->columnSpan(2),
-                TextInput::make('city')->label('Comune')->placeholder('Es. Roma')->required()->maxLength(255)->columnSpan(2),
-                self::provinceInput('province', 'Provincia')
-                    ->label('Provincia')
-                    ->required($isItaly),
+                TextInput::make('address')->label(FormHelpers::optional('Indirizzo'))->placeholder('Es. Via Roma 10')->maxLength(255)->columnSpan(2),
+                TextInput::make('city')->label(FormHelpers::optional('Comune'))->placeholder('Es. Roma')->maxLength(255)->columnSpan(2),
+                self::provinceInput('province', 'Provincia'),
                 TextInput::make('postal_code')
-                    ->label('CAP')
+                    ->label(FormHelpers::optional('CAP'))
                     ->placeholder('Es. 00100')
-                    ->required($isItaly)
                     ->maxLength(10)
                     ->rule(fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
                         if ($get('address_country') === 'IT' && filled($value) && ! preg_match('/^\d{5}$/', $value)) {

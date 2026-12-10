@@ -129,7 +129,19 @@ class PazientiTest extends TestCase
         Livewire::test(CreatePatient::class)
             ->fillForm(['fiscal_code' => 'RSSMRA80A01H501X', 'postal_code' => '123', 'province' => 'Roma', 'health_card_number' => '123', 'vat_number' => '123'])
             ->call('create')
-            ->assertHasFormErrors(['first_name', 'last_name', 'sex', 'fiscal_code', 'address', 'city', 'province', 'postal_code', 'health_card_number', 'vat_number']);
+            // Address and city are optional; what is written is checked (codice fiscale, CAP, provincia…).
+            ->assertHasFormErrors(['first_name', 'last_name', 'sex', 'fiscal_code', 'province', 'postal_code', 'health_card_number', 'vat_number'])
+            ->assertHasNoFormErrors(['address', 'city']);
+
+        // Only tipologia, nome e cognome, sesso and nazionalità: the rest is completed later.
+        Livewire::test(CreatePatient::class)
+            ->fillForm(['person_type' => 'individual', 'first_name' => 'Anna', 'last_name' => 'Neri', 'sex' => 'F', 'nationality' => 'IT'])
+            ->call('create')
+            ->assertHasNoFormErrors();
+        $anna = Patient::where('last_name', 'Neri')->sole();
+        $this->assertNull($anna->fiscal_code);
+        $this->assertNull($anna->address);
+        $this->assertSame('IT', $anna->address_country);
 
         // Abroad: no province, free postal code; a foreign fiscal code is not checked.
         Livewire::test(CreatePatient::class)

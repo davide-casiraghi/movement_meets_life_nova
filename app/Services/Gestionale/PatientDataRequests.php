@@ -18,7 +18,8 @@ use InvalidArgumentException;
 
 /**
  * "Chiedi i dati al paziente" (Generali of the patient page): a message, changed by the
- * physiotherapist, with a personal link to a form for the data of the invoices. By email it is
+ * physiotherapist, with a personal link to a form for the data of the invoices (codice fiscale,
+ * date of birth and address). By email it is
  * sent right away; on WhatsApp the chat opens with the text ready. What the patient fills in
  * goes straight into the patient record; every step goes to the access log.
  */
@@ -29,7 +30,7 @@ class PatientDataRequests
     public const SUBJECT_MAX = 150;
 
     /** The fields of the form, in the patient record. */
-    public const FIELDS = ['fiscal_code', 'address_country', 'address', 'city', 'province', 'postal_code'];
+    public const FIELDS = ['fiscal_code', 'birth_date', 'address_country', 'address', 'city', 'province', 'postal_code'];
 
     public static function defaultSubject(): string
     {
@@ -41,7 +42,7 @@ class PatientDataRequests
         $sender = Studio::senderName();
 
         return 'Ciao '.trim((string) $patient->first_name).",\n\n"
-            .'per intestarti correttamente le fatture mi servono il tuo codice fiscale e il tuo indirizzo di residenza. '
+            .'per intestarti correttamente le fatture mi servono il tuo codice fiscale, la tua data di nascita e il tuo indirizzo di residenza. '
             ."Puoi inserirli dal link qui sotto: bastano un paio di minuti.\n\n"
             .'Grazie'.($sender !== '' ? ",\n{$sender}" : '!');
     }
@@ -110,6 +111,7 @@ class PatientDataRequests
                     $fail('Il codice fiscale non è valido: controlla di averlo scritto tutto (16 caratteri).');
                 }
             }],
+            'birth_date' => ['required', 'date_format:Y-m-d', 'before:today', 'after:1900-01-01'],
             'address_country' => ['required', 'string', 'in:'.implode(',', array_keys(FormHelpers::countryOptions()))],
             'address' => ['required', 'string', 'max:255'],
             'city' => ['required', 'string', 'max:255'],
@@ -117,6 +119,10 @@ class PatientDataRequests
             'postal_code' => [$italy ? 'required' : 'nullable', 'string', 'max:10', $italy ? 'regex:/^\d{5}$/' : 'regex:/^[A-Za-z0-9 -]{2,10}$/'],
         ], [
             'fiscal_code.required' => 'Scrivi il codice fiscale.',
+            'birth_date.required' => 'Scrivi la data di nascita.',
+            'birth_date.date_format' => 'La data di nascita non è valida.',
+            'birth_date.before' => 'La data di nascita deve essere nel passato.',
+            'birth_date.after' => 'La data di nascita non è valida.',
             'address_country.required' => 'Scegli la nazione.',
             'address_country.in' => 'Scegli la nazione dall’elenco.',
             'address.required' => 'Scrivi l’indirizzo (via e numero civico).',
@@ -136,7 +142,8 @@ class PatientDataRequests
     {
         DB::transaction(function () use ($request, $data) {
             $patient = $request->patient;
-            $changed = collect($data)->filter(fn ($value, $field) => (string) $patient->{$field} !== (string) $value)->keys()->all();
+            $current = fn (string $field) => $field === 'birth_date' ? $patient->birth_date?->format('Y-m-d') : $patient->{$field};
+            $changed = collect($data)->filter(fn ($value, $field) => (string) $current($field) !== (string) $value)->keys()->all();
 
             $patient->update($data);
             $request->forceFill(['completed_at' => now(), 'token_hash' => null])->save();

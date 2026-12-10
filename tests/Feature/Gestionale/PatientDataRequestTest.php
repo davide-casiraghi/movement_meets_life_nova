@@ -71,6 +71,7 @@ class PatientDataRequestTest extends TestCase
 
         $proposed = $this->page()->instance()->patientDataMessage();
         $this->assertStringStartsWith('Ciao Mario,', $proposed['message']);
+        $this->assertStringContainsString('data di nascita', $proposed['message']);
         $this->assertStringContainsString('codice fiscale', $proposed['message']);
         $this->assertSame('Completa i tuoi dati per la fattura', $proposed['subject']);
     }
@@ -87,22 +88,22 @@ class PatientDataRequestTest extends TestCase
 
         // The page shows only the first name, the fields are empty.
         $this->get(route('patient-data.show', $token))->assertOk()
-            ->assertSee(['Ciao Mario', 'Codice fiscale', 'Invia i miei dati'])
+            ->assertSee(['Ciao Mario', 'Codice fiscale', 'Data di nascita', 'Invia i miei dati'])
             ->assertDontSee(['Rossi', 'mario@example.test'])
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
         $this->assertTrue(AccessLog::where('event', 'patient_data_opened')->exists());
 
         // Wrong data: the messages, nothing saved.
         $this->post(route('patient-data.submit', $token), ['fiscal_code' => 'ABC', 'address_country' => 'IT', 'address' => '', 'city' => 'Milano', 'province' => 'Milano', 'postal_code' => '201'])
-            ->assertSessionHasErrors(['fiscal_code', 'address', 'province', 'postal_code']);
+            ->assertSessionHasErrors(['fiscal_code', 'birth_date', 'address', 'province', 'postal_code']);
         $this->assertNull($this->patient->fresh()->fiscal_code);
 
         $this->post(route('patient-data.submit', $token), [
-            'fiscal_code' => 'rssmra80a01h501u', 'address_country' => 'IT', 'address' => ' Via Roma 10 ', 'city' => 'Milano', 'province' => 'mi', 'postal_code' => '20121',
+            'fiscal_code' => 'rssmra80a01h501u', 'birth_date' => '1980-01-01', 'address_country' => 'IT', 'address' => ' Via Roma 10 ', 'city' => 'Milano', 'province' => 'mi', 'postal_code' => '20121',
         ])->assertOk()->assertSee('Grazie, Mario!');
 
         $patient = $this->patient->fresh();
-        $this->assertSame(['RSSMRA80A01H501U', 'Via Roma 10', 'Milano', 'MI', '20121'], [$patient->fiscal_code, $patient->address, $patient->city, $patient->province, $patient->postal_code]);
+        $this->assertSame(['RSSMRA80A01H501U', '1980-01-01', 'Via Roma 10', 'Milano', 'MI', '20121'], [$patient->fiscal_code, $patient->birth_date->format('Y-m-d'), $patient->address, $patient->city, $patient->province, $patient->postal_code]);
         // Encrypted in the database.
         $this->assertStringNotContainsString('RSSMRA', DB::table('patients')->where('id', $patient->id)->value('fiscal_code'));
         // The log has which fields changed, not the values.
