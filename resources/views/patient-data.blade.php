@@ -1,0 +1,86 @@
+{{-- Page of the "Chiedi i dati al paziente" link: App\Http\Controllers\PatientDataController.
+     States: invalid, fill, done. Nothing about the patient but the first name; the fields start empty. --}}
+<!doctype html>
+<html lang="it">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <title>I tuoi dati per la fattura</title>
+    <style>
+        body { margin: 0; min-height: 100vh; background: #f3f4f6; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #1f2937; }
+        .wrap { display: grid; place-items: center; min-height: 100vh; padding: 1rem; box-sizing: border-box; }
+        .card { width: min(30rem, 100%); background: #fff; border-radius: 0.75rem; box-shadow: 0 4px 20px rgb(0 0 0 / 0.08); padding: 2rem; box-sizing: border-box; }
+        h1 { font-size: 1.35rem; margin: 0 0 0.5rem; }
+        p.lead { color: #4b5563; font-size: 0.95rem; line-height: 1.5; margin: 0 0 0.5rem; }
+        label { display: block; font-size: 0.875rem; font-weight: 500; margin: 0.9rem 0 0.3rem; }
+        input, select { box-sizing: border-box; width: 100%; border: 1px solid #d1d5db; border-radius: 0.5rem; padding: 0.6rem 0.75rem; font-size: 1rem; font-family: inherit; background: #fff; }
+        input:focus, select:focus { outline: 2px solid #4f46e5; border-color: transparent; }
+        .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.75rem; }
+        .hint { font-size: 0.8rem; color: #6b7280; margin-top: 0.3rem; }
+        .error { font-size: 0.85rem; color: #dc2626; margin-top: 0.4rem; }
+        .btn { display: block; width: 100%; box-sizing: border-box; margin-top: 1.4rem; background: #4f46e5; color: #fff; border: 0; border-radius: 0.5rem; padding: 0.8rem; font-size: 1rem; font-weight: 600; cursor: pointer; }
+        .btn:hover { background: #4338ca; }
+        .btn:disabled { opacity: 0.7; cursor: progress; }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    @if ($state === 'invalid')
+        <main class="card">
+            <h1>Link non valido</h1>
+            <p class="lead">Il link è scaduto oppure è già stato usato. Se devi ancora inviare i tuoi dati, chiedi allo studio un nuovo link.</p>
+        </main>
+    @elseif ($state === 'done')
+        <main class="card">
+            <h1>Grazie{{ $firstName ? ', '.$firstName : '' }}!</h1>
+            <p class="lead">I tuoi dati sono stati inviati allo studio. Puoi chiudere questa pagina.</p>
+        </main>
+    @else
+        <main class="card">
+            <h1>Ciao {{ $firstName }}</h1>
+            <p class="lead">Inserisci i tuoi dati per la fattura: codice fiscale e indirizzo di residenza.</p>
+            <form method="post" action="{{ route('patient-data.submit', ['token' => $token]) }}" onsubmit="this.querySelector('button').disabled = true; this.querySelector('button').textContent = 'Invio in corso…'">
+                @csrf
+                <label for="fiscal_code">Codice fiscale</label>
+                <input id="fiscal_code" name="fiscal_code" value="{{ old('fiscal_code') }}" maxlength="16" autocomplete="off" autocapitalize="characters" required>
+                @error('fiscal_code')<div class="error">{{ $message }}</div>@enderror
+
+                <label for="address_country">Nazione</label>
+                <select id="address_country" name="address_country" required autocomplete="country">
+                    @foreach ($countries as $code => $name)
+                        <option value="{{ $code }}" @selected(old('address_country', 'IT') === $code)>{{ $name }}</option>
+                    @endforeach
+                </select>
+                @error('address_country')<div class="error">{{ $message }}</div>@enderror
+
+                <label for="address">Indirizzo</label>
+                <input id="address" name="address" value="{{ old('address') }}" maxlength="255" placeholder="Es. Via Roma 10" autocomplete="street-address" required>
+                @error('address')<div class="error">{{ $message }}</div>@enderror
+
+                <label for="city">Comune</label>
+                <input id="city" name="city" value="{{ old('city') }}" maxlength="255" placeholder="Es. Milano" autocomplete="address-level2" required>
+                @error('city')<div class="error">{{ $message }}</div>@enderror
+
+                <div class="row">
+                    <div>
+                        <label for="province">Provincia</label>
+                        <input id="province" name="province" value="{{ old('province') }}" maxlength="2" placeholder="Es. MI" autocapitalize="characters" autocomplete="address-level1">
+                        @error('province')<div class="error">{{ $message }}</div>@enderror
+                    </div>
+                    <div>
+                        <label for="postal_code">CAP</label>
+                        <input id="postal_code" name="postal_code" value="{{ old('postal_code') }}" maxlength="10" placeholder="Es. 20121" inputmode="numeric" autocomplete="postal-code">
+                        @error('postal_code')<div class="error">{{ $message }}</div>@enderror
+                    </div>
+                </div>
+                <p class="hint">Provincia e CAP servono per gli indirizzi in Italia.</p>
+
+                <button type="submit" class="btn">Invia i miei dati</button>
+            </form>
+        </main>
+    @endif
+</div>
+</body>
+</html>

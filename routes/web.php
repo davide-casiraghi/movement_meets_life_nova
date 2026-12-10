@@ -238,6 +238,9 @@ Route::group(['middleware' => ['auth:sanctum', 'verified', 'role:Super Admin|Adm
 // (date of birth first). Outside the localized routes: the link is the same in every language.
 Route::get('/questionario/{token}', [QuestionnaireController::class, 'show'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:30,1')->name('questionnaire.show');
 Route::post('/questionario/{token}', [QuestionnaireController::class, 'submit'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:30,1')->name('questionnaire.submit');
+// "Chiedi i dati al paziente" of the gestionale: the patient fills in the data for the invoices without logging in
+Route::get('/dati-paziente/{token}', [\App\Http\Controllers\PatientDataController::class, 'show'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:30,1')->name('patient-data.show');
+Route::post('/dati-paziente/{token}', [\App\Http\Controllers\PatientDataController::class, 'submit'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:10,1')->name('patient-data.submit');
 
 // "Firma a distanza" of the gestionale: who signs reads and signs the documents without logging in
 // (App\Http\Controllers\SignatureController).

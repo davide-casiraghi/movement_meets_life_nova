@@ -9,6 +9,7 @@ use App\Filament\Resources\Patients\Pages\Concerns\ManagesEvaluationsTab;
 use App\Filament\Resources\Patients\Pages\Concerns\ManagesLabels;
 use App\Filament\Resources\Patients\Pages\Concerns\ManagesSignedDocuments;
 use App\Filament\Resources\Patients\Pages\Concerns\ManagesTreatmentDiary;
+use App\Filament\Resources\Patients\Pages\Concerns\RequestsPatientData;
 use App\Filament\Pages\Modulistica;
 use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Filament\Resources\Patients\PatientResource;
@@ -56,6 +57,7 @@ class ViewPatient extends ViewRecord
     use ManagesSignedDocuments;
     use \App\Filament\Concerns\HasFormDocumentActions;
     use ManagesTreatmentDiary;
+    use RequestsPatientData;
 
     protected static string $resource = PatientResource::class;
 
@@ -144,6 +146,14 @@ class ViewPatient extends ViewRecord
                         ->link()
                         ->color('gray')
                         ->url(PatientResource::getUrl('index')),
+                    // Left of "Aggiorna dati paziente": opens patient-data-request.blade.php.
+                    Action::make('requestPatientData')
+                        ->label('Chiedi dati al paziente')
+                        ->icon(Heroicon::OutlinedPaperAirplane)
+                        ->color('gray')
+                        ->visible(fn () => ! $this->getRecord()->trashed())
+                        ->alpineClickHandler("\$dispatch('gest-patient-data-request')")
+                        ->extraAttributes(['class' => 'gest-patient-data-btn']),
                     Action::make('savePatient')
                         ->label('Aggiorna dati paziente')
                         ->submit('savePatient')
@@ -182,7 +192,9 @@ class ViewPatient extends ViewRecord
         return $schema->components([
             View::make('filament.gestionale.patient-tabs'),
             ...match ($this->tab) {
-                'generali' => [$this->canEditPatient() ? $this->patientFormComponent() : $this->getInfolistContentComponent()],
+                'generali' => $this->canEditPatient()
+                    ? [$this->patientFormComponent(), View::make('filament.gestionale.patient-data-request')]
+                    : [$this->getInfolistContentComponent()],
                 'valutazioni' => [View::make('filament.gestionale.patient-evaluations')],
                 'diario' => [View::make('filament.gestionale.patient-diary')],
                 'allegati' => [View::make('filament.gestionale.patient-attachments')],

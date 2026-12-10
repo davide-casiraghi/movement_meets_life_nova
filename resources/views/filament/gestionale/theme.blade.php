@@ -725,6 +725,8 @@
     .gest-dy-editor-title { display: inline-flex; align-items: center; gap: 0.3rem; font-weight: 700; color: #111827; }
     .gest-dy-editor-title .gest-icon-xs { color: var(--gest-accent); }
     .gest-dy-date { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.5rem; border: 1px solid #d1d5db; border-radius: 0.35rem; background: #fff; color: #6b7280; }
+    /* Generali: "Chiedi dati al paziente" right next to "Aggiorna dati paziente" (the row spreads its buttons). */
+    .gest-patient-data-btn { margin-inline-start: auto; }
     .gest-dy-send-options { display: flex; flex-direction: column; gap: 0.5rem; margin: 0.75rem 0; }
     .gest-dy-send-options button { display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 0.8rem; border: 1px solid #e5e7eb; border-radius: 0.5rem; background: #fff; text-align: left; color: #111827; }
     .gest-dy-send-options button:hover:not(:disabled) { border-color: var(--gest-accent); background: #f5f3ff; }
