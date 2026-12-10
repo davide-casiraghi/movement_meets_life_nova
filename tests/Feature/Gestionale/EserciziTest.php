@@ -1,0 +1,131 @@
+<?php
+
+namespace Tests\Feature\Gestionale;
+
+use App\Filament\Pages\Esercizi;
+use App\Filament\Resources\Exercises\ExerciseResource;
+use App\Filament\Resources\Exercises\Pages\ExerciseEditor;
+use App\Models\Exercise;
+use App\Models\GestionaleMember;
+use App\Models\User;
+use App\Support\Gestionale\ExerciseAreas;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\TestCase;
+
+/** Esercizi: exercise sheets written in the editor, filtered by Categoria > Sottocategoria > Ambito and by free search. */
+class EserciziTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed();
+        Filament::setCurrentPanel(Filament::getPanel('gestionale'));
+
+        $user = User::factory()->create();
+        $user->assignRole(User::PHYSIOTHERAPIST_ROLE);
+        $user->saveAppAuthenticationSecret('JBSWY3DPEHPK3PXP');
+        $this->actingAs($user);
+    }
+
+    #[Test]
+    public function theClassificationComesFromTheSheetOfTheAmbiti(): void
+    {
+        $this->assertCount(13, ExerciseAreas::categories());
+        $this->assertSame(['Cervicale', 'Toracico', 'Lombare e lombopelvico', 'Deformità'], array_values(ExerciseAreas::areas('Muscoloscheletrico', 'Rachide')));
+        $this->assertSame(101, collect(ExerciseAreas::TREE)->flatten()->count());
+        $this->assertTrue(ExerciseAreas::isValid('Muscoloscheletrico', 'Arto inferiore', 'Ginocchio'));
+        $this->assertTrue(ExerciseAreas::isValid('Muscoloscheletrico', 'Arto inferiore'));
+        $this->assertFalse(ExerciseAreas::isValid('Muscoloscheletrico', 'Arto inferiore', 'Spalla'));
+        $this->assertFalse(ExerciseAreas::isValid('Neurologico', 'Rachide'));
+    }
+
+    #[Test]
+    public function thereIsAnExerciseForEveryPathologyOfTheSheet(): void
+    {
+        $this->assertSame(271, Exercise::count());
+        $this->assertSame(271, Exercise::query()->distinct()->count('name'));
+        $this->assertTrue(Exercise::where(['name' => 'Lombalgia aspecifica (acuta e cronica)', 'category' => 'Muscoloscheletrico', 'subcategory' => 'Rachide', 'area' => 'Lombare e lombopelvico'])->exists());
+        // Every one in a classification of the dropdowns.
+        $this->assertTrue(Exercise::all()->every(fn (Exercise $e) => ExerciseAreas::isValid($e->category, $e->subcategory, $e->area) && $e->area !== null));
+    }
+
+    #[Test]
+    public function anExerciseIsWrittenInTheEditorWithItsClassification(): void
+    {
+        Exercise::query()->delete();
+        $this->get(Esercizi::getUrl())->assertOk()->assertSee(['Esercizi', 'Progressioni per distretto e patologia', 'Nuovo esercizio', 'Nessun esercizio']);
+        $this->get(ExerciseResource::getUrl('create'))->assertOk()->assertSee(['Nuovo esercizio', 'Categoria', 'Sottocategoria', 'Ambito']);
+
+        $editor = Livewire::test(ExerciseEditor::class)
+            ->set('name', 'Ponte gluteo')
+            ->call('save', '<p>3 serie</p>')
+            ->assertReturned(false)
+            ->assertNotified('Scegli la categoria')
+            ->set('category', 'Muscoloscheletrico')
+            ->assertSee('Arto inferiore')
+            ->call('save', '<p>3 serie</p>')
+            ->assertNotified('Scegli la sottocategoria')
+            ->set('subcategory', 'Arto inferiore')
+            ->set('area', 'Spalla')
+            ->call('save', '<p>3 serie</p>')
+            ->assertNotified('Scegli categoria, sottocategoria e ambito dagli elenchi')
+            ->set('area', 'Anca')
+            ->call('save', '<p>3 serie<script>x</script></p>');
+        $this->assertSame(1, Exercise::count());
+
+        $exercise = Exercise::sole();
+        $this->assertSame(['Ponte gluteo', 'Muscoloscheletrico', 'Arto inferiore', 'Anca'], [$exercise->name, $exercise->category, $exercise->subcategory, $exercise->area]);
+        $this->assertSame('<p>3 serie</p>', $exercise->content);
+        $editor->assertRedirect(ExerciseResource::getUrl('edit', ['record' => $exercise]));
+
+        // Choosing another category empties the levels below.
+        Livewire::test(ExerciseEditor::class, ['record' => $exercise->id])
+            ->assertSet('area', 'Anca')
+            ->set('category', 'Neurologico')
+            ->assertSet('subcategory', '')
+            ->assertSet('area', '');
+    }
+
+    #[Test]
+    public function theExercisesAreFilteredByTheThreeDropdownsAndTheSearch(): void
+    {
+        Exercise::query()->delete();
+        $knee = Exercise::create(['name' => 'Squat', 'category' => 'Muscoloscheletrico', 'subcategory' => 'Arto inferiore', 'area' => 'Ginocchio', 'content' => '<p>Carico progressivo</p>']);
+        $hip = Exercise::create(['name' => 'Clamshell', 'category' => 'Muscoloscheletrico', 'subcategory' => 'Arto inferiore', 'area' => 'Anca', 'content' => '<p>Elastico</p>']);
+        $neck = Exercise::create(['name' => 'Retrazione cervicale', 'category' => 'Muscoloscheletrico', 'subcategory' => 'Rachide', 'area' => 'Cervicale']);
+        $balance = Exercise::create(['name' => 'Tandem', 'category' => 'Geriatrico', 'subcategory' => 'Sindromi geriatriche', 'area' => 'Equilibrio e cadute']);
+
+        Livewire::test(Esercizi::class)
+            ->assertCanSeeTableRecords([$knee, $hip, $neck, $balance])
+            ->filterTable('classification', ['category' => 'Muscoloscheletrico'])
+            ->assertCanSeeTableRecords([$knee, $hip, $neck])->assertCanNotSeeTableRecords([$balance])
+            ->filterTable('classification', ['category' => 'Muscoloscheletrico', 'subcategory' => 'Arto inferiore'])
+            ->assertCanSeeTableRecords([$knee, $hip])->assertCanNotSeeTableRecords([$neck, $balance])
+            ->filterTable('classification', ['category' => 'Muscoloscheletrico', 'subcategory' => 'Arto inferiore', 'area' => 'Ginocchio'])
+            ->assertCanSeeTableRecords([$knee])->assertCanNotSeeTableRecords([$hip, $neck, $balance])
+            ->resetTableFilters()
+            // Free search: in the name and in the text.
+            ->searchTable('progressivo')
+            ->assertCanSeeTableRecords([$knee])->assertCanNotSeeTableRecords([$hip, $neck, $balance])
+            ->searchTable('tandem')
+            ->assertCanSeeTableRecords([$balance])->assertCanNotSeeTableRecords([$knee]);
+    }
+
+    #[Test]
+    public function onlyThePhysiotherapistsSeeTheExercises(): void
+    {
+        $accountant = User::factory()->create();
+        GestionaleMember::create(['user_id' => $accountant->id, 'role' => GestionaleMember::ACCOUNTANT, 'first_name' => 'Anna', 'last_name' => 'Bianchi', 'accepted_at' => now()]);
+        $accountant->saveAppAuthenticationSecret('JBSWY3DPEHPK3PXP');
+        $this->actingAs($accountant->fresh());
+
+        $this->get(Esercizi::getUrl())->assertForbidden();
+        $this->get(ExerciseResource::getUrl('create'))->assertForbidden();
+    }
+}

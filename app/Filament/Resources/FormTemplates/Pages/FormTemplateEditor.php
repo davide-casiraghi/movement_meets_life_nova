@@ -79,6 +79,7 @@ class FormTemplateEditor extends Page
 
         $this->recordId = $template->id;
         $this->name = $template->name;
+        $this->fillExtra($template);
         $this->content = (string) $template->content;
         $this->savedAt = $template->updated_at?->toIso8601String();
     }
@@ -138,7 +139,9 @@ class FormTemplateEditor extends Page
         $template = $this->recordId ? static::$model::findOrFail($this->recordId) : new (static::$model);
         abort_unless(auth()->user()->can($template->exists ? 'update' : 'create', $template->exists ? $template : static::$model), 403);
 
-        $template->fill(['name' => $this->name, 'content' => $html])->save();
+        $this->validateExtra();
+
+        $template->fill(['name' => $this->name, 'content' => $html, ...$this->extraAttributes()])->save();
         $this->content = (string) $template->content;
         $this->savedAt = $template->updated_at?->toIso8601String();
 
@@ -178,6 +181,24 @@ class FormTemplateEditor extends Page
         $this->imageUpload = null;
 
         return route('filament.gestionale.template-images.show', ['image' => $name], absolute: false);
+    }
+
+    /** View with more fields next to the name (the classification of the Esercizi), or null. */
+    public function extraFieldsView(): ?string
+    {
+        return null;
+    }
+
+    /** Fills the extra fields from the record being edited. */
+    protected function fillExtra($template): void {}
+
+    /** Checks the extra fields before saving (adds errors, throws ValidationException). */
+    protected function validateExtra(): void {}
+
+    /** @return array<string, mixed> the extra fields to save */
+    protected function extraAttributes(): array
+    {
+        return [];
     }
 
     /** Whether the toolbar has the fields of the evaluation sheets (SI/NO). */

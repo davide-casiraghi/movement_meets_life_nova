@@ -36,7 +36,7 @@ class PrenotazioniOnline extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClock;
 
-    protected static ?int $navigationSort = 8;
+    protected static ?int $navigationSort = 9;
 
     protected string $view = 'filament.pages.prenotazioni-online';
 

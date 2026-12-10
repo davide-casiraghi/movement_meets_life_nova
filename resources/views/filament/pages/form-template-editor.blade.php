@@ -508,6 +508,9 @@
             </button>
             @error('name') <span class="gest-editor-error">{{ $message }}</span> @enderror
         </div>
+        @if ($this->extraFieldsView())
+            @include($this->extraFieldsView())
+        @endif
 
         <div class="gest-editor-toolbar" wire:ignore x-on:mousedown="if ($event.target.closest('button')) $event.preventDefault()">
             <div class="gest-tb-group">

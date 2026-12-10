@@ -53,7 +53,7 @@ class Impostazioni extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
 
-    protected static ?int $navigationSort = 9;
+    protected static ?int $navigationSort = 10;
 
     protected string $view = 'filament.pages.impostazioni';
 

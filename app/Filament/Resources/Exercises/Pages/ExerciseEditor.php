@@ -1,0 +1,103 @@
+<?php
+
+namespace App\Filament\Resources\Exercises\Pages;
+
+use App\Filament\Pages\Esercizi;
+use App\Filament\Resources\Exercises\ExerciseResource;
+use App\Filament\Resources\FormTemplates\Pages\FormTemplateEditor;
+use App\Models\Exercise;
+use App\Support\Gestionale\ExerciseAreas;
+use Filament\Notifications\Notification;
+use Illuminate\Validation\ValidationException;
+
+/** "Nuovo esercizio" / editing of an exercise sheet: the editor of the Modulistica, with Categoria, Sottocategoria and Ambito. */
+class ExerciseEditor extends FormTemplateEditor
+{
+    protected static string $resource = ExerciseResource::class;
+
+    protected static string $model = Exercise::class;
+
+    public string $category = '';
+
+    public string $subcategory = '';
+
+    public string $area = '';
+
+    public function labels(): array
+    {
+        return [
+            'new' => 'Nuovo esercizio',
+            'name' => 'Es. Ponte gluteo monopodalico',
+            'saved' => 'Esercizio salvato',
+            'missing' => 'Dai un nome all’esercizio',
+            'back' => 'Torna agli esercizi',
+            'length' => 'Il nome deve avere tra 2 e 150 caratteri',
+            'saved_at' => 'Salvato',
+        ];
+    }
+
+    protected function nameRules(): array
+    {
+        return ['required', 'string', 'between:2,150'];
+    }
+
+    protected function backUrl(): string
+    {
+        return Esercizi::getUrl();
+    }
+
+    public function evaluationTools(): bool
+    {
+        return true;
+    }
+
+    public function placeholders(): array
+    {
+        return [];
+    }
+
+    public function extraFieldsView(): ?string
+    {
+        return 'filament.gestionale.exercise-editor-fields';
+    }
+
+    /** Choosing a level empties the ones below. */
+    public function updatedCategory(): void
+    {
+        $this->subcategory = '';
+        $this->area = '';
+    }
+
+    public function updatedSubcategory(): void
+    {
+        $this->area = '';
+    }
+
+    protected function fillExtra($template): void
+    {
+        $this->category = (string) $template->category;
+        $this->subcategory = (string) $template->subcategory;
+        $this->area = (string) $template->area;
+    }
+
+    protected function validateExtra(): void
+    {
+        $message = match (true) {
+            $this->category === '' => 'Scegli la categoria',
+            $this->subcategory === '' => 'Scegli la sottocategoria',
+            ! ExerciseAreas::isValid($this->category, $this->subcategory, $this->area ?: null) => 'Scegli categoria, sottocategoria e ambito dagli elenchi',
+            default => null,
+        };
+
+        if ($message) {
+            Notification::make()->title($message)->danger()->send();
+
+            throw ValidationException::withMessages(['classification' => $message.'.']);
+        }
+    }
+
+    protected function extraAttributes(): array
+    {
+        return ['category' => $this->category, 'subcategory' => $this->subcategory, 'area' => $this->area ?: null];
+    }
+}

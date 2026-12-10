@@ -1078,6 +1078,11 @@
     .gest-editor-back { display: inline-flex; align-items: center; gap: 0.5rem; color: #4b5563; font-size: 1rem; }
     .gest-editor-back:hover { color: #111827; }
     .gest-editor { display: flex; flex-direction: column; margin-inline: calc(var(--spacing) * -8); margin-top: calc(var(--spacing) * -6); }
+    .gest-exercise-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; padding: 0.75rem 6rem; background: #fff; border-bottom: 1px solid #e5e7eb; }
+    .gest-exercise-fields label { display: flex; flex-direction: column; gap: 0.25rem; min-width: 14rem; font-size: 0.8rem; font-weight: 600; color: #374151; }
+    .gest-exercise-fields select { padding: 0.4rem 2rem 0.4rem 0.6rem; border: 1px solid #d1d5db; border-radius: 0.4rem; font-size: 0.875rem; font-weight: 400; background-color: #fff; }
+    .gest-exercise-fields select:disabled { background-color: #f3f4f6; color: #9ca3af; }
+    @media (max-width: 60rem) { .gest-exercise-fields { padding: 0.75rem 1rem; } .gest-exercise-fields label { min-width: 0; flex: 1 1 100%; } }
     .gest-editor-name { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 1rem 6rem; background: #fff; border-top: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; }
     .gest-editor-name input { font-size: 1.5rem; font-weight: 700; color: #111827; border: 0; outline: none; background: transparent; padding: 0.25rem 0; min-width: 12rem; field-sizing: content; }
     .gest-editor-name input::placeholder { color: #d1d5db; }
