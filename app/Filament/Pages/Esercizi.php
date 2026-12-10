@@ -38,7 +38,7 @@ class Esercizi extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBolt;
 
-    protected static ?int $navigationSort = 7;
+    protected static ?int $navigationSort = 9;
 
     protected ?string $subheading = 'Progressioni per distretto e patologia';
 

@@ -270,7 +270,7 @@ class GestionaleTest extends TestCase
 
         $this->assertSame([
             'Calendario', 'Pazienti', 'Contabilità', 'Sistema TS', 'Modulistica',
-            'Schede di valutazione', 'Esercizi', 'Listino prezzi', 'Prenotazioni online', 'Impostazioni',
+            'Schede di valutazione', 'Listino prezzi', 'Prenotazioni online', 'Esercizi', 'Impostazioni',
             'Registro accessi',
         ], $labels);
 
