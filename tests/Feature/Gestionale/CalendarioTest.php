@@ -402,6 +402,43 @@ class CalendarioTest extends TestCase
     }
 
     #[Test]
+    public function aCopiedEventIsPastedOnTheSelectedCellIfItFits(): void
+    {
+        $event = Appointment::factory()->create([
+            'user_id' => $this->pro->id, 'patient_id' => Patient::factory()->create()->id, 'title' => 'Terapia manuale',
+            'notes' => 'Nota', 'status' => AppointmentStatus::Completed->value, 'paid' => true,
+            'starts_at' => CarbonImmutable::parse('2026-12-01 10:15', 'Europe/Rome')->utc(),
+            'ends_at' => CarbonImmutable::parse('2026-12-01 11:00', 'Europe/Rome')->utc(),
+        ]);
+        $page = Livewire::test(Calendario::class);
+
+        // On a time cell (sent as ISO, as the browser does): same duration, scheduled, not paid, with the notes.
+        $page->call('pasteEvent', $event->id, CarbonImmutable::parse('2026-12-03 09:00', 'Europe/Rome')->toIso8601String())
+            ->assertReturned(true)->assertNotified('Evento incollato');
+        $copy = Appointment::whereKeyNot($event->id)->sole();
+        $this->assertSame(['2026-12-03 08:00', '2026-12-03 08:45'], [$copy->starts_at->format('Y-m-d H:i'), $copy->ends_at->format('Y-m-d H:i')]); // UTC
+        $this->assertSame(['Terapia manuale', 'Nota', false, AppointmentStatus::Scheduled], [$copy->title, $copy->notes, $copy->paid, $copy->status]);
+
+        // On a day of the month view: the time of the event.
+        $page->call('pasteEvent', $event->id, '2026-12-04')->assertReturned(true);
+        $this->assertTrue(Appointment::where('starts_at', CarbonImmutable::parse('2026-12-04 10:15', 'Europe/Rome')->utc())->exists());
+
+        // The cells it needs are not free (another event of the same professional): it does not fit.
+        $page->call('pasteEvent', $event->id, CarbonImmutable::parse('2026-12-03 08:30', 'Europe/Rome')->toIso8601String())
+            ->assertReturned(false)->assertNotified('L’evento non ci sta');
+        // Past the end of the day.
+        $page->call('pasteEvent', $event->id, CarbonImmutable::parse('2026-12-05 20:30', 'Europe/Rome')->toIso8601String())
+            ->assertReturned(false)->assertNotified('L’evento non ci sta');
+        $this->assertSame(3, Appointment::count());
+
+        // A cancelled event or one of another professional does not take the cells.
+        $copy->update(['status' => AppointmentStatus::Cancelled->value]);
+        $other = User::factory()->create();
+        Appointment::factory()->create(['user_id' => $other->id, 'starts_at' => CarbonImmutable::parse('2026-12-03 09:00', 'Europe/Rome')->utc(), 'ends_at' => CarbonImmutable::parse('2026-12-03 10:00', 'Europe/Rome')->utc()]);
+        $page->call('pasteEvent', $event->id, CarbonImmutable::parse('2026-12-03 09:00', 'Europe/Rome')->toIso8601String())->assertReturned(true);
+    }
+
+    #[Test]
     public function duplicatingAnEventCopiesItOnTheChosenDays(): void
     {
         $event = Appointment::factory()->create([

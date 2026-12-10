@@ -23,6 +23,14 @@ window.gestionaleCalendar = ({ $wire, initialView = 'timeGridWeek', initialDate 
     menuOpen: false,
     paidOpen: false,
 
+    // Selection: a cell ({ start, allDay }) or an event (its id), with the highlighted border;
+    // the event copied (cmd/ctrl+C or "Copia"), pasted on the selected cell (cmd/ctrl+V or "Incolla").
+    selectedCell: null,
+    selectedEvent: null,
+    copied: null,
+    contextMenu: null,
+    selecting: false,
+
     // "Duplica" side panel
     duplicate: null,
     copyNotes: true,
@@ -60,7 +68,9 @@ window.gestionaleCalendar = ({ $wire, initialView = 'timeGridWeek', initialDate 
             titleFormat: { day: 'numeric', month: 'short', year: 'numeric' },
             titleRangeSeparator: ' - ',
             selectable: true,
-            selectMirror: true,
+            // A click selects the cell (dateClick); dragging over cells creates an event (select).
+            selectMinDistance: 5,
+            unselectCancel: '.gest-cal-ctx',
             editable: true,
             eventTimeFormat: { hour: '2-digit', minute: '2-digit' },
             noEventsText: 'Nessun evento in questo periodo',
@@ -73,14 +83,36 @@ window.gestionaleCalendar = ({ $wire, initialView = 'timeGridWeek', initialDate 
             },
 
             select: (info) => {
+                if (this.selecting) { return; }
                 $wire.mountAction('createEvent', { start: info.startStr, end: info.endStr });
                 this.calendar.unselect();
+            },
+
+            unselect: () => { if (! this.selecting) { this.selectedCell = null; } },
+
+            dateClick: (info) => {
+                this.closeDetail();
+                this.selectCell(info.allDay ? this.key(info.date) : this.localTime(info.date), info.allDay);
             },
 
             eventClick: (info) => {
                 info.jsEvent.preventDefault();
                 this.hideTooltip();
+                this.selectEvent(info.event.id);
                 this.openDetail(Number(info.event.id), info.el);
+            },
+
+            eventClassNames: (arg) => (arg.event.id === this.selectedEvent ? ['gest-event-selected'] : []),
+
+            eventDidMount: (info) => {
+                info.el.addEventListener('contextmenu', (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    this.hideTooltip();
+                    this.closeDetail();
+                    this.selectEvent(info.event.id);
+                    this.openContextMenu(event, 'event');
+                });
             },
 
             eventMouseEnter: (info) => this.showTooltip(info.event, info.el),
@@ -101,6 +133,158 @@ window.gestionaleCalendar = ({ $wire, initialView = 'timeGridWeek', initialDate 
         this.calendar.render();
 
         window.addEventListener('gestionale-calendar-refresh', () => this.calendar.refetchEvents());
+
+        const root = this.$refs.calendar;
+        // Double click on a cell: new event there (on an event: nothing more than the click).
+        root.addEventListener('dblclick', (event) => {
+            if (event.target.closest('.fc-event')) { return; }
+            const cell = this.cellAt(event.clientX, event.clientY);
+            if (! cell) { return; }
+            this.closeDetail();
+            this.clearSelection();
+            if (cell.allDay) {
+                $wire.mountAction('createEvent', { start: cell.start });
+            } else {
+                $wire.mountAction('createEvent', { start: this.iso(cell.start), end: this.iso(this.slotEnd(cell.start)) });
+            }
+        });
+        // Right click on a cell: selected, with "Incolla".
+        root.addEventListener('contextmenu', (event) => {
+            if (event.target.closest('.fc-event')) { return; }
+            const cell = this.cellAt(event.clientX, event.clientY);
+            if (! cell) { return; }
+            event.preventDefault();
+            this.closeDetail();
+            this.selectCell(cell.start, cell.allDay);
+            this.openContextMenu(event, 'cell');
+        });
+        window.addEventListener('keydown', (event) => this.shortcut(event));
+        window.addEventListener('scroll', () => { this.contextMenu = null; }, true);
+    },
+
+    // ---- Selection, Copia / Incolla -----------------------------------
+
+    /** The cell under the mouse: { start: "YYYY-MM-DDTHH:MM:SS" (or "YYYY-MM-DD"), allDay }. */
+    cellAt(x, y) {
+        const under = document.elementsFromPoint(x, y);
+        const day = under.find((el) => el.matches?.('.fc-timegrid-col[data-date], .fc-daygrid-day[data-date]'));
+        if (! day) { return null; }
+        if (day.matches('.fc-daygrid-day')) { return { start: day.dataset.date, allDay: true }; }
+        const slot = under.find((el) => el.matches?.('.fc-timegrid-slot-lane[data-time]'));
+        return slot ? { start: day.dataset.date + 'T' + slot.dataset.time, allDay: false } : null;
+    },
+
+    /** "YYYY-MM-DDTHH:MM:SS" in the local time of the browser (as the cells of FullCalendar). */
+    localTime(date) {
+        const pad = (n) => String(n).padStart(2, '0');
+        return this.key(date) + 'T' + pad(date.getHours()) + ':' + pad(date.getMinutes()) + ':00';
+    },
+
+    /** A local "YYYY-MM-DDTHH:MM:SS" with its time zone, for the server. */
+    iso(local) {
+        return new Date(local).toISOString();
+    },
+
+    /** 15 minutes after a local "YYYY-MM-DDTHH:MM:SS". */
+    slotEnd(start) {
+        const date = new Date(start);
+        date.setMinutes(date.getMinutes() + 15);
+        return this.localTime(date);
+    },
+
+    selectCell(start, allDay) {
+        this.setSelectedEvent(null);
+        this.selectedCell = { start, allDay };
+        // The highlight of FullCalendar, with a border (.fc-highlight in the theme).
+        this.selecting = true;
+        this.calendar.select(allDay ? { start, allDay: true } : { start, end: this.slotEnd(start) });
+        this.selecting = false;
+    },
+
+    selectEvent(id) {
+        this.selectedCell = null;
+        this.selecting = true;
+        this.calendar.unselect();
+        this.selecting = false;
+        this.setSelectedEvent(String(id));
+    },
+
+    setSelectedEvent(id) {
+        const previous = this.selectedEvent;
+        this.selectedEvent = id;
+        // Rendered again, so eventClassNames gives (or takes away) the border.
+        for (const eventId of [previous, id]) {
+            const event = eventId ? this.calendar.getEventById(eventId) : null;
+            if (event) { event.setExtendedProp('selectedAt', Date.now()); }
+        }
+    },
+
+    clearSelection() {
+        this.selectedCell = null;
+        this.selecting = true;
+        this.calendar.unselect();
+        this.selecting = false;
+        this.setSelectedEvent(null);
+    },
+
+    openContextMenu(event, type) {
+        this.contextMenu = { type, top: Math.min(event.clientY, window.innerHeight - 60), left: Math.min(event.clientX, window.innerWidth - 180) };
+    },
+
+    copy() {
+        this.contextMenu = null;
+        if (! this.selectedEvent) { return; }
+        const event = this.calendar.getEventById(this.selectedEvent);
+        this.copied = { id: Number(this.selectedEvent), title: event?.title ?? '' };
+        this.notify('Evento copiato', 'Seleziona una casella libera e incolla con ⌘V / Ctrl+V o con il tasto destro.');
+    },
+
+    /** "Cancella" (right click or cmd/ctrl+Backspace): the confirmation of "Elimina" of the popover. */
+    removeSelected() {
+        this.contextMenu = null;
+        if (! this.selectedEvent) { return; }
+        const id = Number(this.selectedEvent);
+        this.closeDetail();
+        $wire.mountAction('removeEvent', { id });
+    },
+
+    async paste() {
+        this.contextMenu = null;
+        if (! this.copied) { this.notify('Nessun evento copiato', 'Seleziona un evento e copialo con ⌘C / Ctrl+C o con il tasto destro.', 'warning'); return; }
+        if (! this.selectedCell) { this.notify('Seleziona la casella dove incollare l’evento', null, 'warning'); return; }
+        const cell = this.selectedCell;
+        const pasted = await $wire.pasteEvent(this.copied.id, cell.allDay ? cell.start : this.iso(cell.start));
+        if (pasted) { this.calendar.refetchEvents(); }
+    },
+
+    /** cmd/ctrl+C, V and Backspace, not while writing in a field or with a dialog open. */
+    shortcut(event) {
+        if (event.key === 'Escape') { this.contextMenu = null; return; }
+        if (! (event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) { return; }
+        const key = event.key.toLowerCase();
+        if (key !== 'c' && key !== 'v' && key !== 'backspace') { return; }
+        const target = event.target;
+        if (target.closest?.('input, textarea, select, [contenteditable="true"], .fi-modal-window')) { return; }
+        if (document.querySelector('.fi-modal-open, .fi-modal.fi-modal-open')) { return; }
+        if (key === 'backspace') {
+            if (! this.selectedEvent) { return; }
+            event.preventDefault();
+            this.removeSelected();
+        } else if (key === 'c') {
+            if (! this.selectedEvent || String(window.getSelection?.() ?? '') !== '') { return; }
+            event.preventDefault();
+            this.copy();
+        } else if (this.selectedCell) {
+            event.preventDefault();
+            this.paste();
+        }
+    },
+
+    notify(title, body = null, status = 'success') {
+        if (! window.FilamentNotification) { return; }
+        const notification = new window.FilamentNotification().title(title);
+        if (body) { notification.body(body); }
+        notification[status]().send();
     },
 
     // ---- Hover tooltip --------------------------------------------------

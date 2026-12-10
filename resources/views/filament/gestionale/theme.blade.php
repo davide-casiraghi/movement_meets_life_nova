@@ -1363,6 +1363,15 @@
     .gest-calendar .fc .gest-event-completed { opacity: 0.8; }
     .gest-calendar .fc .gest-event-no_show { background-image: repeating-linear-gradient(45deg, transparent 0 6px, rgb(255 255 255 / .45) 6px 12px); }
     .gest-calendar .fc .fc-highlight { background: rgb(79 70 229 / .12); }
+    /* Selected cell / event (click): highlighted border; copy and paste work on them. */
+    .gest-calendar .fc .fc-highlight { box-shadow: inset 0 0 0 2px var(--gest-accent); }
+    .gest-calendar .fc .fc-event.gest-event-selected { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--gest-accent); z-index: 5; }
+    /* Right click menu of the calendar (Copia / Incolla). */
+    .gest-cal-ctx.gest-cal-more-menu { position: fixed; right: auto; z-index: 60; }
+    .gest-cal-ctx button:disabled { color: #9ca3af; cursor: not-allowed; background: transparent; }
+    .gest-cal-ctx-items { display: flex; flex-direction: column; }
+    .gest-cal-ctx .gest-cal-ctx-danger, .gest-cal-ctx .gest-cal-ctx-danger .gest-icon { color: #dc2626; }
+    .gest-cal-ctx-kbd { margin-left: auto; padding-left: 1.25rem; font-family: inherit; font-size: 0.75rem; color: #9ca3af; }
     /* Reminders: the ones marked "Fatto" (green) are struck through. */
     .gest-reminders .fc .gest-reminder-done { text-decoration: line-through; }
     .gest-reminders { height: calc(100dvh - 10rem); }

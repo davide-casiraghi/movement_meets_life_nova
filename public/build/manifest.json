@@ -26,7 +26,7 @@
     "src": "node_modules/pdfjs-dist/build/pdf.worker.min.mjs"
   },
   "resources/css/app.css": {
-    "file": "assets/app-CYmMORIX.css",
+    "file": "assets/app-EqTLbZ07.css",
     "name": "app",
     "names": [
       "app.css"
@@ -55,7 +55,7 @@
     ]
   },
   "resources/js/gestionale-calendar.js": {
-    "file": "assets/gestionale-calendar-Cqf-hAw-.js",
+    "file": "assets/gestionale-calendar-NHlTnipj.js",
     "name": "gestionale-calendar",
     "src": "resources/js/gestionale-calendar.js",
     "isEntry": true,

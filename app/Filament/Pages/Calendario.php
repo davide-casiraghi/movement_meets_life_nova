@@ -287,25 +287,90 @@ class Calendario extends Page
             return 0;
         }
 
-        $attributes = Arr::only($appointment->getAttributes(), ['type', 'patient_id', 'service_id', 'user_id', 'title', 'price', 'color', 'address']);
-
-        $labels = $appointment->labels()->pluck('labels.id');
-
         foreach ($slots as [$starts, $ends]) {
-            Appointment::create([
-                ...$attributes,
-                'status' => AppointmentStatus::Scheduled->value,
-                'paid' => false,
-                'notes' => $copyNotes ? $appointment->notes : null,
-                'starts_at' => $starts->utc(),
-                'ends_at' => $ends->utc(),
-            ])->labels()->sync($labels);
+            self::copyAppointment($appointment, $starts, $ends, $copyNotes);
         }
 
         $count = count($slots);
         Notification::make()->success()->title($count > 1 ? "Creati {$count} eventi" : 'Evento creato')->send();
 
         return $count;
+    }
+
+    /** A copy of the appointment at another time: scheduled, not paid, with its labels. */
+    private static function copyAppointment(Appointment $appointment, CarbonImmutable $starts, CarbonImmutable $ends, bool $copyNotes): Appointment
+    {
+        $copy = Appointment::create([
+            ...Arr::only($appointment->getAttributes(), ['type', 'patient_id', 'service_id', 'user_id', 'title', 'price', 'color', 'address']),
+            'status' => AppointmentStatus::Scheduled->value,
+            'paid' => false,
+            'notes' => $copyNotes ? $appointment->notes : null,
+            'starts_at' => $starts->utc(),
+            'ends_at' => $ends->utc(),
+        ]);
+        $copy->labels()->sync($appointment->labels()->pluck('labels.id'));
+
+        return $copy;
+    }
+
+    /** Last time of the day in the calendar (slotMaxTime of resources/js/gestionale-calendar.js). */
+    public const DAY_END = '21:00';
+
+    /**
+     * Copia / Incolla (cmd/ctrl+C and V, or the right click menu): the event copied, with its
+     * duration, from the selected cell ($start: a time, or a day of the month view, keeping the
+     * time of the event). It goes only if the cells it needs are free (no other event of the same
+     * professional, cancelled ones apart) and it ends by the end of the day; else it says so.
+     */
+    public function pasteEvent(int $id, string $start): bool
+    {
+        $appointment = Appointment::findOrFail($id);
+        $this->authorize('view', $appointment);
+        $this->authorize('create', Appointment::class);
+
+        $tz = config('gestionale.timezone');
+        $original = $appointment->starts_at->copy()->setTimezone($tz);
+
+        try {
+            $starts = preg_match('/^\d{4}-\d{2}-\d{2}$/', $start)
+                ? CarbonImmutable::createFromFormat('!Y-m-d H:i', $start.' '.$original->format('H:i'), $tz)
+                : CarbonImmutable::parse($start, $tz)->setTimezone($tz);
+        } catch (\Throwable) {
+            Notification::make()->warning()->title('Scegli la casella dove incollare l’evento')->send();
+
+            return false;
+        }
+
+        $ends = $starts->add($appointment->starts_at->diff($appointment->ends_at));
+        $dayEnd = $starts->setTimeFromTimeString(self::DAY_END);
+
+        if ($ends->gt($dayEnd)) {
+            Notification::make()->warning()->title('L’evento non ci sta')
+                ->body('Dura fino alle '.$ends->format('H:i').', oltre la fine della giornata ('.self::DAY_END.').')->send();
+
+            return false;
+        }
+
+        $busy = Appointment::query()
+            ->overlapping($starts->utc(), $ends->utc())
+            ->where('status', '!=', AppointmentStatus::Cancelled->value)
+            ->when($appointment->user_id, fn ($query) => $query->where('user_id', $appointment->user_id))
+            ->orderBy('starts_at')
+            ->first();
+
+        if ($busy) {
+            $from = $busy->starts_at->copy()->setTimezone($tz)->format('H:i');
+            $to = $busy->ends_at->copy()->setTimezone($tz)->format('H:i');
+            Notification::make()->warning()->title('L’evento non ci sta')
+                ->body('Servono le caselle dalle '.$starts->format('H:i').' alle '.$ends->format('H:i').", ma dalle {$from} alle {$to} c’è già un altro evento.")->send();
+
+            return false;
+        }
+
+        self::copyAppointment($appointment, $starts, $ends, true);
+        Notification::make()->success()->title('Evento incollato')->body($starts->locale('it')->translatedFormat('D j M').', '.$starts->format('H:i').' - '.$ends->format('H:i'))->send();
+
+        return true;
     }
 
     // ------------------------------------------------------------------
