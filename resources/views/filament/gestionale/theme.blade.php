@@ -268,9 +268,9 @@
     /* ---------- Modulistica ---------- */
     .gest-forms { display: flex; flex-direction: column; gap: 1rem; }
     /* Lists with search and filters as separate boxes above the table: Prenotazioni online, Pazienti,
-       Listino prezzi, Schede di valutazione, Modulistica, Contabilità, Registro accessi. */
+       Listino prezzi, Schede di valutazione, Modulistica, Contabilità, Registro accessi, Esercizi. */
     .gest-bookings { display: flex; flex-direction: column; gap: 0.75rem; }
-    :is(.gest-bookings, .gest-forms, .gest-accounting, .fi-resource-list-records-page:is(.fi-resource-pazienti, .fi-resource-listino-prezzi, .fi-resource-registro-accessi)) {
+    :is(.gest-bookings, .gest-forms, .gest-accounting, .gest-exercises, .fi-resource-list-records-page:is(.fi-resource-pazienti, .fi-resource-listino-prezzi, .fi-resource-registro-accessi)) {
         & .fi-ta-ctn { background: transparent; box-shadow: none; --tw-ring-shadow: 0 0 #0000; border: 0; }
         & .fi-ta-header-ctn, & .fi-ta-header-toolbar { padding: 0; border: 0; background: transparent; }
         & .fi-ta-header-toolbar { display: flex; align-items: stretch; gap: 0; margin: 0 0 0.75rem; }

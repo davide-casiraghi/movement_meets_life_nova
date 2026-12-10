@@ -17,7 +17,6 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
-use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\Indicator;
 use Filament\Tables\Table;
@@ -25,7 +24,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Esercizi: the exercise sheets of the practice (written in the editor, ExerciseEditor), with
- * the three dropdowns Categoria > Sottocategoria > Ambito and a free search (name and text).
+ * a free search (name and text) and, in the funnel next to it, Categoria > Sottocategoria > Ambito.
  */
 class Esercizi extends Page implements HasTable
 {
@@ -112,8 +111,6 @@ class Esercizi extends Page implements HasTable
                             ->native(false)
                             ->disabled(fn (Get $get) => blank($get('subcategory'))),
                     ])
-                    ->columns(3)
-                    ->columnSpanFull()
                     ->query(fn (Builder $query, array $data) => $query
                         ->when($data['category'] ?? null, fn (Builder $q, $v) => $q->where('category', $v))
                         ->when($data['subcategory'] ?? null, fn (Builder $q, $v) => $q->where('subcategory', $v))
@@ -122,8 +119,7 @@ class Esercizi extends Page implements HasTable
                         ->filter(fn ($label, $key) => filled($data[$key] ?? null))
                         ->map(fn ($label, $key) => Indicator::make($label.': '.$data[$key])->removeField($key))
                         ->values()->all()),
-            ], layout: FiltersLayout::AboveContent)
-            ->filtersFormColumns(1)
+            ])
             ->recordActions([
                 ActionGroup::make([
                     Action::make('edit')
