@@ -55,6 +55,8 @@
                         <div x-ref="calendar"></div>
                     </div>
                 </div>
+
+                @include('filament.gestionale.calendar-context-menu')
             </div>
         @elseif (! $this->canScheduleMessages())
             <x-filament::empty-state

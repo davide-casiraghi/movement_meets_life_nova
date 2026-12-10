@@ -112,6 +112,88 @@ class Reminders extends Page
         return true;
     }
 
+    /** A reminder takes 30 minutes in the calendar (defaultTimedEventDuration of gestionale-reminders.js). */
+    public const SHOWN_MINUTES = 30;
+
+    /** Last time of the day in the calendar (slotMaxTime of gestionale-reminders.js). */
+    public const DAY_END = '23:00';
+
+    /**
+     * Copia / Incolla (cmd/ctrl+C and V, or the right click menu): a copy of the reminder at the
+     * selected cell ($start: a time, or a day of the month view, keeping the time of the reminder),
+     * to do again. It goes only if its 30 minutes are free (no other reminder of the user) and it
+     * ends by the end of the day; else it says so.
+     */
+    public function pasteReminder(int $id, string $start): bool
+    {
+        $reminder = $this->reminders()->find($id);
+        if ($reminder === null) {
+            return false;
+        }
+
+        $tz = config('gestionale.timezone');
+
+        try {
+            $starts = preg_match('/^\d{4}-\d{2}-\d{2}$/', $start)
+                ? CarbonImmutable::createFromFormat('!Y-m-d H:i', $start.' '.$reminder->remind_at->copy()->setTimezone($tz)->format('H:i'), $tz)
+                : CarbonImmutable::parse($start, $tz)->setTimezone($tz);
+        } catch (\Throwable) {
+            Notification::make()->warning()->title('Scegli la casella dove incollare il reminder')->send();
+
+            return false;
+        }
+
+        $ends = $starts->addMinutes(self::SHOWN_MINUTES);
+
+        if ($ends->gt($starts->setTimeFromTimeString(self::DAY_END))) {
+            Notification::make()->warning()->title('Il reminder non ci sta')
+                ->body('Occupa fino alle '.$ends->format('H:i').', oltre la fine della giornata ('.self::DAY_END.').')->send();
+
+            return false;
+        }
+
+        $busy = $this->reminders()
+            ->where('remind_at', '>', $starts->subMinutes(self::SHOWN_MINUTES)->utc())
+            ->where('remind_at', '<', $ends->utc())
+            ->orderBy('remind_at')
+            ->first();
+
+        if ($busy) {
+            Notification::make()->warning()->title('Il reminder non ci sta')
+                ->body('Servono le caselle dalle '.$starts->format('H:i').' alle '.$ends->format('H:i').', ma alle '.$busy->remind_at->copy()->setTimezone($tz)->format('H:i').' c’è già un altro reminder.')->send();
+
+            return false;
+        }
+
+        $this->reminders()->create([
+            ...$reminder->only(['title', 'description', 'channels', 'repeat']),
+            'user_id' => auth()->id(),
+            'remind_at' => $starts->utc(),
+            'done_at' => null,
+        ]);
+        Notification::make()->success()->title('Reminder incollato')->body($starts->locale('it')->translatedFormat('D j M').', '.$starts->format('H:i'))->send();
+
+        return true;
+    }
+
+    /** "Cancella" of the calendar (right click or cmd/ctrl+Backspace): only the user's reminders. */
+    public function removeReminderAction(): Action
+    {
+        return Action::make('removeReminder')
+            ->requiresConfirmation()
+            ->modalHeading('Eliminare il reminder?')
+            ->modalSubmitActionLabel('Elimina')
+            ->color('danger')
+            ->record(fn (array $arguments) => $this->reminders()->find($arguments['id'] ?? null))
+            ->authorize(fn (?Reminder $record) => $record !== null)
+            ->action(function (Reminder $record): void {
+                $record->delete();
+
+                Notification::make()->success()->title('Reminder eliminato')->send();
+                $this->dispatch('gestionale-reminders-refresh');
+            });
+    }
+
     public function createReminderAction(): Action
     {
         return $this->configureReminderModal(Action::make('createReminder'))

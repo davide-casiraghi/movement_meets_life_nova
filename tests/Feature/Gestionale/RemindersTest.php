@@ -74,6 +74,40 @@ class RemindersTest extends TestCase
     }
 
     #[Test]
+    public function aReminderIsCopiedPastedAndDeletedFromTheCalendar(): void
+    {
+        // 09:00 UTC = 10:00 in Rome; done, to see that the copy is to do again.
+        $reminder = $this->reminder(['description' => 'Per la fattura', 'repeat' => ReminderRepeat::Day, 'done_at' => now()]);
+        $page = Livewire::test(Reminders::class);
+        $at = fn (string $time) => CarbonImmutable::parse($time, 'Europe/Rome')->toIso8601String();
+
+        $page->call('pasteReminder', $reminder->id, $at('2026-12-11 15:00'))->assertReturned(true)->assertNotified('Reminder incollato');
+        $copy = Reminder::whereKeyNot($reminder->id)->sole();
+        $this->assertSame('2026-12-11 14:00', $copy->remind_at->format('Y-m-d H:i')); // UTC
+        $this->assertSame(['Chiamare il signor Rossi', 'Per la fattura', ['email'], $reminder->repeat, $this->user->id], [$copy->title, $copy->description, $copy->channels, $copy->repeat, $copy->user_id]);
+        $this->assertNull($copy->done_at);
+
+        // A day of the month view: the time of the reminder.
+        $page->call('pasteReminder', $reminder->id, '2026-12-14')->assertReturned(true);
+        $this->assertTrue(Reminder::where('remind_at', CarbonImmutable::parse('2026-12-14 10:00', 'Europe/Rome')->utc())->exists());
+
+        // Its 30 minutes are taken by another reminder, or past the end of the day: it does not fit.
+        $page->call('pasteReminder', $reminder->id, $at('2026-12-11 15:15'))->assertReturned(false)->assertNotified('Il reminder non ci sta');
+        $page->call('pasteReminder', $reminder->id, $at('2026-12-11 22:45'))->assertReturned(false)->assertNotified('Il reminder non ci sta');
+        $this->assertSame(3, Reminder::count());
+
+        // Someone else's reminder is neither pasted nor deleted.
+        $other = $this->reminder([], User::factory()->create());
+        $page->call('pasteReminder', $other->id, $at('2026-12-12 10:00'))->assertReturned(false);
+        $this->assertSame(4, Reminder::count());
+
+        // "Cancella": with the confirmation.
+        $page->mountAction('removeReminder', ['id' => $copy->id])->callMountedAction()->assertNotified('Reminder eliminato');
+        $this->assertNull($copy->fresh());
+        $this->assertNotNull($other->fresh());
+    }
+
+    #[Test]
     public function aReminderIsCreatedInTheCalendarAndSeenOnlyByItsOwner(): void
     {
         Livewire::test(Reminders::class)

@@ -6,12 +6,22 @@ import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import listPlugin from '@fullcalendar/list';
 import interactionPlugin from '@fullcalendar/interaction';
+import { calendarSelection } from './calendar-selection';
 
 window.gestionaleReminders = ({ $wire, initialView = 'timeGridWeek' }) => ({
     calendar: null,
     title: '',
     view: initialView,
     showDone: true,
+
+    // As the Calendario: click selects, double click creates (on a reminder: opens it); copy, paste, delete.
+    ...calendarSelection({
+        create: ({ start }) => $wire.mountAction('createReminder', { start }),
+        paste: (id, start) => $wire.pasteReminder(id, start),
+        remove: (id) => $wire.mountAction('removeReminder', { id }),
+        open: (id) => $wire.mountAction('editReminder', { id }),
+        texts: { copied: 'Reminder copiato', noCopy: 'Nessun reminder copiato' },
+    }),
 
     init() {
         this.calendar = new Calendar(this.$refs.calendar, {
@@ -37,6 +47,7 @@ window.gestionaleReminders = ({ $wire, initialView = 'timeGridWeek' }) => ({
             selectable: true,
             editable: true,
             eventDurationEditable: false,
+            ...this.selectionOptions(),
             eventTimeFormat: { hour: '2-digit', minute: '2-digit' },
             noEventsText: 'Nessun reminder in questo periodo',
 
@@ -44,15 +55,17 @@ window.gestionaleReminders = ({ $wire, initialView = 'timeGridWeek' }) => ({
                 $wire.getReminders(info.startStr, info.endStr, this.showDone).then(success).catch(failure);
             },
 
-            // A click on an empty slot: a new reminder at that time.
+            // Dragging over cells: a new reminder at that time (a click selects the cell).
             select: (info) => {
+                if (this.selecting) { return; }
                 $wire.mountAction('createReminder', { start: info.startStr });
                 this.calendar.unselect();
             },
 
+            // A click selects the reminder; a double click opens it.
             eventClick: (info) => {
                 info.jsEvent.preventDefault();
-                $wire.mountAction('editReminder', { id: Number(info.event.id) });
+                this.selectEvent(info.event.id);
             },
 
             eventDrop: (info) => {
@@ -70,6 +83,7 @@ window.gestionaleReminders = ({ $wire, initialView = 'timeGridWeek' }) => ({
         this.calendar.render();
 
         window.addEventListener('gestionale-reminders-refresh', () => this.calendar.refetchEvents());
+        this.bindSelection();
     },
 
     prev() { this.calendar.prev(); },
