@@ -58,6 +58,12 @@ class PatientEvaluationEditor extends FormTemplateEditor
         return true;
     }
 
+    /** The changes are saved by themselves every 15 seconds. */
+    public function autosaveSeconds(): ?int
+    {
+        return 15;
+    }
+
     public function placeholders(): array
     {
         return [];
@@ -117,10 +123,21 @@ class PatientEvaluationEditor extends FormTemplateEditor
         return $this->name !== '' ? $this->name : $this->labels()['new'];
     }
 
-    public function save(string $html): bool
+    /**
+     * "Salva", or the automatic save ($auto): that one says nothing when it went well, skips a
+     * title not valid yet (it is saved once fixed) and does not leave the page of a new evaluation.
+     */
+    public function save(string $html, bool $auto = false): bool
     {
         $this->name = trim($this->name);
         $labels = $this->labels();
+
+        if ($auto && ! $this->getErrorBag()->isEmpty()) {
+            $this->resetErrorBag();
+        }
+        if ($auto && (mb_strlen($this->name) < 2 || mb_strlen($this->name) > 150)) {
+            return false;
+        }
 
         if ($this->name === '') {
             $this->addError('name', $labels['missing'].'.');
@@ -149,6 +166,16 @@ class PatientEvaluationEditor extends FormTemplateEditor
 
         $this->content = (string) $evaluation->content;
         $this->savedAt = $evaluation->updated_at?->toIso8601String();
+
+        if ($auto) {
+            // A new evaluation stays on the page (no reload while writing): its address becomes the one of the evaluation.
+            if (! $this->recordId) {
+                $this->recordId = $evaluation->id;
+                $this->js('history.replaceState(history.state, "", '.json_encode(PatientResource::getUrl('evaluation', ['record' => $this->patientId, 'evaluation' => $evaluation->id])).')');
+            }
+
+            return true;
+        }
 
         Notification::make()->title($labels['saved'])->success()->send();
 

@@ -117,7 +117,7 @@ class FormTemplateEditor extends Page
     }
 
     /** Called by the editor with its HTML; true when saved. */
-    public function save(string $html): bool
+    public function save(string $html, bool $auto = false): bool
     {
         $this->name = trim($this->name);
 
@@ -199,6 +199,12 @@ class FormTemplateEditor extends Page
     protected function extraAttributes(): array
     {
         return [];
+    }
+
+    /** Seconds between the automatic saves of the changes (save($html, auto: true)); null: only with "Salva". */
+    public function autosaveSeconds(): ?int
+    {
+        return null;
     }
 
     /** Whether the toolbar has the fields of the evaluation sheets (SI/NO). */

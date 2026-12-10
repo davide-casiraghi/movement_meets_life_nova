@@ -740,6 +740,34 @@ class PazientiTest extends TestCase
     }
 
     #[Test]
+    public function anEvaluationIsSavedByItselfEvery15Seconds(): void
+    {
+        $patient = Patient::factory()->create();
+        $editor = Livewire::withQueryParams(['scheda' => 'vuota'])
+            ->test(\App\Filament\Resources\Patients\Pages\PatientEvaluationEditor::class, ['record' => $patient->id]);
+        $this->assertSame(15, $editor->instance()->autosaveSeconds());
+        $editor->assertSee('autosave = 15', false);
+
+        // A title not valid yet: skipped without messages.
+        $editor->set('name', '')->call('save', '<p>bozza</p>', true)->assertReturned(false)->assertNotNotified()->assertHasNoErrors();
+        $this->assertSame(0, \App\Models\PatientEvaluation::count());
+
+        // A new evaluation is created but the page stays (no reload while writing), quietly.
+        $editor->set('name', 'Valutazione spalla')->call('save', '<p>bozza</p>', true)
+            ->assertReturned(true)->assertNoRedirect()->assertNotNotified();
+        $evaluation = \App\Models\PatientEvaluation::sole();
+        $editor->assertSet('recordId', $evaluation->id);
+
+        // Then the same one is updated.
+        $editor->call('save', '<p>bozza 2</p>', true);
+        $this->assertSame(1, \App\Models\PatientEvaluation::count());
+        $this->assertSame('<p>bozza 2</p>', $evaluation->fresh()->content);
+
+        // The other editors only save with "Salva".
+        $this->assertNull((new \App\Filament\Resources\EvaluationTemplates\Pages\EvaluationTemplateEditor)->autosaveSeconds());
+    }
+
+    #[Test]
     public function aScaleIsFilledInByThePhysiotherapistAndShownInTheValutazioniTab(): void
     {
         $this->travelTo('2026-12-03 10:00');

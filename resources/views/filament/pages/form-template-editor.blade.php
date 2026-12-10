@@ -39,6 +39,11 @@
                         }
                     });
                     window.addEventListener('beforeunload', (event) => { if (this.dirty) { event.preventDefault(); } });
+                    // Automatic save of the changes (a patient's evaluation): only when something changed.
+                    const autosave = @js($this->autosaveSeconds());
+                    if (autosave) {
+                        setInterval(() => { if (this.dirty && ! this.saving && this.menu === null) { this.save(true); } }, autosave * 1000);
+                    }
                 },
 
                 /* Puts the caret back where it was before a select / popover took the focus. */
@@ -490,11 +495,19 @@
 
                 changed() { this.dirty = true; this.remember(); },
 
-                save() {
+                saving: false,
+
+                save(auto = false) {
+                    if (this.saving) { return; }
                     const html = this.source ? this.$refs.sourceArea.value : this.$refs.doc.innerHTML;
                     const wasDirty = this.dirty;
                     this.dirty = false; // a new template redirects to its edit page right after saving
-                    this.$wire.save(html).then((saved) => { if (! saved) { this.dirty = wasDirty; } });
+                    this.saving = true;
+                    // Changes made while saving set dirty again: they go with the next save.
+                    this.$wire.save(html, auto)
+                        .then((saved) => { if (! saved) { this.dirty = this.dirty || wasDirty; } })
+                        .catch(() => { this.dirty = true; })
+                        .finally(() => { this.saving = false; });
                 },
             };
         };
