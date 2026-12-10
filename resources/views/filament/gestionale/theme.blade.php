@@ -1132,6 +1132,10 @@
     .gest-editor-doc p { margin: 0 0 0.5em; }
     .gest-editor-doc ul { list-style: disc; padding-left: 1.5em; margin: 0 0 0.5em; }
     .gest-editor-doc ol { list-style: decimal; padding-left: 1.5em; margin: 0 0 0.5em; }
+    /* Bulleted lists of evaluations and exercises (editor, patient page, preview, print): full dot, then an empty one from the second level. */
+    .gest-sheet-preview ul { list-style: disc; padding-left: 1.5em; }
+    .gest-sheet-preview ol { list-style: decimal; padding-left: 1.5em; }
+    :is(.gest-editor-doc, .gest-sheet-preview) ul ul { list-style: circle; margin-bottom: 0; }
     .gest-editor-doc a { color: var(--gest-accent); text-decoration: underline; }
     .gest-editor-doc blockquote { margin: 0 0 0.5em 2.5em; }
     .gest-editor-doc table { width: 100%; border-collapse: collapse; margin: 0.5em 0; }
