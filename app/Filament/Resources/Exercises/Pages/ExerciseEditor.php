@@ -10,7 +10,7 @@ use App\Support\Gestionale\ExerciseAreas;
 use Filament\Notifications\Notification;
 use Illuminate\Validation\ValidationException;
 
-/** "Nuovo esercizio" / editing of an exercise sheet: the editor of the Modulistica, with Categoria, Sottocategoria and Ambito. */
+/** "Nuova patologia" / editing of an exercise sheet: the editor of the Modulistica, with Categoria, Sottocategoria and Ambito. */
 class ExerciseEditor extends FormTemplateEditor
 {
     protected static string $resource = ExerciseResource::class;
@@ -26,12 +26,12 @@ class ExerciseEditor extends FormTemplateEditor
     public function labels(): array
     {
         return [
-            'new' => 'Nuovo esercizio',
-            'name' => 'Es. Ponte gluteo monopodalico',
+            'new' => 'Nuova patologia',
+            'name' => 'Patologia, es. Lombalgia aspecifica',
             'saved' => 'Esercizio salvato',
-            'missing' => 'Dai un nome all’esercizio',
+            'missing' => 'Scrivi la patologia',
             'back' => 'Torna agli esercizi',
-            'length' => 'Il nome deve avere tra 2 e 150 caratteri',
+            'length' => 'La patologia deve avere tra 2 e 150 caratteri',
             'saved_at' => 'Salvato',
         ];
     }

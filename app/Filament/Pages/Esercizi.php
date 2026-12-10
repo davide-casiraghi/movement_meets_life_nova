@@ -53,7 +53,7 @@ class Esercizi extends Page implements HasTable
     {
         return [
             Action::make('new')
-                ->label('Nuovo esercizio')
+                ->label('Nuova patologia')
                 ->icon(Heroicon::Plus)
                 ->authorize(fn () => auth()->user()->can('create', Exercise::class))
                 ->url(ExerciseResource::getUrl('create')),
@@ -66,7 +66,7 @@ class Esercizi extends Page implements HasTable
             ->query(Exercise::query())
             ->columns([
                 TextColumn::make('name')
-                    ->label('Nome')
+                    ->label('Patologia')
                     ->weight('bold')
                     ->sortable()
                     // Free search: the name and the text of the sheet.
@@ -79,10 +79,10 @@ class Esercizi extends Page implements HasTable
                 TextColumn::make('updated_at')->label('Aggiornato')->date('d/m/Y')->color('gray')->sortable(),
             ])
             ->defaultSort('name')
-            ->searchPlaceholder('Cerca per nome o testo dell’esercizio')
+            ->searchPlaceholder('Cerca per patologia o testo dell’esercizio')
             ->recordUrl(fn (Exercise $record) => ExerciseResource::getUrl('edit', ['record' => $record]))
             ->emptyStateHeading('Nessun esercizio')
-            ->emptyStateDescription('Crea il primo esercizio con «Nuovo esercizio».')
+            ->emptyStateDescription('Crea la prima scheda con «Nuova patologia».')
             ->filters([
                 Filter::make('classification')
                     ->schema([

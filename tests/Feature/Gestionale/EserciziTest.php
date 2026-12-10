@@ -59,8 +59,8 @@ class EserciziTest extends TestCase
     public function anExerciseIsWrittenInTheEditorWithItsClassification(): void
     {
         Exercise::query()->delete();
-        $this->get(Esercizi::getUrl())->assertOk()->assertSee(['Esercizi', 'Progressioni per distretto e patologia', 'Nuovo esercizio', 'Nessun esercizio']);
-        $this->get(ExerciseResource::getUrl('create'))->assertOk()->assertSee(['Nuovo esercizio', 'Categoria', 'Sottocategoria', 'Ambito']);
+        $this->get(Esercizi::getUrl())->assertOk()->assertSee(['Esercizi', 'Progressioni per distretto e patologia', 'Nuova patologia', 'Patologia', 'Nessun esercizio']);
+        $this->get(ExerciseResource::getUrl('create'))->assertOk()->assertSee(['Nuova patologia', 'Categoria', 'Sottocategoria', 'Ambito']);
 
         $editor = Livewire::test(ExerciseEditor::class)
             ->set('name', 'Ponte gluteo')
