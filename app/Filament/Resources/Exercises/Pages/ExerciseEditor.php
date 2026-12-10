@@ -80,16 +80,25 @@ class ExerciseEditor extends FormTemplateEditor
         $this->area = (string) $template->area;
     }
 
-    protected function validateExtra(): void
+    /** The changes are saved by themselves every 15 seconds. */
+    public function autosaveSeconds(): ?int
     {
-        $message = match (true) {
+        return 15;
+    }
+
+    protected function extraProblem(): ?string
+    {
+        return match (true) {
             $this->category === '' => 'Scegli la categoria',
             $this->subcategory === '' => 'Scegli la sottocategoria',
             ! ExerciseAreas::isValid($this->category, $this->subcategory, $this->area ?: null) => 'Scegli categoria, sottocategoria e ambito dagli elenchi',
             default => null,
         };
+    }
 
-        if ($message) {
+    protected function validateExtra(): void
+    {
+        if ($message = $this->extraProblem()) {
             Notification::make()->title($message)->danger()->send();
 
             throw ValidationException::withMessages(['classification' => $message.'.']);

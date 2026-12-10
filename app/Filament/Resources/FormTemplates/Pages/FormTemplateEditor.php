@@ -11,6 +11,7 @@ use Filament\Resources\Pages\Page;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
 /**
@@ -116,12 +117,20 @@ class FormTemplateEditor extends Page
         return [];
     }
 
-    /** Called by the editor with its HTML; true when saved. */
+    /**
+     * Called by the editor with its HTML; true when saved. The automatic save ($auto, see
+     * autosaveSeconds()) says nothing: it skips what is not valid yet (saved once fixed) and
+     * a new one stays on the page, at the address of its edit page.
+     */
     public function save(string $html, bool $auto = false): bool
     {
         $this->name = trim($this->name);
 
         $labels = $this->labels();
+
+        if ($auto && (Validator::make(['name' => $this->name], ['name' => $this->nameRules()])->fails() || $this->extraProblem() !== null)) {
+            return false;
+        }
 
         if ($this->name === '') {
             $this->addError('name', $labels['missing'].'.');
@@ -145,6 +154,15 @@ class FormTemplateEditor extends Page
         $this->content = (string) $template->content;
         $this->savedAt = $template->updated_at?->toIso8601String();
 
+        if ($auto) {
+            if (! $this->recordId) {
+                $this->recordId = $template->getKey();
+                $this->js('history.replaceState(history.state, "", '.json_encode(static::getResource()::getUrl('edit', ['record' => $template])).')');
+            }
+
+            return true;
+        }
+
         Notification::make()->title($labels['saved'])->success()->send();
 
         if (! $this->recordId) {
@@ -152,6 +170,12 @@ class FormTemplateEditor extends Page
         }
 
         return true;
+    }
+
+    /** Why the extra fields cannot be saved yet, or null (checked quietly by the automatic save). */
+    protected function extraProblem(): ?string
+    {
+        return null;
     }
 
     /**

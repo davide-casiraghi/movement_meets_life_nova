@@ -93,6 +93,35 @@ class EserciziTest extends TestCase
     }
 
     #[Test]
+    public function anExerciseIsSavedByItselfEvery15Seconds(): void
+    {
+        Exercise::query()->delete();
+        $editor = Livewire::test(ExerciseEditor::class);
+        $this->assertSame(15, $editor->instance()->autosaveSeconds());
+        $editor->assertSee('autosave = 15', false);
+
+        // Not complete yet (no title, then no classification): skipped without messages.
+        $editor->call('save', '<p>bozza</p>', true)->assertReturned(false)->assertNotNotified()->assertHasNoErrors();
+        $editor->set('name', 'Ponte gluteo')->call('save', '<p>bozza</p>', true)->assertReturned(false)->assertNotNotified();
+        $this->assertSame(0, Exercise::count());
+
+        // Complete: created quietly, the page stays.
+        $editor->set('category', 'Muscoloscheletrico')->set('subcategory', 'Rachide')
+            ->call('save', '<p>bozza</p>', true)
+            ->assertReturned(true)->assertNoRedirect()->assertNotNotified();
+        $exercise = Exercise::sole();
+        $editor->assertSet('recordId', $exercise->id);
+
+        // Then the same one is updated.
+        $editor->call('save', '<p>3 serie da 10</p>', true);
+        $this->assertSame(1, Exercise::count());
+        $this->assertSame('<p>3 serie da 10</p>', $exercise->fresh()->content);
+
+        // Modulistica and Schede di valutazione: only with "Salva".
+        $this->assertNull((new \App\Filament\Resources\EvaluationTemplates\Pages\EvaluationTemplateEditor)->autosaveSeconds());
+    }
+
+    #[Test]
     public function theExercisesAreFilteredByTheThreeDropdownsAndTheSearch(): void
     {
         Exercise::query()->delete();
