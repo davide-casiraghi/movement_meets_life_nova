@@ -485,7 +485,9 @@
     .gest-ev-meta { display: flex; flex-wrap: nowrap; white-space: nowrap; align-items: center; gap: 0.35rem; margin-top: 0.2rem; font-size: 0.75rem; color: #9ca3af; }
     .gest-ev-meta strong { font-weight: 500; color: #111827; }
     .gest-ev-sep { width: 1px; height: 0.9rem; margin: 0 0.5rem; background: #d1d5db; }
-    .gest-ev-actions { display: flex; gap: 0.35rem; }
+    /* A long title wraps: the buttons keep their size and stay inside the box. */
+    .gest-ev-head > :first-child { min-width: 0; overflow-wrap: anywhere; }
+    .gest-ev-actions { display: flex; gap: 0.35rem; flex-shrink: 0; white-space: nowrap; }
     .gest-ev-btn { display: inline-flex; align-items: center; gap: 0.35rem; height: 2.2rem; padding: 0 0.6rem; border: 1px solid var(--gest-accent); border-radius: 0.45rem; background: #fff; color: var(--gest-accent); font-size: 0.9rem; font-weight: 500; }
     /* "Cosa valuta" and "Popolazione" of the Scale di valutazione: wide enough to read in a few lines. */
     .gest-scale-col-text { min-width: 9rem; }
