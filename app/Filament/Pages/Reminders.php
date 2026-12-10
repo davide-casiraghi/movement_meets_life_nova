@@ -22,7 +22,9 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\Grid;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\HtmlString;
 use Livewire\Attributes\Url;
 
 /**
@@ -48,6 +50,14 @@ class Reminders extends Page
     /** 'reminders' or 'scheduled'. */
     #[Url]
     public string $tab = 'reminders';
+
+    public const WHATSAPP_API_TIP = 'Per i messaggi automatici su WhatsApp serve WhatsApp Business Platform (API), con messaggi a pagamento: circa 0,025 € l’uno.';
+
+    /** The title with the "i": its tooltip says what automatic WhatsApp messages need. */
+    public function getHeading(): Htmlable
+    {
+        return new HtmlString(view('filament.gestionale.reminders-heading', ['tip' => self::WHATSAPP_API_TIP])->render());
+    }
 
     public function mount(): void
     {

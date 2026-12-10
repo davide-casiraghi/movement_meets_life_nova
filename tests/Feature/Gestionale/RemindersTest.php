@@ -57,6 +57,8 @@ class RemindersTest extends TestCase
 
         Livewire::test(Reminders::class)
             ->assertSee(['Reminders', 'Scheduled messages', 'Nuovo reminder', 'Mostra fatti', 'I tuoi promemoria personali'])
+            // The "i" next to the title: automatic WhatsApp messages need the paid API.
+            ->assertSee('WhatsApp Business Platform (API), con messaggi a pagamento: circa 0,025 € l’uno')
             ->assertDontSee('Nuovo messaggio')
             ->set('tab', 'scheduled')
             ->assertDontSee('I tuoi promemoria personali')

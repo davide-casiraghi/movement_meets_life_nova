@@ -56,6 +56,11 @@
     .fi-sidebar .fi-logo { color: #fff; }
     /* Clock icon right of "Gestionale fisioterapia" (Reminders / Scheduled messages). */
     .gest-reminders-button { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2rem; height: 2rem; margin-inline-start: 0.5rem; border-radius: 0.5rem; color: var(--gest-sidebar-text); transition: background-color 0.15s, color 0.15s; }
+    /* A page title with an "i" and its tooltip (Reminders). */
+    .gest-heading-info { display: inline-flex; align-items: center; gap: 0.5rem; }
+    .gest-heading-info-icon { display: inline-flex; color: #9ca3af; cursor: help; }
+    .gest-heading-info-icon:hover, .gest-heading-info-icon:focus { color: var(--gest-accent); outline: none; }
+    .gest-heading-info-icon .gest-icon { width: 1.25rem; height: 1.25rem; }
     .gest-reminders-button:hover,
     .gest-reminders-button-active { background-color: rgb(255 255 255 / 0.12); color: #fff; }
     .gest-reminders-icon { width: 1.4rem; height: 1.4rem; }
