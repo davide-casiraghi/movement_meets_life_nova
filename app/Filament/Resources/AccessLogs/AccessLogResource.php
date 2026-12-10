@@ -40,6 +40,9 @@ class AccessLogResource extends Resource
 
     protected static ?int $navigationSort = 11;
 
+    /** Shown as the "Registro accessi" tab of the Impostazioni, not in the menu. */
+    protected static bool $shouldRegisterNavigation = false;
+
     public static function table(Table $table): Table
     {
         return $table

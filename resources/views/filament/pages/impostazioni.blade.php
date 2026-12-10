@@ -2,7 +2,7 @@
 <x-filament-panels::page>
     <div class="gest-settings" x-data="{ part: $wire.entangle('part') }">
         <nav class="gest-settings-tabs" role="tablist">
-            @foreach (\App\Filament\Pages\Impostazioni::TABS as $key => [$label, $icon])
+            @foreach (\App\Filament\Pages\Impostazioni::tabs() as $key => [$label, $icon])
                 <button type="button" role="tab" aria-selected="{{ $tab === $key ? 'true' : 'false' }}" wire:click="$set('tab', '{{ $key }}')" @class(['gest-settings-tab', 'gest-settings-tab-active' => $tab === $key])>
                     <x-filament::icon :icon="$icon" class="gest-icon" /> {{ $label }}
                 </button>
@@ -32,6 +32,11 @@
             </form>
         @elseif ($tab === 'team')
             @include('filament.gestionale.settings-team')
+        @elseif ($tab === 'accessi')
+            {{-- Read only: who did what on which data, never changed or deleted. --}}
+            <div class="gest-settings-body gest-access-log">
+                {{ $this->table }}
+            </div>
         @else
             <div class="gest-settings-body">
                 <section class="gest-settings-card gest-settings-logo">

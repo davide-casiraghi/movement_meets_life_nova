@@ -6,7 +6,9 @@ use App\Enums\PensionFund;
 use App\Filament\Pages\Concerns\ManagesCollaborators;
 use App\Enums\Sex;
 use App\Enums\TaxRegime;
+use App\Filament\Resources\AccessLogs\AccessLogResource;
 use App\Filament\Resources\Patients\Schemas\PatientForm;
+use App\Models\AccessLog;
 use App\Filament\Support\FormHelpers;
 use App\Models\StudioSetting;
 use App\Support\CodiceFiscale;
@@ -30,6 +32,9 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Concerns\InteractsWithTable;
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Table;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Validate;
@@ -40,8 +45,9 @@ use Livewire\WithFileUploads;
  * "Collaboratori" (see ManagesCollaborators).
  * The values are read through App\Support\Gestionale\Studio.
  */
-class Impostazioni extends Page
+class Impostazioni extends Page implements HasTable
 {
+    use InteractsWithTable;
     use ManagesCollaborators;
     use WithFileUploads;
 
@@ -64,7 +70,27 @@ class Impostazioni extends Page
         'studio' => ['Dati studio', 'heroicon-s-home'],
         'custom' => ['Personalizzazioni', 'heroicon-s-squares-plus'],
         'team' => ['Collaboratori', 'heroicon-s-users'],
+        'accessi' => ['Registro accessi', 'heroicon-s-shield-check'],
     ];
+
+    /** The tabs this user sees: "Registro accessi" only with its permission. */
+    public static function tabs(): array
+    {
+        return array_filter(self::TABS, fn (string $key) => $key !== 'accessi' || AccessLogResource::canViewAny(), ARRAY_FILTER_USE_KEY);
+    }
+
+    /** "Registro accessi": the table of the audit trail (read only), as in AccessLogResource. */
+    public function table(Table $table): Table
+    {
+        return AccessLogResource::table($table->query(AccessLog::query()));
+    }
+
+    public function updatedTab(): void
+    {
+        if (! array_key_exists($this->tab, self::tabs())) {
+            $this->tab = 'studio';
+        }
+    }
 
     public const LOGO_MAX_KB = 5120;
 
@@ -89,7 +115,7 @@ class Impostazioni extends Page
 
     public function mount(): void
     {
-        $this->tab = array_key_exists(request()->query('tab', ''), self::TABS) ? request()->query('tab') : 'studio';
+        $this->tab = array_key_exists(request()->query('tab', ''), self::tabs()) ? request()->query('tab') : 'studio';
 
         $this->studioForm->fill(Studio::isSaved() ? Studio::data() : $this->studioDefaults());
         $this->customForm->fill($this->customValues());

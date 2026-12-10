@@ -3,6 +3,7 @@
 namespace Tests\Feature\Gestionale;
 
 use App\Filament\Resources\AccessLogs\AccessLogResource;
+use App\Filament\Pages\Impostazioni;
 use App\Filament\Resources\AccessLogs\Pages\ListAccessLogs;
 use App\Filament\Resources\Patients\Pages\CreatePatient;
 use App\Filament\Resources\Patients\Pages\EditPatient;
@@ -217,7 +218,12 @@ class GestionaleTest extends TestCase
         $patient->delete();
         $this->assertStringEndsWith("\nArchiviato", AccessLogResource::subjectSummary($patientLog->fresh()));
 
-        Livewire::test(ListAccessLogs::class)->assertOk()->assertSee('Stato: programmato')->assertDontSee('Lattice');
+        // The fourth tab of the Impostazioni; the old address leads there.
+        Livewire::withQueryParams(['tab' => 'accessi'])->test(Impostazioni::class)
+            ->assertSet('tab', 'accessi')
+            ->assertSeeInOrder(['Dati studio', 'Personalizzazioni', 'Collaboratori', 'Registro accessi'])
+            ->assertSee('Stato: programmato')->assertDontSee('Lattice');
+        Livewire::test(ListAccessLogs::class)->assertRedirect(Impostazioni::getUrl(['tab' => 'accessi']));
     }
 
     #[Test]
@@ -227,7 +233,7 @@ class GestionaleTest extends TestCase
         $patient = Patient::factory()->create();
 
         Livewire::test(ListPatients::class)->assertOk()->assertCanSeeTableRecords([$patient]);
-        Livewire::test(ListAccessLogs::class)->assertOk();
+        Livewire::withQueryParams(['tab' => 'accessi'])->test(Impostazioni::class)->assertOk();
 
         Livewire::test(CreatePatient::class)
             ->fillForm([
@@ -271,7 +277,6 @@ class GestionaleTest extends TestCase
         $this->assertSame([
             'Calendario', 'Pazienti', 'Contabilità', 'Sistema TS', 'Modulistica',
             'Schede di valutazione', 'Listino prezzi', 'Prenotazioni online', 'Esercizi', 'Impostazioni',
-            'Registro accessi',
         ], $labels);
 
     }
