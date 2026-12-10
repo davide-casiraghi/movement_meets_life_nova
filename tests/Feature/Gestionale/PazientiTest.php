@@ -447,23 +447,38 @@ class PazientiTest extends TestCase
             ->assertSee(['Appuntamenti', 'Pacchetti', 'Calendario', 'Reminder', 'Stampa', 'Prossimi appuntamenti', 'Appuntamenti passati', '1 seduta da pagare'])
             ->assertSee(['Lun 7 dic 2026', '10:15 - 10:45', 'Ven 20 nov 2026'])
             ->assertDontSee('Sab 21 nov 2026')
-            ->assertSee(['Invia prossimi appuntamenti', 'Invia tutti gli appuntamenti']);
+            ->assertSee(['Reminder appuntamenti', 'Prossimi appuntamenti', 'Tutti gli appuntamenti', 'Invia per email', 'Invia su WhatsApp'])
+            // Under the three buttons, not active yet.
+            ->assertSeeInOrder(['Calendario', 'Reminder', 'Stampa', 'Attiva reminder automatici un giorno prima']);
 
-        $url = $page->instance()->reminderUrl('next');
+        // The recap proposed in the window, to be changed.
+        $next = $page->instance()->appointmentsReminderMessage('next');
+        $this->assertStringContainsString('lunedì 7 dicembre 2026 alle 10:15 – Terapia manuale', $next['message']);
+        $this->assertStringNotContainsString('20 novembre', $next['message']);
+        $this->assertStringContainsString('20 novembre', $page->instance()->appointmentsReminderMessage('all')['message']);
+
+        // WhatsApp: the message as changed, in the chat.
+        $url = $page->instance()->sendAppointmentsReminder('next', 'whatsapp', $next['message']."\nA presto!");
         $this->assertStringStartsWith('https://wa.me/393331234567?text=', $url);
-        $this->assertStringContainsString(rawurlencode('lunedì 7 dicembre 2026 alle 10:15 – Terapia manuale'), $url);
-        $this->assertStringNotContainsString(rawurlencode('20 novembre'), $url);
-        $this->assertStringContainsString(rawurlencode('20 novembre'), $page->instance()->reminderUrl('all'));
-
-        $page->call('logReminder', 'next');
+        $this->assertStringContainsString(rawurlencode('A presto!'), $url);
         $this->assertTrue(AccessLog::where('event', 'whatsapp_reminder')->where('subject_id', $patient->id)->exists());
+
+        // Email: sent right away, with its subject.
+        \Illuminate\Support\Facades\Mail::fake();
+        $patient->update(['email' => 'mario@example.test']);
+        $page->call('sendAppointmentsReminder', 'next', 'email', 'Ci vediamo lunedì', 'Promemoria')
+            ->assertReturned('')->assertNotified('Reminder inviato per email a mario@example.test');
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\TreatmentNoteMail::class, fn ($mail) => $mail->hasTo('mario@example.test') && $mail->customSubject === 'Promemoria' && $mail->body === 'Ci vediamo lunedì');
+        $this->assertTrue(AccessLog::where('event', 'email_reminder')->where('subject_id', $patient->id)->exists());
+        $page->call('sendAppointmentsReminder', 'next', 'email', 'Ci vediamo', '')->assertReturned(null)->assertNotified('Scrivi l’oggetto dell’email');
 
         $page->call('setAppointmentPaid', $old->id, true)->assertSee('0 sedute da pagare');
         $this->assertTrue($old->fresh()->paid);
 
-        // Without a mobile number nothing is prepared.
+        // Without a mobile number it is not sent on WhatsApp.
         $patient->update(['mobile' => null]);
-        $this->assertNull(Livewire::test(ViewPatient::class, ['record' => $patient->getRouteKey()])->instance()->reminderUrl('next'));
+        Livewire::test(ViewPatient::class, ['record' => $patient->getRouteKey()])
+            ->call('sendAppointmentsReminder', 'next', 'whatsapp', 'Ciao')->assertReturned(null)->assertNotified('Il paziente non ha un cellulare valido');
 
         // "Stampa"
         $request = \Illuminate\Http\Request::create('/');

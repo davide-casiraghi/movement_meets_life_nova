@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Patients\Pages\Concerns;
 use App\Enums\AppointmentStatus;
 use App\Enums\AppointmentType;
 use App\Filament\Support\FormHelpers;
+use App\Mail\TreatmentNoteMail;
 use App\Models\AccessLog;
 use App\Models\Appointment;
 use App\Models\Service;
@@ -15,6 +16,7 @@ use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 use Livewire\Attributes\Url;
 
@@ -86,19 +88,24 @@ trait ManagesAppointmentsTab
         return $this->getRecord()->whatsappNumber();
     }
 
+    public const REMINDER_MESSAGE_MAX = 4000;
+
+    public const REMINDER_SUBJECT_MAX = 150;
+
     /**
-     * The WhatsApp link with the recap of the appointments ("next" or "all"); null when
-     * there is no mobile number or no appointment to send. The message is only prepared:
-     * it is sent from WhatsApp by the physiotherapist.
+     * "Reminder": the recap of the appointments ("next" or "all") proposed in the window, to be
+     * changed before sending, with the subject of the email. Null without appointments to send.
+     *
+     * @return array{message: string, subject: string}|null
      */
-    public function reminderUrl(string $which): ?string
+    public function appointmentsReminderMessage(string $which): ?array
     {
-        $number = $this->whatsappNumber();
+        abort_unless(in_array($which, ['next', 'all'], true), 404);
         $appointments = $which === 'all'
             ? $this->patientAppointments()->orderBy('starts_at')->get()
             : $this->upcomingAppointments();
 
-        if (! $number || $appointments->isEmpty()) {
+        if ($appointments->isEmpty()) {
             return null;
         }
 
@@ -109,19 +116,63 @@ trait ManagesAppointmentsTab
             return '• '.$start->translatedFormat('l j F Y').' alle '.$start->format('H:i').' – '.$appointment->title;
         });
 
-        $text = 'Gentile '.$this->getRecord()->first_name.', '
-            .($which === 'all' ? 'ecco i suoi appuntamenti:' : 'le ricordo i suoi prossimi appuntamenti:')
-            ."\n".$lines->implode("\n");
-
-        return 'https://wa.me/'.$number.'?text='.rawurlencode($text);
+        return [
+            'message' => 'Gentile '.$this->getRecord()->first_name.', '
+                .($which === 'all' ? 'ecco i suoi appuntamenti:' : 'le ricordo i suoi prossimi appuntamenti:')
+                ."\n".$lines->implode("\n"),
+            'subject' => $which === 'all' ? 'I suoi appuntamenti' : 'Promemoria dei suoi prossimi appuntamenti',
+        ];
     }
 
-    /** Opening a reminder in WhatsApp sends the patient's appointments outside the app: logged. */
-    public function logReminder(string $which): void
+    /**
+     * Sends the message written in the "Reminder" window: by email right away (returns ''), on
+     * WhatsApp returns the wa.me address with the text ready (sent from WhatsApp by the
+     * physiotherapist). Null when it was not sent. It takes the appointments outside the app: logged.
+     */
+    public function sendAppointmentsReminder(string $which, string $channel, string $message, ?string $subject = null): ?string
     {
-        abort_unless(in_array($which, ['next', 'all'], true) && $this->reminderUrl($which), 404);
+        abort_unless(in_array($which, ['next', 'all'], true), 404);
+        $patient = $this->getRecord();
+        $message = trim(str_replace("\r\n", "\n", $message));
 
-        AccessLog::record('whatsapp_reminder', $this->getRecord(), ['appointments' => $which === 'all' ? 'tutti' : 'prossimi']);
+        $problem = match (true) {
+            ! in_array($channel, ['email', 'whatsapp'], true) => 'Scegli email o WhatsApp',
+            $channel === 'email' && blank($patient->email) => 'Il paziente non ha un indirizzo email',
+            $channel === 'whatsapp' && $patient->whatsappNumber() === null => 'Il paziente non ha un cellulare valido',
+            $message === '' => 'Scrivi il messaggio',
+            mb_strlen($message) > self::REMINDER_MESSAGE_MAX => 'Il messaggio può avere al massimo '.self::REMINDER_MESSAGE_MAX.' caratteri',
+            $channel === 'email' && trim((string) $subject) === '' => 'Scrivi l’oggetto dell’email',
+            $channel === 'email' && mb_strlen((string) $subject) > self::REMINDER_SUBJECT_MAX => 'L’oggetto può avere al massimo '.self::REMINDER_SUBJECT_MAX.' caratteri',
+            default => null,
+        };
+
+        if ($problem) {
+            Notification::make()->title($problem)->danger()->send();
+
+            return null;
+        }
+
+        $appointments = ['appointments' => $which === 'all' ? 'tutti' : 'prossimi'];
+
+        if ($channel === 'whatsapp') {
+            AccessLog::record('whatsapp_reminder', $patient, $appointments);
+
+            return 'https://wa.me/'.$patient->whatsappNumber().'?text='.rawurlencode($message);
+        }
+
+        try {
+            Mail::to($patient->email)->send(new TreatmentNoteMail(trim((string) $subject), $message));
+        } catch (\Throwable $e) {
+            report($e);
+            Notification::make()->title('Invio non riuscito')->body('Riprova tra poco.')->danger()->send();
+
+            return null;
+        }
+
+        AccessLog::record('email_reminder', $patient, $appointments);
+        Notification::make()->title('Reminder inviato per email a '.$patient->email)->success()->send();
+
+        return '';
     }
 
     public function printAppointmentsUrl(): string

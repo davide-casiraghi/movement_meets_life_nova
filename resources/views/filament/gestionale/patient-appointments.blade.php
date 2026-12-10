@@ -13,12 +13,38 @@
 
         @if ($this->appointmentsTab === 'appointments')
             @php($hasAppointments = $this->upcomingAppointments()->isNotEmpty() || $this->pastAppointments()->isNotEmpty())
-            <div class="gest-pa-tools" x-data="{ reminder: false }">
+            @php($patient = $this->getRecord())
+            <div class="gest-pa-tools-wrap">
+            <div class="gest-pa-tools" x-data="{
+                    reminder: false, which: 'next', message: '', subject: '', empty: false, loading: false, sending: null,
+                    max: {{ \App\Filament\Resources\Patients\Pages\ViewPatient::REMINDER_MESSAGE_MAX }},
+                    async load(which) {
+                        this.which = which;
+                        this.loading = true;
+                        const proposed = await $wire.appointmentsReminderMessage(which);
+                        this.loading = false;
+                        this.empty = ! proposed;
+                        this.message = proposed ? proposed.message : '';
+                        this.subject = proposed ? proposed.subject : '';
+                    },
+                    open() { this.reminder = true; this.load(this.which); },
+                    get ready() { return ! this.loading && this.message.trim() !== '' && this.message.length <= this.max; },
+                    async send(channel) {
+                        if (this.sending || ! this.ready || (channel === 'email' && this.subject.trim() === '')) { return; }
+                        this.sending = channel;
+                        // WhatsApp: the tab is opened now (a tab opened after the answer would be blocked).
+                        const tab = channel === 'whatsapp' ? window.open('', '_blank') : null;
+                        const url = await $wire.sendAppointmentsReminder(this.which, channel, this.message, channel === 'email' ? this.subject : null);
+                        this.sending = null;
+                        if (tab) { url ? (tab.location.href = url) : tab.close(); }
+                        if (url !== null) { this.reminder = false; }
+                    },
+                }">
                 <a href="{{ \App\Filament\Pages\Calendario::getUrl() }}" class="gest-pa-tool" title="Vai al calendario">
                     <x-filament::icon icon="heroicon-c-calendar-days" class="gest-icon" /> Calendario
                 </a>
-                <button type="button" class="gest-pa-tool" title="Invia recap appuntamenti via WhatsApp" x-on:click="reminder = true">
-                    @include('filament.gestionale.whatsapp-icon') Reminder
+                <button type="button" class="gest-pa-tool" title="Invia il riepilogo degli appuntamenti per WhatsApp o email" x-on:click="open()">
+                    <x-filament::icon icon="heroicon-c-arrow-up-right" class="gest-icon" /> Reminder
                 </button>
                 @if ($hasAppointments)
                     <a href="{{ $this->printAppointmentsUrl() }}" target="_blank" rel="noopener" class="gest-pa-tool" title="Stampa appuntamenti">
@@ -30,33 +56,45 @@
                     </span>
                 @endif
 
-                {{-- "Reminder appuntamenti" --}}
-                <div class="gest-pa-dialog-backdrop" x-show="reminder" x-cloak x-on:keydown.escape.window="reminder = false">
-                    <div class="gest-pa-reminder" role="dialog" aria-modal="true" aria-labelledby="gest-reminder-title" x-on:click.outside="reminder = false">
-                        <div class="gest-pa-reminder-head">
-                            <h2 id="gest-reminder-title">Reminder appuntamenti</h2>
-                            @include('filament.gestionale.whatsapp-icon', ['class' => 'gest-pa-wa'])
+                {{-- "Reminder appuntamenti": the recap, editable, sent by WhatsApp or email. --}}
+                <div class="gest-pa-dialog-backdrop" x-show="reminder" x-cloak x-on:keydown.escape.window="if (! sending) reminder = false">
+                    <div class="gest-dy-confirm gest-dy-send" role="dialog" aria-modal="true" aria-labelledby="gest-reminder-title" x-on:click.outside="if (! sending) reminder = false">
+                        <h2 id="gest-reminder-title">Reminder appuntamenti</h2>
+                        <div class="gest-pa-switch gest-pa-reminder-which" role="tablist">
+                            <button type="button" role="tab" x-on:click="load('next')" x-bind:class="which === 'next' && 'gest-pa-switch-on'" x-bind:disabled="loading || sending">Prossimi appuntamenti</button>
+                            <button type="button" role="tab" x-on:click="load('all')" x-bind:class="which === 'all' && 'gest-pa-switch-on'" x-bind:disabled="loading || sending">Tutti gli appuntamenti</button>
                         </div>
-                        @if (! $this->whatsappNumber())
-                            <p class="gest-pa-reminder-note">Il paziente non ha un numero di cellulare: aggiungilo in «Modifica» per inviare il reminder.</p>
-                        @endif
-                        @foreach (['next' => 'Invia prossimi appuntamenti', 'all' => 'Invia tutti gli appuntamenti'] as $which => $label)
-                            @php($url = $this->reminderUrl($which))
-                            @if ($url)
-                                <a href="{{ $url }}" target="_blank" rel="noopener noreferrer" class="gest-pa-reminder-option" wire:click="logReminder('{{ $which }}')" x-on:click="reminder = false">
-                                    {{ $label }} <x-filament::icon icon="heroicon-m-arrow-right" class="gest-icon" />
-                                </a>
-                            @else
-                                <span class="gest-pa-reminder-option gest-pa-reminder-option-off" aria-disabled="true">
-                                    {{ $label }} <small>{{ $this->whatsappNumber() ? 'nessun appuntamento' : '' }}</small>
-                                </span>
-                            @endif
-                        @endforeach
-                        <div class="gest-pa-reminder-foot">
-                            <button type="button" x-on:click="reminder = false">Chiudi</button>
+                        <p class="gest-dy-send-loading" x-show="loading" x-cloak><x-filament::loading-indicator class="gest-icon-sm" /> Preparo il messaggio…</p>
+                        <p class="gest-pa-reminder-note" x-show="! loading && empty" x-cloak x-text="which === 'next' ? 'Il paziente non ha prossimi appuntamenti.' : 'Il paziente non ha appuntamenti.'"></p>
+                        <div class="gest-dy-send-message" x-show="! loading && ! empty" x-cloak>
+                            <label class="gest-dy-send-field">Oggetto (solo per l’email)
+                                <input type="text" x-model="subject" maxlength="{{ \App\Filament\Resources\Patients\Pages\ViewPatient::REMINDER_SUBJECT_MAX }}">
+                            </label>
+                            <label class="gest-dy-send-field">Messaggio
+                                <textarea rows="9" x-model="message"></textarea>
+                            </label>
+                            <small class="gest-dy-send-count" x-bind:class="message.length > max && 'gest-dy-send-over'" x-text="message.length + ' / ' + max"></small>
+                        </div>
+                        <div class="gest-dy-confirm-buttons gest-pa-reminder-buttons">
+                            <button type="button" class="gest-dy-confirm-cancel" x-on:click="reminder = false" x-bind:disabled="sending">Annulla</button>
+                            <button type="button" class="gest-dy-send-btn" x-on:click="send('email')" x-bind:disabled="sending || ! ready || subject.trim() === ''" @disabled(blank($patient->email))
+                                    title="{{ filled($patient->email) ? 'A '.$patient->email : 'Il paziente non ha un indirizzo email' }}">
+                                <x-filament::loading-indicator class="gest-icon-sm" x-show="sending === 'email'" x-cloak />
+                                <x-filament::icon icon="heroicon-o-envelope" class="gest-icon-sm" x-show="sending !== 'email'" /> Invia per email
+                            </button>
+                            <button type="button" class="gest-dy-send-btn gest-dy-send-btn-whatsapp" x-on:click="send('whatsapp')" x-bind:disabled="sending || ! ready" @disabled($patient->whatsappNumber() === null)
+                                    title="{{ $patient->whatsappNumber() ? 'Al '.$patient->mobile.': il messaggio lo invii tu dalla chat' : 'Il paziente non ha un cellulare valido' }}">
+                                <x-filament::loading-indicator class="gest-icon-sm" x-show="sending === 'whatsapp'" x-cloak />
+                                <span x-show="sending !== 'whatsapp'">@include('filament.gestionale.whatsapp-icon')</span> Invia su WhatsApp
+                            </button>
                         </div>
                     </div>
                 </div>
+            </div>
+            {{-- Not active yet: the automatic reminders will be developed later. --}}
+            <label class="gest-pa-auto-reminder" title="In arrivo: questa funzione sarà disponibile a breve">
+                <input type="checkbox" disabled> Attiva reminder automatici un giorno prima <small>(in arrivo)</small>
+            </label>
             </div>
         @endif
     </div>

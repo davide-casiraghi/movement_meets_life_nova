@@ -64,7 +64,7 @@ class AccessLogResource extends Resource
                     ->color(fn (string $state) => match ($state) {
                         'login_failed', 'force_deleted', 'questionnaire_wrong_birth_date' => 'danger',
                         'deleted', 'updated', 'two_factor_reset', 'consent_revoked', 'collaborator_deactivated' => 'warning',
-                        'viewed', 'form_generated', 'proforma_sent', 'questionnaire_sent', 'questionnaire_opened', 'questionnaire_completed', 'consent_granted', 'unpaid_sessions_viewed', 'whatsapp_reminder', 'appointments_printed', 'evaluation_printed' => 'info',
+                        'viewed', 'form_generated', 'proforma_sent', 'questionnaire_sent', 'questionnaire_opened', 'questionnaire_completed', 'consent_granted', 'unpaid_sessions_viewed', 'whatsapp_reminder', 'email_reminder', 'appointments_printed', 'evaluation_printed' => 'info',
                         default => 'gray',
                     }),
                 TextColumn::make('subject_type')

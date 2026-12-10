@@ -6,7 +6,7 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
-/** A treatment of the Diario trattamenti sent to the patient: the text written in "Invia al paziente". */
+/** A text written for the patient and sent by email: a treatment of the Diario trattamenti ("Invia al paziente"), the reminder of the appointments. */
 class TreatmentNoteMail extends Mailable
 {
     public function __construct(

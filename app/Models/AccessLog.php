@@ -35,6 +35,7 @@ class AccessLog extends Model
         'consent_revoked' => 'Consenso revocato',
         'unpaid_sessions_viewed' => 'Sedute da saldare aperte',
         'whatsapp_reminder' => 'Reminder WhatsApp',
+        'email_reminder' => 'Reminder via email',
         'appointments_printed' => 'Appuntamenti stampati',
         'evaluation_printed' => 'Valutazione stampata',
         'collaborator_invited' => 'Collaboratore invitato',

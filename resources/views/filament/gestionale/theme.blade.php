@@ -376,6 +376,13 @@
     .gest-pa-switch .gest-pa-switch-on { background: #fff; color: #111827; font-weight: 600; box-shadow: 0 1px 2px #0000001a; }
     .gest-pa-count { display: inline-block; min-width: 1.3rem; padding: 0 0.35rem; border-radius: 999px; background: #e5e7eb; font-size: 0.7rem; font-weight: 600; color: #374151; text-align: center; }
     .gest-pa-tools { display: flex; gap: 0.3rem; }
+    /* Calendario / Reminder / Stampa, with "Attiva reminder automatici" under them. */
+    .gest-pa-tools-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 0.4rem; }
+    .gest-pa-auto-reminder { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; color: #6b7280; cursor: not-allowed; }
+    .gest-pa-auto-reminder small { color: #9ca3af; }
+    .gest-pa-reminder-which { margin: 0.6rem 0 0.4rem; }
+    .gest-pa-reminder-which button:disabled { cursor: progress; }
+    .gest-pa-reminder-buttons .gest-dy-send-btn .gest-icon { width: 16px; height: 16px; }
     .gest-pa-tool { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.3rem 0.5rem; line-height: 1; border-radius: 0.3rem; background: #fff; color: var(--gest-accent); font-size: 0.85rem; font-weight: 500; }
     .gest-pa-tool:hover { background: #eef2ff; }
     .gest-pa-tool .gest-icon { flex: none; width: 16px; height: 16px; }
