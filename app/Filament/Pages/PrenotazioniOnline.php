@@ -50,6 +50,12 @@ class PrenotazioniOnline extends Page implements HasTable
         return 'Gestisci le tue prenotazioni facilmente';
     }
 
+    /** Top right, as "Nuovo servizio" in the Listino prezzi. */
+    protected function getHeaderActions(): array
+    {
+        return [$this->manageBookingsAction()];
+    }
+
     /** "Gestisci prenotazioni pazienti": still to be defined. */
     public function manageBookingsAction(): Action
     {
