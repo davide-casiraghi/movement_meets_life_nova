@@ -17,17 +17,18 @@
         h2 { font-size: 1.05rem; margin: 1.75rem 0 0.6rem; }
         p.lead { color: #4b5563; font-size: 0.95rem; line-height: 1.5; margin: 0 0 1rem; }
         label.field { display: block; font-size: 0.875rem; font-weight: 500; margin: 0.9rem 0 0.3rem; }
-        input[type=date] { box-sizing: border-box; width: 100%; border: 1px solid #d1d5db; border-radius: 0.5rem; padding: 0.6rem 0.75rem; font-size: 1rem; font-family: inherit; }
+        input[type=date], input#birth_date { box-sizing: border-box; width: 100%; border: 1px solid #d1d5db; border-radius: 0.5rem; padding: 0.6rem 0.75rem; font-size: 1rem; font-family: inherit; }
         input:focus { outline: 2px solid #4f46e5; border-color: transparent; }
         .error { font-size: 0.85rem; color: #dc2626; margin-top: 0.4rem; }
         .error-box { margin: 0 0 1rem; padding: 0.7rem 0.9rem; border-radius: 0.5rem; background: #fef2f2; color: #b91c1c; font-size: 0.9rem; }
         .btn { display: block; width: 100%; box-sizing: border-box; margin-top: 1.4rem; background: #4f46e5; color: #fff; border: 0; border-radius: 0.5rem; padding: 0.8rem; font-size: 1rem; font-weight: 600; cursor: pointer; text-align: center; text-decoration: none; }
         .btn:hover { background: #4338ca; }
-        .docs { max-height: 55vh; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 0.5rem; padding: 1rem 1.25rem; background: #fafafa; font-size: 0.92rem; line-height: 1.5; }
-        .doc + .doc { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px dashed #d1d5db; }
+        /* Each document in its own scrolling box, with its title above. */
+        .doc + .doc { margin-top: 1.25rem; }
         .doc h3 { font-size: 1rem; margin: 0 0 0.5rem; }
-        .doc p, .doc ul, .doc ol { margin: 0 0 0.6rem; }
-        .doc img { max-width: 100%; }
+        .doc-body { max-height: 45vh; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 0.5rem; padding: 1rem 1.25rem; background: #fafafa; font-size: 0.92rem; line-height: 1.5; }
+        .doc-body p, .doc-body ul, .doc-body ol { margin: 0 0 0.6rem; }
+        .doc-body img { max-width: 100%; }
         .consent { padding: 0.75rem 0; border-top: 1px solid #f3f4f6; }
         .consent-name { font-weight: 600; font-size: 0.95rem; }
         .consent-desc { color: #6b7280; font-size: 0.85rem; margin: 0.15rem 0 0.4rem; }
@@ -64,7 +65,7 @@
             <form method="post" action="{{ route('signature.verify', ['token' => $token]) }}">
                 @csrf
                 <label class="field" for="birth_date">Data di nascita</label>
-                <input id="birth_date" type="date" name="birth_date" required max="{{ now()->format('Y-m-d') }}">
+                <x-birth-date-input />
                 @error('birth_date')<div class="error">{{ $message }}</div>@enderror
                 <button type="submit" class="btn">Continua</button>
             </form>
@@ -81,7 +82,7 @@
                     @foreach ($documents as $document)
                         <article class="doc">
                             <h3>{{ $document['name'] }}</h3>
-                            <div>{!! $document['html'] !!}</div>
+                            <div class="doc-body">{!! $document['html'] !!}</div>
                         </article>
                     @endforeach
                 </div>

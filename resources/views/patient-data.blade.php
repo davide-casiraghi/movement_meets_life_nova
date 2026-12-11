@@ -53,7 +53,7 @@
                 @error('fiscal_code')<div class="error">{{ $message }}</div>@enderror
 
                 <label for="birth_date">Data di nascita</label>
-                <input type="date" id="birth_date" name="birth_date" value="{{ old('birth_date') }}" min="1900-01-02" max="{{ now()->subDay()->format('Y-m-d') }}" autocomplete="bday" required>
+                <x-birth-date-input :value="old('birth_date')" />
                 @error('birth_date')<div class="error">{{ $message }}</div>@enderror
 
                 {{-- Place of birth: the municipality from the ISTAT list, or the foreign country. --}}

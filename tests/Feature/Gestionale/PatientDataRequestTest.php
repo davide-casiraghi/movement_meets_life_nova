@@ -90,7 +90,7 @@ class PatientDataRequestTest extends TestCase
 
         // The page shows only the first name, the fields are empty.
         $this->get(route('patient-data.show', $token))->assertOk()
-            ->assertSee(['Ciao Mario', 'Codice fiscale', 'Data di nascita', 'Luogo di nascita', 'Comune di nascita', 'Roma (RM)', 'Sistema Tessera Sanitaria', 'No, mi oppongo', 'Come preferisci essere contattato?', 'Chiamata telefonica', 'Invia i miei dati'])
+            ->assertSee(['Ciao Mario', 'Codice fiscale', 'Data di nascita', 'GG/MM/AAAA', 'Luogo di nascita', 'Comune di nascita', 'Roma (RM)', 'Sistema Tessera Sanitaria', 'No, mi oppongo', 'Come preferisci essere contattato?', 'Chiamata telefonica', 'Invia i miei dati'])
             ->assertDontSee(['Mario Rossi', 'Rossi Mario', 'mario@example.test'])
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
         $this->assertTrue(AccessLog::where('event', 'patient_data_opened')->exists());
@@ -101,7 +101,7 @@ class PatientDataRequestTest extends TestCase
         $this->assertNull($this->patient->fresh()->fiscal_code);
 
         // The codice fiscale (Roma, 1 January 1980, male) must match date, place of birth and sex.
-        $valid = ['fiscal_code' => 'rssmra80a01h501u', 'birth_date' => '1980-01-01', 'birth_abroad' => '0', 'birth_place' => 'Roma (RM)',
+        $valid = ['fiscal_code' => 'rssmra80a01h501u', 'birth_date' => '01/01/1980', 'birth_abroad' => '0', 'birth_place' => 'Roma (RM)',
             'address_country' => 'IT', 'address' => ' Via Roma 10 ', 'city' => 'Milano', 'province' => 'mi', 'postal_code' => '20121', 'ts_transmission' => '0', 'contact_preference' => 'whatsapp'];
         foreach ([
             ['birth_abroad' => '1', 'birth_country' => 'Francia'],          // abroad, but an Italian code
@@ -111,7 +111,7 @@ class PatientDataRequestTest extends TestCase
             $this->post(route('patient-data.submit', $token), $wrong + $valid)->assertSessionHasErrors();
         }
         $this->assertNull($this->patient->fresh()->fiscal_code);
-        $this->post(route('patient-data.submit', $token), ['birth_date' => '1980-01-02'] + $valid)
+        $this->post(route('patient-data.submit', $token), ['birth_date' => '02/01/1980'] + $valid)
             ->assertSessionHasErrors(['fiscal_code' => 'Il codice fiscale non corrisponde alla data di nascita indicata.']);
         $this->post(route('patient-data.submit', $token), ['birth_place' => 'Torino (TO)'] + $valid)
             ->assertSessionHasErrors(['fiscal_code' => 'Il codice fiscale non corrisponde al comune di nascita indicato.']);

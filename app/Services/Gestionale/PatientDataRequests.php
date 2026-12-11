@@ -117,6 +117,8 @@ class PatientDataRequests
     {
         $input = array_map(fn ($value) => is_string($value) ? trim($value) : $value, array_intersect_key($input, array_flip(self::INPUTS)));
         $input['fiscal_code'] = CodiceFiscale::normalize($input['fiscal_code'] ?? null);
+        // Written GG/MM/AAAA (birth-date-input).
+        $input['birth_date'] = \App\Support\ItalianDate::toIso($input['birth_date'] ?? null);
         $input['province'] = filled($input['province'] ?? null) ? strtoupper($input['province']) : null;
         $italy = ($input['address_country'] ?? null) === 'IT';
         $asksEmail = self::asksEmail($patient);
@@ -155,7 +157,7 @@ class PatientDataRequests
             'email.email' => 'L’indirizzo email non è valido.',
             'fiscal_code.required' => 'Scrivi il codice fiscale.',
             'birth_date.required' => 'Scrivi la data di nascita.',
-            'birth_date.date_format' => 'La data di nascita non è valida.',
+            'birth_date.date_format' => 'Scrivi la data di nascita come GG/MM/AAAA, es. 25/03/1980.',
             'birth_date.before' => 'La data di nascita deve essere nel passato.',
             'birth_date.after' => 'La data di nascita non è valida.',
             'birth_abroad.required' => 'Indica se sei nato/a in Italia o all’estero.',

@@ -919,8 +919,10 @@
     .gest-pc-signed-cancel { flex: none; font-size: 0.85rem; font-weight: 500; color: #dc2626; }
     .gest-pc-signed-cancel:hover { text-decoration: underline; }
     /* Firma documenti: the text to read and the box to sign in. */
-    .gest-sign-text { max-height: 45vh; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 0.5rem; padding: 1rem 1.25rem; background: #fafafa; font-size: 0.9rem; line-height: 1.5; color: #111827; }
-    .gest-sign-doc + .gest-sign-doc { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px dashed #d1d5db; }
+    /* Each document in its own scrolling box, with its title above. */
+    .gest-sign-text { font-size: 0.9rem; line-height: 1.5; color: #111827; }
+    .gest-sign-doc + .gest-sign-doc { margin-top: 1.25rem; }
+    .gest-sign-doc-body { max-height: 40vh; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 0.5rem; padding: 1rem 1.25rem; background: #fafafa; }
     .gest-sign-doc-title { font-size: 1rem; font-weight: 600; margin-bottom: 0.5rem; }
     .gest-sign-doc-body p, .gest-sign-doc-body ul, .gest-sign-doc-body ol { margin-bottom: 0.6rem; }
     .gest-sign-doc-body ul { list-style: disc; padding-left: 1.25rem; }

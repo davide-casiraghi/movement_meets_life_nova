@@ -57,9 +57,11 @@ class SignatureController extends Controller
             return redirect()->route('signature.show', ['token' => $token]);
         }
 
+        // Written GG/MM/AAAA (birth-date-input).
+        $request->merge(['birth_date' => \App\Support\ItalianDate::toIso($request->input('birth_date'))]);
         $request->validate(['birth_date' => ['required', 'date_format:Y-m-d']], [
             'birth_date.required' => 'Inserisci la data di nascita.',
-            'birth_date.date_format' => 'Inserisci la data di nascita.',
+            'birth_date.date_format' => 'Scrivi la data di nascita come GG/MM/AAAA, es. 25/03/1980.',
         ]);
 
         $birthDate = $signature->patient->birth_date;

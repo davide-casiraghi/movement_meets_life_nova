@@ -146,10 +146,11 @@ class FirmaADistanzaTest extends TestCase
             ->assertSee(['Ciao Mario', 'Data di nascita'])
             ->assertDontSee('GDPR - Consenso');
 
-        $this->post(route('signature.verify', ['token' => $token]), ['birth_date' => '1981-01-01'])->assertSessionHasErrors('birth_date');
+        $this->post(route('signature.verify', ['token' => $token]), ['birth_date' => '01/01/1981'])->assertSessionHasErrors('birth_date');
         $this->assertSame(1, $request->fresh()->failed_attempts);
 
-        $this->post(route('signature.verify', ['token' => $token]), ['birth_date' => '1980-05-02'])->assertRedirect(route('signature.show', ['token' => $token]));
+        // Written GG/MM/AAAA, whatever the language of the browser.
+        $this->post(route('signature.verify', ['token' => $token]), ['birth_date' => '02/05/1980'])->assertRedirect(route('signature.show', ['token' => $token]));
 
         $this->get(route('signature.show', ['token' => $token]))
             ->assertOk()
