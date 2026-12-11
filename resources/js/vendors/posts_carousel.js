@@ -1,5 +1,5 @@
 /**
- * Blog posts carousel in the homepage (resources/views/partials/pages/home/blog_carousel.blade.php).
+ * Blog posts carousel at the bottom of the Fisioterapia page (resources/views/partials/blog_carousel.blade.php).
  * Three posts visible, scrolled with the left and right arrows.
  */
 import 'slick-carousel';

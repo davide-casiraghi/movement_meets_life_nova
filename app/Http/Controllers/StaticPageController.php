@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Post;
+use App\Services\PostCategoryService;
+use App\Services\PostService;
 use App\Services\Snippets\GalleryMasonryService;
 use App\Services\StaticPageService;
 use Illuminate\Http\Request;
@@ -10,6 +12,9 @@ use App\Services\TestimonialService;
 
 class StaticPageController extends Controller
 {
+    /** Posts in the blog carousel of the Fisioterapia page (partials/blog_carousel). */
+    private const CAROUSEL_POSTS_NUMBER = 12;
+
     private StaticPageService $staticPageService;
     private TestimonialService $testimonialService;
 
@@ -81,9 +86,16 @@ class StaticPageController extends Controller
      *
      * @return \Illuminate\Contracts\Support\Renderable
      */
-    public function physiotherapy()
+    public function physiotherapy(PostService $postService, PostCategoryService $postCategoryService)
     {
-        return view('pages.physiotherapy');
+        // Blog carousel at the bottom of the page: latest blog posts with an intro image.
+        $carouselPosts = $postService->getPosts(null, [
+            'status' => 'published',
+            'categoryId' => $postCategoryService->getIdByCategoryName('blog'),
+            'hasIntroImage' => true,
+        ])->take(self::CAROUSEL_POSTS_NUMBER);
+
+        return view('pages.physiotherapy', ['carouselPosts' => $carouselPosts]);
     }
 
     /**

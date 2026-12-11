@@ -84,4 +84,6 @@
             ],
       ])
 
+    @include('partials.blog_carousel')
+
 @endsection
