@@ -19,6 +19,10 @@
         input, select { box-sizing: border-box; width: 100%; border: 1px solid #d1d5db; border-radius: 0.5rem; padding: 0.6rem 0.75rem; font-size: 1rem; font-family: inherit; background: #fff; }
         input:focus, select:focus { outline: 2px solid #4f46e5; border-color: transparent; }
         .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.75rem; }
+        .choices { display: flex; gap: 1.25rem; }
+        .choice { display: inline-flex; align-items: center; gap: 0.4rem; margin: 0; font-weight: 400; font-size: 0.95rem; }
+        .choice input { width: auto; margin: 0; }
+        [hidden] { display: none !important; }
         .hint { font-size: 0.8rem; color: #6b7280; margin-top: 0.3rem; }
         .error { font-size: 0.85rem; color: #dc2626; margin-top: 0.4rem; }
         .btn { display: block; width: 100%; box-sizing: border-box; margin-top: 1.4rem; background: #4f46e5; color: #fff; border: 0; border-radius: 0.5rem; padding: 0.8rem; font-size: 1rem; font-weight: 600; cursor: pointer; }
@@ -41,7 +45,7 @@
     @else
         <main class="card">
             <h1>Ciao {{ $firstName }}</h1>
-            <p class="lead">Inserisci i tuoi dati per la fattura: codice fiscale, data di nascita e indirizzo di residenza.</p>
+            <p class="lead">Inserisci i tuoi dati per la fattura: codice fiscale, data e luogo di nascita e indirizzo di residenza.</p>
             <form method="post" action="{{ route('patient-data.submit', ['token' => $token]) }}" onsubmit="this.querySelector('button').disabled = true; this.querySelector('button').textContent = 'Invio in corso…'">
                 @csrf
                 <label for="fiscal_code">Codice fiscale</label>
@@ -51,6 +55,38 @@
                 <label for="birth_date">Data di nascita</label>
                 <input type="date" id="birth_date" name="birth_date" value="{{ old('birth_date') }}" min="1900-01-02" max="{{ now()->subDay()->format('Y-m-d') }}" autocomplete="bday" required>
                 @error('birth_date')<div class="error">{{ $message }}</div>@enderror
+
+                {{-- Place of birth: the municipality from the ISTAT list, or the foreign country. --}}
+                <label>Luogo di nascita</label>
+                <div class="choices">
+                    <label class="choice"><input type="radio" name="birth_abroad" value="0" @checked(old('birth_abroad', '0') === '0') onchange="birthPlace()"> In Italia</label>
+                    <label class="choice"><input type="radio" name="birth_abroad" value="1" @checked(old('birth_abroad') === '1') onchange="birthPlace()"> All’estero</label>
+                </div>
+                @error('birth_abroad')<div class="error">{{ $message }}</div>@enderror
+                <div id="birth-italy">
+                    <label for="birth_place">Comune di nascita</label>
+                    <input id="birth_place" name="birth_place" value="{{ old('birth_place') }}" maxlength="255" list="comuni" placeholder="Es. Torino (TO)" autocomplete="off">
+                    <datalist id="comuni">
+                        @foreach ($comuni as $comune)<option value="{{ $comune }}">@endforeach
+                    </datalist>
+                    <p class="hint">Inizia a scrivere e scegli il comune dall’elenco.</p>
+                    @error('birth_place')<div class="error">{{ $message }}</div>@enderror
+                </div>
+                <div id="birth-abroad">
+                    <label for="birth_country">Stato di nascita</label>
+                    <input id="birth_country" name="birth_country" value="{{ old('birth_country') }}" maxlength="255" placeholder="Es. Francia" autocomplete="off">
+                    @error('birth_country')<div class="error">{{ $message }}</div>@enderror
+                </div>
+                <script>
+                    function birthPlace() {
+                        const abroad = document.querySelector('input[name=birth_abroad]:checked')?.value === '1';
+                        document.getElementById('birth-italy').hidden = abroad;
+                        document.getElementById('birth-abroad').hidden = ! abroad;
+                        document.getElementById('birth_place').required = ! abroad;
+                        document.getElementById('birth_country').required = abroad;
+                    }
+                    birthPlace();
+                </script>
 
                 <label for="address_country">Nazione</label>
                 <select id="address_country" name="address_country" required autocomplete="country">

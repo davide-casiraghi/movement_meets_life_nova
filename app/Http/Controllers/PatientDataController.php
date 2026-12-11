@@ -31,6 +31,7 @@ class PatientDataController extends Controller
             'token' => $token,
             'firstName' => $dataRequest->patient->first_name,
             'countries' => FormHelpers::countryOptions(),
+            'comuni' => array_map([\App\Support\ComuniItaliani::class, 'label'], \App\Support\ComuniItaliani::all()),
         ]);
     }
 
@@ -41,7 +42,7 @@ class PatientDataController extends Controller
             return redirect()->route('patient-data.show', ['token' => $token]);
         }
 
-        $data = PatientDataRequests::validate($dataRequest->patient, (array) $request->only(PatientDataRequests::FIELDS));
+        $data = PatientDataRequests::validate($dataRequest->patient, (array) $request->only(PatientDataRequests::INPUTS));
         PatientDataRequests::complete($dataRequest, $data);
 
         return $this->page(['state' => 'done', 'firstName' => $dataRequest->patient->first_name]);

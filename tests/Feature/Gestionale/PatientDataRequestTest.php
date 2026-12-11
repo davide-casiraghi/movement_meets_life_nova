@@ -37,6 +37,7 @@ class PatientDataRequestTest extends TestCase
         $this->patient = Patient::factory()->create([
             'first_name' => 'Mario', 'last_name' => 'Rossi', 'email' => 'mario@example.test', 'mobile' => '333 123 4567',
             'fiscal_code' => null, 'address' => null, 'city' => null, 'province' => null, 'postal_code' => null,
+            'sex' => 'M', 'birth_city' => null, 'birth_province' => null,
         ]);
     }
 
@@ -71,7 +72,7 @@ class PatientDataRequestTest extends TestCase
 
         $proposed = $this->page()->instance()->patientDataMessage();
         $this->assertStringStartsWith('Ciao Mario,', $proposed['message']);
-        $this->assertStringContainsString('data di nascita', $proposed['message']);
+        $this->assertStringContainsString('luogo di nascita', $proposed['message']);
         $this->assertStringContainsString('codice fiscale', $proposed['message']);
         $this->assertSame('Completa i tuoi dati per la fattura', $proposed['subject']);
     }
@@ -88,22 +89,36 @@ class PatientDataRequestTest extends TestCase
 
         // The page shows only the first name, the fields are empty.
         $this->get(route('patient-data.show', $token))->assertOk()
-            ->assertSee(['Ciao Mario', 'Codice fiscale', 'Data di nascita', 'Invia i miei dati'])
-            ->assertDontSee(['Rossi', 'mario@example.test'])
+            ->assertSee(['Ciao Mario', 'Codice fiscale', 'Data di nascita', 'Luogo di nascita', 'Comune di nascita', 'Roma (RM)', 'Invia i miei dati'])
+            ->assertDontSee(['Mario Rossi', 'Rossi Mario', 'mario@example.test'])
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
         $this->assertTrue(AccessLog::where('event', 'patient_data_opened')->exists());
 
         // Wrong data: the messages, nothing saved.
         $this->post(route('patient-data.submit', $token), ['fiscal_code' => 'ABC', 'address_country' => 'IT', 'address' => '', 'city' => 'Milano', 'province' => 'Milano', 'postal_code' => '201'])
-            ->assertSessionHasErrors(['fiscal_code', 'birth_date', 'address', 'province', 'postal_code']);
+            ->assertSessionHasErrors(['fiscal_code', 'birth_date', 'birth_abroad', 'address', 'province', 'postal_code']);
         $this->assertNull($this->patient->fresh()->fiscal_code);
 
-        $this->post(route('patient-data.submit', $token), [
-            'fiscal_code' => 'rssmra80a01h501u', 'birth_date' => '1980-01-01', 'address_country' => 'IT', 'address' => ' Via Roma 10 ', 'city' => 'Milano', 'province' => 'mi', 'postal_code' => '20121',
-        ])->assertOk()->assertSee('Grazie, Mario!');
+        // The codice fiscale (Roma, 1 January 1980, male) must match date, place of birth and sex.
+        $valid = ['fiscal_code' => 'rssmra80a01h501u', 'birth_date' => '1980-01-01', 'birth_abroad' => '0', 'birth_place' => 'Roma (RM)',
+            'address_country' => 'IT', 'address' => ' Via Roma 10 ', 'city' => 'Milano', 'province' => 'mi', 'postal_code' => '20121'];
+        foreach ([
+            ['birth_abroad' => '1', 'birth_country' => 'Francia'],          // abroad, but an Italian code
+            ['birth_place' => 'Samone'],                                     // two municipalities with this name
+            ['birth_place' => ''],                                           // missing
+        ] as $wrong) {
+            $this->post(route('patient-data.submit', $token), $wrong + $valid)->assertSessionHasErrors();
+        }
+        $this->assertNull($this->patient->fresh()->fiscal_code);
+        $this->post(route('patient-data.submit', $token), ['birth_date' => '1980-01-02'] + $valid)
+            ->assertSessionHasErrors(['fiscal_code' => 'Il codice fiscale non corrisponde alla data di nascita indicata.']);
+        $this->post(route('patient-data.submit', $token), ['birth_place' => 'Torino (TO)'] + $valid)
+            ->assertSessionHasErrors(['fiscal_code' => 'Il codice fiscale non corrisponde al comune di nascita indicato.']);
+
+        $this->post(route('patient-data.submit', $token), ['birth_place' => 'roma'] + $valid)->assertOk()->assertSee('Grazie, Mario!');
 
         $patient = $this->patient->fresh();
-        $this->assertSame(['RSSMRA80A01H501U', '1980-01-01', 'Via Roma 10', 'Milano', 'MI', '20121'], [$patient->fiscal_code, $patient->birth_date->format('Y-m-d'), $patient->address, $patient->city, $patient->province, $patient->postal_code]);
+        $this->assertSame(['RSSMRA80A01H501U', '1980-01-01', 'Roma', 'RM', 'Via Roma 10', 'Milano', 'MI', '20121'], [$patient->fiscal_code, $patient->birth_date->format('Y-m-d'), $patient->birth_city, $patient->birth_province, $patient->address, $patient->city, $patient->province, $patient->postal_code]);
         // Encrypted in the database.
         $this->assertStringNotContainsString('RSSMRA', DB::table('patients')->where('id', $patient->id)->value('fiscal_code'));
         // The log has which fields changed, not the values.
@@ -150,5 +165,22 @@ class PatientDataRequestTest extends TestCase
 
         $this->page()->assertDontSee('Chiedi dati al paziente')->call('sendPatientDataRequest', 'email', 'Ciao', 'Oggetto')->assertForbidden();
         $this->assertSame(0, PatientDataRequest::count());
+    }
+
+    #[Test]
+    public function theCodiceFiscaleIsCheckedAgainstTheBirthData(): void
+    {
+        $date = new \DateTime('1980-01-01');
+        // Omocodia (digits replaced by letters) is read as the digits.
+        $this->assertSame('H501', \App\Support\CodiceFiscale::birthData('RSSMRA80A01H50MM')['place']);
+        // A woman: day + 40.
+        $this->assertSame(['day' => 1, 'female' => true], array_intersect_key(\App\Support\CodiceFiscale::birthData('RSSMRA80A41H501Y'), ['day' => 1, 'female' => 1]));
+        $this->assertNull(\App\Support\CodiceFiscale::birthMismatch('RSSMRA80A41H501Y', $date, 'H501', true));
+        $this->assertNotNull(\App\Support\CodiceFiscale::birthMismatch('RSSMRA80A41H501Y', $date, 'H501', false));
+        // Born abroad: a Z code.
+        $this->assertNull(\App\Support\CodiceFiscale::birthMismatch('RSSMRA80A01Z110B', $date, 'Z'));
+        $this->assertSame('Il codice fiscale indica una nascita all’estero, non in Italia.', \App\Support\CodiceFiscale::birthMismatch('RSSMRA80A01Z110B', $date, 'H501'));
+        // A municipality not in the current list (merged or abolished): only date and sex.
+        $this->assertNull(\App\Support\CodiceFiscale::birthMismatch('RSSMRA80A01L371Z', $date, null));
     }
 }

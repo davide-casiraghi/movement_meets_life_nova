@@ -48,6 +48,80 @@ class CodiceFiscale
         return chr(ord('A') + $sum % 26) === $code[15];
     }
 
+    /** Month letters of the date of birth (A = January ... T = December). */
+    private const MONTHS = 'ABCDEHLMPRST';
+
+    /** "Omocodia": digits replaced by these letters (L = 0 ... V = 9) in the numeric positions. */
+    private const OMOCODIA = 'LMNPQRSTUV';
+
+    /** Positions of the digits (year, day, place), where omocodia may put letters. */
+    private const DIGIT_POSITIONS = [6, 7, 9, 10, 12, 13, 14];
+
+    /**
+     * Date and place of birth written in a valid individual code; null if not valid.
+     *
+     * @return array{year: int, month: int, day: int, female: bool, place: string}|null
+     */
+    public static function birthData(string $code): ?array
+    {
+        $code = self::normalize($code) ?? '';
+        if (! self::isValidIndividual($code)) {
+            return null;
+        }
+
+        foreach (self::DIGIT_POSITIONS as $position) {
+            $letter = strpos(self::OMOCODIA, $code[$position]);
+            if ($letter !== false) {
+                $code[$position] = (string) $letter;
+            }
+        }
+
+        $day = (int) substr($code, 9, 2);
+
+        return [
+            'year' => (int) substr($code, 6, 2),
+            'month' => strpos(self::MONTHS, $code[8]) + 1,
+            'day' => $day > 40 ? $day - 40 : $day,
+            'female' => $day > 40,
+            'place' => substr($code, 11, 4),
+        ];
+    }
+
+    /**
+     * Why the code does not match the date and place of birth, or null when it does. $place: the
+     * cadastral code of the municipality (null when not known, e.g. a municipality that no longer
+     * exists), or 'Z' for a foreign country (its own code is not checked); $female null: not known.
+     */
+    public static function birthMismatch(string $code, \DateTimeInterface $birthDate, ?string $place, ?bool $female = null): ?string
+    {
+        $data = self::birthData($code);
+        if ($data === null) {
+            return null;
+        }
+
+        if ($data['year'] !== (int) $birthDate->format('y') || $data['month'] !== (int) $birthDate->format('n') || $data['day'] !== (int) $birthDate->format('j')) {
+            return 'Il codice fiscale non corrisponde alla data di nascita indicata.';
+        }
+
+        if ($female !== null && $female !== $data['female']) {
+            return 'Il codice fiscale non corrisponde al sesso registrato dallo studio: controlla di averlo scritto bene.';
+        }
+
+        $abroad = str_starts_with($data['place'], 'Z');
+        if ($place === 'Z') {
+            return $abroad ? null : 'Il codice fiscale indica una nascita in Italia, non all’estero.';
+        }
+        if ($abroad && $place !== null) {
+            return 'Il codice fiscale indica una nascita all’estero, non in Italia.';
+        }
+        // Another current municipality (one merged or abolished is not in the list: not refused).
+        if ($place !== null && $data['place'] !== strtoupper($place) && ComuniItaliani::isCurrentCode($data['place'])) {
+            return 'Il codice fiscale non corrisponde al comune di nascita indicato.';
+        }
+
+        return null;
+    }
+
     /** Fiscal code of a company or other body: 11 digits, or 16 characters for some bodies. */
     public static function isValidCompany(string $code): bool
     {
