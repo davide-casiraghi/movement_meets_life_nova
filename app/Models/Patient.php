@@ -38,6 +38,7 @@ class Patient extends Model implements ContainsHealthData
         'pec',
         'contact_preference',
         'auto_reminders',
+        'reminder_channel',
         'address_country',
         'address',
         'city',
@@ -151,6 +152,18 @@ class Patient extends Model implements ContainsHealthData
     public function invoices(): HasMany
     {
         return $this->hasMany(Invoice::class);
+    }
+
+    /** Channels of the automatic reminders. */
+    public const REMINDER_CHANNELS = ['email' => 'Email', 'whatsapp' => 'WhatsApp'];
+
+    /** Whether the automatic reminders can reach the patient on that channel (email, or mobile with WhatsApp on). */
+    public function canGetReminders(?string $channel = null): bool
+    {
+        return match ($channel ?? $this->reminder_channel ?? 'email') {
+            'whatsapp' => \App\Services\Gestionale\WhatsAppCloud::configured() && $this->whatsappNumber() !== null,
+            default => filled($this->email),
+        };
     }
 
     /** Whether the consent of that system type (ConsentType key) is in force. */

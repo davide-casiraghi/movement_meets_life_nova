@@ -16,6 +16,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
@@ -225,5 +226,48 @@ class AppointmentRemindersTest extends TestCase
         $no = $html([ConsentType::APPOINTMENT_REMINDERS => false]);
         $this->assertStringContainsString('&#9744;</span> SI', $no);
         $this->assertStringContainsString('&#9746;</span> NO', $no);
+    }
+
+    #[Test]
+    public function theChannelCanBeWhatsappOnceTheApiIsSet(): void
+    {
+        $patient = $this->consenting(['first_name' => 'Mario', 'email' => 'mario@example.test', 'mobile' => '333 123 4567']);
+        $page = fn () => Livewire::withQueryParams(['tab' => 'appuntamenti'])->test(ViewPatient::class, ['record' => $patient->getRouteKey()]);
+
+        // Without the API: WhatsApp cannot be chosen.
+        config(['services.whatsapp_cloud.token' => null]);
+        $page()->assertSee('WhatsApp (da attivare)')
+            ->call('setReminderChannel', 'whatsapp')->assertNotified('WhatsApp non è ancora attivo');
+        $this->assertSame('email', $patient->fresh()->reminder_channel);
+
+        config(['services.whatsapp_cloud' => ['token' => 'test-token', 'phone_number_id' => '123456', 'reminder_template' => 'promemoria_appuntamento', 'language' => 'it', 'version' => 'v21.0']]);
+        $page()->assertDontSee('WhatsApp (da attivare)')
+            ->call('setReminderChannel', 'whatsapp')->assertNotified('Reminder automatici: WhatsApp');
+        $this->assertSame('whatsapp', $patient->fresh()->reminder_channel);
+
+        // Sent with the template, at its time; no email.
+        Mail::fake();
+        Http::fake(['graph.facebook.com/*' => Http::sequence()
+            ->push(['messages' => [['id' => 'wamid.1']]])
+            ->push(['error' => ['code' => 131026]], 400)]);
+        $this->appointment($patient, '2026-12-11 15:00');
+        $this->travelTo(CarbonImmutable::parse('2026-12-10 18:00', 'Europe/Rome'));
+        $this->artisan('gestionale:send-appointment-reminders')->assertSuccessful();
+
+        Mail::assertNothingSent();
+        Http::assertSentCount(1);
+        Http::assertSent(fn ($request) => $request->url() === 'https://graph.facebook.com/v21.0/123456/messages'
+            && $request->hasHeader('Authorization', 'Bearer test-token')
+            && $request['to'] === '393331234567'
+            && $request['template']['name'] === 'promemoria_appuntamento'
+            && array_column($request['template']['components'][0]['parameters'], 'text')[0] === 'Mario'
+            && array_column($request['template']['components'][0]['parameters'], 'text')[1] === 'domani, venerdì 11 dicembre, alle 15:00');
+        $this->assertTrue(AccessLog::where('event', 'appointment_reminder_sent')->where('subject_id', $patient->id)->get()
+            ->contains(fn (AccessLog $log) => ($log->properties['channel'] ?? null) === 'whatsapp'));
+
+        // Refused by Meta: not marked as sent, tried again later.
+        $other = $this->appointment($patient, '2026-12-11 16:00');
+        $this->artisan('gestionale:send-appointment-reminders')->assertSuccessful();
+        $this->assertNull($other->fresh()->reminder_sent_at);
     }
 }

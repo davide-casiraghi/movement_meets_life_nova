@@ -186,8 +186,8 @@ trait ManagesAppointmentsTab
         $patient = $this->getRecord();
         abort_unless(auth()->user()->can('update', $patient), 403);
 
-        if ($active && blank($patient->email)) {
-            Notification::make()->title('Il paziente non ha un indirizzo email')->body('Aggiungilo nei dati del paziente per attivare i reminder automatici.')->warning()->send();
+        if ($active && ! $patient->canGetReminders()) {
+            $this->warnNoReminderChannel((string) $patient->reminder_channel);
 
             return;
         }
@@ -201,7 +201,34 @@ trait ManagesAppointmentsTab
 
         $patient->update(['auto_reminders' => $active]);
         Notification::make()->title($active ? 'Reminder automatici attivati' : 'Reminder automatici disattivati')
-            ->body($active ? 'Il paziente riceverà un’email circa un giorno prima di ogni appuntamento.' : null)->success()->send();
+            ->body($active ? 'Il paziente riceverà un messaggio '.($patient->reminder_channel === 'whatsapp' ? 'WhatsApp' : 'email').' il giorno prima di ogni appuntamento.' : null)->success()->send();
+    }
+
+    /** Email or WhatsApp for the automatic reminders. */
+    public function setReminderChannel(string $channel): void
+    {
+        $patient = $this->getRecord();
+        abort_unless(auth()->user()->can('update', $patient), 403);
+        abort_unless(array_key_exists($channel, \App\Models\Patient::REMINDER_CHANNELS), 422);
+
+        if (! $patient->canGetReminders($channel)) {
+            $this->warnNoReminderChannel($channel);
+
+            return;
+        }
+
+        $patient->update(['reminder_channel' => $channel]);
+        Notification::make()->title('Reminder automatici: '.\App\Models\Patient::REMINDER_CHANNELS[$channel])->success()->send();
+    }
+
+    private function warnNoReminderChannel(string $channel): void
+    {
+        [$title, $body] = match (true) {
+            $channel === 'whatsapp' && ! \App\Services\Gestionale\WhatsAppCloud::configured() => ['WhatsApp non è ancora attivo', 'Servono account WhatsApp Business Platform e modello di messaggio approvato da Meta, da inserire sul server.'],
+            $channel === 'whatsapp' => ['Il paziente non ha un numero di cellulare valido', 'Aggiungilo nei dati del paziente per i reminder su WhatsApp.'],
+            default => ['Il paziente non ha un indirizzo email', 'Aggiungilo nei dati del paziente per attivare i reminder automatici.'],
+        };
+        Notification::make()->title($title)->body($body)->warning()->send();
     }
 
     public function printAppointmentsUrl(): string

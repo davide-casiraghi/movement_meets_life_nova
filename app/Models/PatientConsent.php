@@ -32,13 +32,13 @@ class PatientConsent extends Model
     protected static function booted(): void
     {
         // "Promemoria appuntamenti": given (e.g. when signing) turns the automatic reminders on, if
-        // the patient has an email; refused or revoked turns them off.
+        // the patient can get them on the channel; refused or revoked turns them off.
         static::saved(function (PatientConsent $consent): void {
             if ($consent->type?->key !== ConsentType::APPOINTMENT_REMINDERS || ! ($patient = $consent->patient)) {
                 return;
             }
 
-            $active = $consent->isGranted() && filled($patient->email);
+            $active = $consent->isGranted() && $patient->canGetReminders();
             if ($patient->auto_reminders !== $active) {
                 $patient->update(['auto_reminders' => $active]);
             }

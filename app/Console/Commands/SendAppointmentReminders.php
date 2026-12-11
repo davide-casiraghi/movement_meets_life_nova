@@ -9,6 +9,7 @@ use App\Models\AccessLog;
 use App\Models\Appointment;
 use App\Models\ConsentType;
 use App\Services\Gestionale\FormDocuments;
+use App\Services\Gestionale\WhatsAppCloud;
 use App\Support\Gestionale\Studio;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -31,14 +32,25 @@ class SendAppointmentReminders extends Command
 {
     protected $signature = 'gestionale:send-appointment-reminders';
 
-    protected $description = 'Send by email the reminders of the appointments to the patients who asked for them';
+    protected $description = 'Send the reminders of the appointments (email or WhatsApp) to the patients who asked for them';
 
     public const HOURS_BEFORE_MIN = 2;
 
     /** Explained by the "i" next to the option (patient page, Appuntamenti). */
-    public const INFO = 'Quando: il giorno prima alle 18:00; alle 12:00 per gli appuntamenti prima delle 10; il sabato alle 10:00 per quelli del lunedì. '
-        .'Serve il consenso «Promemoria appuntamenti», che il paziente sceglie quando firma (lo attiva da solo). '
-        .'Canale: email, gratuita. Con WhatsApp automatico (WhatsApp Business Platform, da attivare) ogni messaggio costa circa 0,025 €: 40 messaggi ≈ 1 €.';
+    public const INFO = [
+        'Quando: il giorno prima alle 18:00; alle 12:00 per gli appuntamenti prima delle 10; il sabato alle 10:00 per quelli del lunedì.',
+        'Serve il consenso «Promemoria appuntamenti», che il paziente sceglie quando firma (lo attiva da solo).',
+        'Canale: email, gratuita; oppure WhatsApp (WhatsApp Business Platform), circa 0,025 € a messaggio: 40 messaggi ≈ 1 €.',
+    ];
+
+    /** INFO for the tooltip: one line each, the consent underlined. */
+    public static function infoHtml(): string
+    {
+        [$when, $consent, $channel] = array_map('e', self::INFO);
+
+        return $when.'<br><br><u>'.$consent.'</u><br><br>'.$channel
+            .(WhatsAppCloud::configured() ? '' : '<br>'.e('WhatsApp non è ancora attivo: servono account WhatsApp Business Platform e modello di messaggio approvato da Meta, da inserire sul server.'));
+    }
 
     /** When the reminder of an appointment starting at $start (practice time zone) goes out. */
     public static function sendAt(CarbonInterface $start): CarbonImmutable
@@ -64,6 +76,7 @@ class SendAppointmentReminders extends Command
         $now = CarbonImmutable::now($tz);
         $studio = (string) (Studio::isCompany() ? Studio::get('company_name') : Studio::config()['name']);
         $replyTo = (string) (Studio::config()['email'] ?? '');
+        $phone = (string) (Studio::config()['phone'] ?? '');
         $sent = 0;
 
         Appointment::query()
@@ -72,13 +85,14 @@ class SendAppointmentReminders extends Command
             ->whereIn('status', [AppointmentStatus::Scheduled->value, AppointmentStatus::Confirmed->value])
             // Monday's go out on Saturday: up to 3 days ahead.
             ->whereBetween('starts_at', [$now->addHours(self::HOURS_BEFORE_MIN)->utc(), $now->addDays(3)->utc()])
-            ->whereHas('patient', fn ($query) => $query->whereNull('deleted_at')->where('auto_reminders', true)->whereNotNull('email')->where('email', '!=', ''))
+            ->whereHas('patient', fn ($query) => $query->whereNull('deleted_at')->where('auto_reminders', true))
             ->with('patient')
             ->get()
-            // Only with the consent "Promemoria appuntamenti" in force.
-            ->filter(fn (Appointment $appointment) => $appointment->patient->hasConsent(ConsentType::APPOINTMENT_REMINDERS))
+            // Reachable on the channel chosen, with the consent "Promemoria appuntamenti" in force.
+            ->filter(fn (Appointment $appointment) => $appointment->patient->canGetReminders()
+                && $appointment->patient->hasConsent(ConsentType::APPOINTMENT_REMINDERS))
             ->sortBy('starts_at')
-            ->each(function (Appointment $appointment) use ($now, $tz, $studio, $replyTo, &$sent): void {
+            ->each(function (Appointment $appointment) use ($now, $tz, $studio, $replyTo, $phone, &$sent): void {
                 $start = $appointment->starts_at->copy()->setTimezone($tz);
                 $due = self::sendAt($start);
 
@@ -88,11 +102,19 @@ class SendAppointmentReminders extends Command
                 }
 
                 $patient = $appointment->patient;
+                $channel = $patient->reminder_channel === 'whatsapp' ? 'whatsapp' : 'email';
 
                 try {
-                    Mail::to($patient->email)->send(new AppointmentReminderMail(
-                        (string) $patient->first_name, $studio, self::when($start, $now), self::address($appointment), $start, $replyTo,
-                    ));
+                    if ($channel === 'whatsapp') {
+                        // Template: "Gentile {{1}}, le ricordiamo il suo appuntamento di {{2}}, in {{3}}. Se non può venire, ci avvisi al {{4}}."
+                        WhatsAppCloud::sendTemplate((string) $patient->whatsappNumber(), (string) config('services.whatsapp_cloud.reminder_template'), [
+                            (string) $patient->first_name, self::when($start, $now), self::address($appointment) ?: $studio, $phone ?: $studio,
+                        ]);
+                    } else {
+                        Mail::to($patient->email)->send(new AppointmentReminderMail(
+                            (string) $patient->first_name, $studio, self::when($start, $now), self::address($appointment), $start, $replyTo,
+                        ));
+                    }
                 } catch (Throwable $e) {
                     // Tried again at the next run.
                     report($e);
@@ -101,11 +123,11 @@ class SendAppointmentReminders extends Command
                 }
 
                 $appointment->forceFill(['reminder_sent_at' => now()])->saveQuietly();
-                AccessLog::record('appointment_reminder_sent', $patient, ['appointment' => $appointment->id, 'channel' => 'email']);
+                AccessLog::record('appointment_reminder_sent', $patient, ['appointment' => $appointment->id, 'channel' => $channel]);
                 $sent++;
             });
 
-        $this->info("Appointment reminders: {$sent} email inviate.");
+        $this->info("Appointment reminders: {$sent} inviati.");
 
         return self::SUCCESS;
     }

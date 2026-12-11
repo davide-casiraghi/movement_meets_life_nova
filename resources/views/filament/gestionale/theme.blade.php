@@ -380,7 +380,10 @@
     .gest-pa-tools-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 0.4rem; }
     .gest-pa-auto-reminder { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; color: #374151; cursor: pointer; }
     .gest-pa-auto-reminder-off { color: #9ca3af; cursor: not-allowed; }
-    .gest-pa-auto-reminder-row { display: inline-flex; align-items: center; gap: 0.35rem; }
+    .gest-pa-auto-reminder-row { display: inline-flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
+    .gest-pa-reminder-channel { font-size: 0.8125rem; padding: 0.15rem 1.75rem 0.15rem 0.5rem; border: 1px solid #d1d5db; border-radius: 0.375rem; background-color: #fff; color: #374151; }
+    .gest-pa-reminder-channel:disabled { opacity: 0.6; cursor: not-allowed; }
+    .dark .gest-pa-reminder-channel { background-color: rgb(255 255 255 / 0.05); border-color: rgb(255 255 255 / 0.15); color: #e5e7eb; }
     .gest-pa-auto-reminder-row .gest-heading-info-icon .gest-icon { width: 1.05rem; height: 1.05rem; }
     .gest-pa-auto-reminder small { color: #9ca3af; }
     .gest-pa-reminder-which { margin: 0.6rem 0 0.4rem; }
