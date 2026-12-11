@@ -27,10 +27,21 @@ class StopRemindersController extends Controller
     public function show(Request $request, Patient $patient): View
     {
         return view('stop-reminders', [
-            'firstName' => (string) $patient->first_name,
+            ...self::names($patient),
             'state' => $patient->auto_reminders ? 'confirm' : 'already',
             'action' => $request->fullUrl(),
         ]);
+    }
+
+    /** Who reads the page: the patient, or the legal representative ("i promemoria degli appuntamenti di Luca"). */
+    private static function names(Patient $patient): array
+    {
+        $contact = $patient->reminderContact($patient->reminder_channel ?: 'email');
+
+        return [
+            'firstName' => (string) ($contact['name'] ?? ($patient->remindsRepresentative() ? '' : $patient->first_name)),
+            'patientName' => $patient->remindsRepresentative() ? (string) $patient->first_name : '',
+        ];
     }
 
     public function store(Patient $patient): View
@@ -47,6 +58,6 @@ class StopRemindersController extends Controller
             $patient->update(['auto_reminders' => false]);
         }
 
-        return view('stop-reminders', ['firstName' => (string) $patient->first_name, 'state' => 'done', 'action' => null]);
+        return view('stop-reminders', [...self::names($patient), 'state' => 'done', 'action' => null]);
     }
 }

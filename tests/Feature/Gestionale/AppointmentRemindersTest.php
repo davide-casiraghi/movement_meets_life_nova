@@ -306,4 +306,73 @@ class AppointmentRemindersTest extends TestCase
         $this->artisan('gestionale:send-appointment-reminders');
         Mail::assertSent(AppointmentReminderMail::class, 1);
     }
+
+    #[Test]
+    public function aMinorsReminderGoesToTheParent(): void
+    {
+        Mail::fake();
+        $luca = Patient::factory()->create(['first_name' => 'Luca', 'birth_date' => '2014-03-01', 'email' => 'luca@example.test', 'mobile' => '333 000 1111']);
+        $this->assertTrue($luca->isMinor());
+
+        // No parent with an email: the consent does not turn them on.
+        PatientConsent::create(['patient_id' => $luca->id, 'consent_type_id' => ConsentType::where('key', ConsentType::APPOINTMENT_REMINDERS)->value('id'), 'granted_at' => now()]);
+        $this->assertFalse($luca->fresh()->auto_reminders);
+        $this->assertNull($luca->reminderContact('email'));
+
+        $luca->representatives()->create(['role' => 'other', 'first_name' => 'Zio', 'last_name' => 'Bianchi', 'fiscal_code' => 'BNCZIO70A01H501X', 'email' => 'zio@example.test']);
+        $luca->representatives()->create(['role' => 'parent', 'first_name' => 'Anna', 'last_name' => 'Bianchi', 'fiscal_code' => 'BNCNNA80A41H501X', 'email' => 'anna@example.test', 'mobile' => '333 222 3333']);
+        $this->assertSame('anna@example.test', $luca->reminderContact('email')['email']);   // the parent first
+        $this->assertSame('393332223333', $luca->reminderContact('whatsapp')['whatsapp']);
+
+        Livewire::withQueryParams(['tab' => 'appuntamenti'])->test(ViewPatient::class, ['record' => $luca->getRouteKey()])
+            ->call('setAutoReminders', true)->assertNotified('Reminder automatici attivati')
+            ->assertSee('li riceve Anna, genitore');
+
+        $this->appointment($luca, '2026-12-11 15:00');
+        $this->travelTo(CarbonImmutable::parse('2026-12-10 18:00', 'Europe/Rome'));
+        $this->artisan('gestionale:send-appointment-reminders');
+
+        Mail::assertSent(AppointmentReminderMail::class, 1);
+        $mail = Mail::sent(AppointmentReminderMail::class)->first();
+        $this->assertTrue($mail->hasTo('anna@example.test'));
+        $this->assertFalse($mail->hasTo('luca@example.test'));
+        $this->assertSame('Promemoria appuntamento di Luca: venerdì 11 dicembre alle 15:00', $mail->envelope()->subject);
+        $html = $mail->render();
+        $this->assertStringContainsString('Gentile Anna', $html);
+        $this->assertStringContainsString('le ricordiamo l’appuntamento di Luca: domani, venerdì 11 dicembre, alle 15:00', $html);
+
+        // The page of the link speaks to the parent.
+        auth()->logout();
+        $this->get($mail->stopUrl)->assertOk()->assertSee(['Gentile Anna', 'appuntamenti di Luca']);
+
+        // The manual recap too.
+        $this->actingAs($this->user);
+        $page = Livewire::withQueryParams(['tab' => 'appuntamenti'])->test(ViewPatient::class, ['record' => $luca->getRouteKey()]);
+        $recap = $page->instance()->appointmentsReminderMessage('all');
+        $this->assertStringStartsWith('Gentile Anna, ecco gli appuntamenti di Luca:', $recap['message']);
+        $this->assertSame('https://wa.me/393332223333?text='.rawurlencode('Ciao'), $page->instance()->sendAppointmentsReminder('all', 'whatsapp', 'Ciao'));
+    }
+
+    #[Test]
+    public function anAdultWithALegalRepresentativeGetsThemThroughTheRepresentative(): void
+    {
+        Mail::fake();
+        $giulia = $this->consenting(['first_name' => 'Giulia', 'email' => 'giulia@example.test']);
+        $this->assertFalse($giulia->remindsRepresentative());
+        $this->assertSame('giulia@example.test', $giulia->reminderContact('email')['email']);
+
+        $giulia->representatives()->create(['role' => 'support_administrator', 'first_name' => 'Paolo', 'last_name' => 'Neri', 'fiscal_code' => 'NREPLA70A01H501X', 'email' => 'paolo@example.test']);
+        $this->assertTrue($giulia->remindsRepresentative());
+        $this->assertSame(['name' => 'Paolo', 'role' => 'amministratore di sostegno'], array_intersect_key($giulia->reminderContact('email'), ['name' => 1, 'role' => 1]));
+
+        $this->appointment($giulia, '2026-12-11 15:00');
+        $this->travelTo(CarbonImmutable::parse('2026-12-10 18:00', 'Europe/Rome'));
+        $this->artisan('gestionale:send-appointment-reminders');
+
+        $mail = Mail::sent(AppointmentReminderMail::class)->sole();
+        $this->assertTrue($mail->hasTo('paolo@example.test'));
+        $this->assertFalse($mail->hasTo('giulia@example.test'));
+        $this->assertStringContainsString('Gentile Paolo', $html = $mail->render());
+        $this->assertStringContainsString('l’appuntamento di Giulia', $html);
+    }
 }

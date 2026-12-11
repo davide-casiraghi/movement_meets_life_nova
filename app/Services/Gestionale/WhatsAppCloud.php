@@ -13,11 +13,17 @@ use RuntimeException;
  */
 class WhatsAppCloud
 {
-    public static function configured(): bool
+    /** On, with the template of the reminders (to a legal representative: the one for the representative). */
+    public static function configured(bool $representative = false): bool
     {
         return filled(config('services.whatsapp_cloud.token'))
             && filled(config('services.whatsapp_cloud.phone_number_id'))
-            && filled(config('services.whatsapp_cloud.reminder_template'));
+            && filled(self::reminderTemplate($representative));
+    }
+
+    public static function reminderTemplate(bool $representative = false): ?string
+    {
+        return config($representative ? 'services.whatsapp_cloud.reminder_template_representative' : 'services.whatsapp_cloud.reminder_template') ?: null;
     }
 
     /**

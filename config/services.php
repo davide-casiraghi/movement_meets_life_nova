@@ -43,6 +43,9 @@ return [
         // Approved template (category Utility, Italian): {{1}} name, {{2}} when, {{3}} where, {{4}} phone of the
         // studio, {{5}} link to stop the reminders.
         'reminder_template' => env('WHATSAPP_CLOUD_REMINDER_TEMPLATE'),
+        // To the legal representative (minors, patients with a representative): {{1}} name of the representative,
+        // {{2}} name of the patient, {{3}} when, {{4}} where, {{5}} phone of the studio, {{6}} link to stop the reminders.
+        'reminder_template_representative' => env('WHATSAPP_CLOUD_REMINDER_TEMPLATE_REPRESENTATIVE'),
         'language' => env('WHATSAPP_CLOUD_LANGUAGE', 'it'),
         'version' => env('WHATSAPP_CLOUD_API_VERSION', 'v21.0'),
     ],

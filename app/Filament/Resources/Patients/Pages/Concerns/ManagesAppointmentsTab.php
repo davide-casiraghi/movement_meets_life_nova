@@ -119,13 +119,22 @@ trait ManagesAppointmentsTab
             return '• '.$start->translatedFormat('l j F Y').' alle '.$start->format('H:i').$where;
         });
         $studioAddress = \App\Services\Gestionale\FormDocuments::studioAddress();
+        $patient = $this->getRecord();
+        // A minor or a patient with a legal representative: to the representative.
+        $toRepresentative = $patient->remindsRepresentative();
+        $parent = $toRepresentative ? ($patient->reminderContact('email') ?? $patient->reminderContact('whatsapp')) : null;
+        $whose = $toRepresentative ? 'di '.$patient->first_name : '';
 
         return [
-            'message' => 'Gentile '.$this->getRecord()->first_name.', '
-                .($which === 'all' ? 'ecco i suoi appuntamenti:' : 'le ricordo i suoi prossimi appuntamenti:')
+            'message' => 'Gentile '.($parent['name'] ?? $patient->first_name).', '
+                .($toRepresentative
+                    ? ($which === 'all' ? "ecco gli appuntamenti {$whose}:" : "le ricordo i prossimi appuntamenti {$whose}:")
+                    : ($which === 'all' ? 'ecco i suoi appuntamenti:' : 'le ricordo i suoi prossimi appuntamenti:'))
                 ."\n".$lines->implode("\n")
                 .($studioAddress !== '' ? "\n\nIndirizzo dello studio: ".$studioAddress : ''),
-            'subject' => $which === 'all' ? 'I suoi appuntamenti' : 'Promemoria dei suoi prossimi appuntamenti',
+            'subject' => $toRepresentative
+                ? ($which === 'all' ? "Gli appuntamenti {$whose}" : "Promemoria dei prossimi appuntamenti {$whose}")
+                : ($which === 'all' ? 'I suoi appuntamenti' : 'Promemoria dei suoi prossimi appuntamenti'),
         ];
     }
 
@@ -140,10 +149,14 @@ trait ManagesAppointmentsTab
         $patient = $this->getRecord();
         $message = trim(str_replace("\r\n", "\n", $message));
 
+        // The patient, or the legal representative (minors, patients with a representative).
+        $to = in_array($channel, ['email', 'whatsapp'], true) ? $patient->reminderContact($channel) : null;
+        $who = $patient->remindsRepresentative() ? 'Il rappresentante legale' : 'Il paziente';
+
         $problem = match (true) {
             ! in_array($channel, ['email', 'whatsapp'], true) => 'Scegli email o WhatsApp',
-            $channel === 'email' && blank($patient->email) => 'Il paziente non ha un indirizzo email',
-            $channel === 'whatsapp' && $patient->whatsappNumber() === null => 'Il paziente non ha un cellulare valido',
+            $channel === 'email' && $to === null => $who.' non ha un indirizzo email',
+            $channel === 'whatsapp' && $to === null => $who.' non ha un cellulare valido',
             $message === '' => 'Scrivi il messaggio',
             mb_strlen($message) > self::REMINDER_MESSAGE_MAX => 'Il messaggio può avere al massimo '.self::REMINDER_MESSAGE_MAX.' caratteri',
             $channel === 'email' && trim((string) $subject) === '' => 'Scrivi l’oggetto dell’email',
@@ -162,11 +175,11 @@ trait ManagesAppointmentsTab
         if ($channel === 'whatsapp') {
             AccessLog::record('whatsapp_reminder', $patient, $appointments);
 
-            return 'https://wa.me/'.$patient->whatsappNumber().'?text='.rawurlencode($message);
+            return 'https://wa.me/'.$to['whatsapp'].'?text='.rawurlencode($message);
         }
 
         try {
-            Mail::to($patient->email)->send(new TreatmentNoteMail(trim((string) $subject), $message));
+            Mail::to($to['email'])->send(new TreatmentNoteMail(trim((string) $subject), $message));
         } catch (\Throwable $e) {
             report($e);
             Notification::make()->title('Invio non riuscito')->body('Riprova tra poco.')->danger()->send();
@@ -175,7 +188,7 @@ trait ManagesAppointmentsTab
         }
 
         AccessLog::record('email_reminder', $patient, $appointments);
-        Notification::make()->title('Reminder inviato per email a '.$patient->email)->success()->send();
+        Notification::make()->title('Reminder inviato per email a '.$to['email'])->success()->send();
 
         return '';
     }
@@ -223,9 +236,13 @@ trait ManagesAppointmentsTab
 
     private function warnNoReminderChannel(string $channel): void
     {
+        $patient = $this->getRecord();
         [$title, $body] = match (true) {
             $channel === 'whatsapp' && ! \App\Services\Gestionale\WhatsAppCloud::configured() => ['WhatsApp non è ancora attivo', 'Servono account WhatsApp Business Platform e modello di messaggio approvato da Meta, da inserire sul server.'],
+            $channel === 'whatsapp' && $patient->remindsRepresentative() && ! \App\Services\Gestionale\WhatsAppCloud::configured(true) => ['WhatsApp ai rappresentanti legali non è ancora attivo', 'Serve il modello di messaggio per i rappresentanti legali, da inserire sul server.'],
+            $channel === 'whatsapp' && $patient->remindsRepresentative() => ['Il rappresentante legale non ha un numero di cellulare valido', 'I reminder vanno al rappresentante legale. Aggiungi il suo cellulare nei rappresentanti legali.'],
             $channel === 'whatsapp' => ['Il paziente non ha un numero di cellulare valido', 'Aggiungilo nei dati del paziente per i reminder su WhatsApp.'],
+            $patient->remindsRepresentative() => ['Il rappresentante legale non ha un indirizzo email', 'I reminder vanno al rappresentante legale. Aggiungi la sua email nei rappresentanti legali.'],
             default => ['Il paziente non ha un indirizzo email', 'Aggiungilo nei dati del paziente per attivare i reminder automatici.'],
         };
         Notification::make()->title($title)->body($body)->warning()->send();

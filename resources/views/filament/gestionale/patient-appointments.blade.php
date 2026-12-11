@@ -92,17 +92,20 @@
             @php($canEdit = auth()->user()->can('update', $patient))
             @php($hasConsent = $patient->hasConsent(\App\Models\ConsentType::APPOINTMENT_REMINDERS))
             @php($canTurnOn = $patient->canGetReminders() && $hasConsent)
-            @php($whatsappOn = \App\Services\Gestionale\WhatsAppCloud::configured())
+            @php($whatsappOn = \App\Services\Gestionale\WhatsAppCloud::configured($patient->remindsRepresentative()))
+            {{-- A minor or a patient with a legal representative: the reminders go to the representative. --}}
+            @php($reminderTo = $patient->reminderContact($patient->reminder_channel ?: 'email'))
             <div class="gest-pa-auto-reminder-row">
             <span class="gest-heading-info-icon" tabindex="0" role="img" aria-label="{{ implode(' ', \App\Console\Commands\SendAppointmentReminders::INFO) }}"
                   x-data x-tooltip="{ content: @js(\App\Console\Commands\SendAppointmentReminders::infoHtml()), allowHTML: true, theme: $store.theme, placement: 'bottom-end' }">
                 <x-filament::icon icon="heroicon-o-information-circle" class="gest-icon" />
             </span>
             <label @class(['gest-pa-auto-reminder', 'gest-pa-auto-reminder-off' => ! $canEdit || (! $canTurnOn && ! $patient->auto_reminders)])
-                   title="{{ ! $hasConsent ? 'Serve il consenso «Promemoria appuntamenti» del paziente' : ($patient->canGetReminders() ? '' : ($patient->reminder_channel === 'whatsapp' ? 'Serve il cellulare del paziente' : 'Serve l’indirizzo email del paziente')) }}">
+                   title="{{ ! $hasConsent ? 'Serve il consenso «Promemoria appuntamenti» del paziente' : ($patient->canGetReminders() ? ($reminderTo['representative'] ? 'I reminder vanno al rappresentante legale, '.$reminderTo['name'] : '') : ('Serve '.($patient->reminder_channel === 'whatsapp' ? 'il cellulare' : 'l’indirizzo email').($patient->remindsRepresentative() ? ' del rappresentante legale' : ' del paziente'))) }}">
                 <input type="checkbox" @checked($patient->auto_reminders) @disabled(! $canEdit || (! $canTurnOn && ! $patient->auto_reminders))
                        wire:change="setAutoReminders($event.target.checked)" wire:loading.attr="disabled" wire:target="setAutoReminders">
                 Attiva reminder automatici un giorno prima
+                @if ($reminderTo['representative'] ?? false)<small>(li riceve {{ $reminderTo['name'] }}, {{ $reminderTo['role'] }})</small>@endif
             </label>
             <select class="gest-pa-reminder-channel" aria-label="Canale dei reminder automatici" @disabled(! $canEdit)
                     wire:change="setReminderChannel($event.target.value)" wire:loading.attr="disabled" wire:target="setReminderChannel">

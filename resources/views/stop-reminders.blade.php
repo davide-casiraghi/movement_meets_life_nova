@@ -22,13 +22,17 @@
     <main class="card">
         @if ($state === 'done')
             <h1>Promemoria disattivati</h1>
-            <p>Non riceverà più promemoria degli appuntamenti. Se cambia idea, lo dica allo studio.</p>
+            <p>Non riceverà più promemoria degli appuntamenti{{ $patientName !== '' ? ' di '.$patientName : '' }}. Se cambia idea, lo dica allo studio.</p>
         @elseif ($state === 'already')
             <h1>Promemoria non attivi</h1>
             <p>I promemoria degli appuntamenti sono già disattivati. Se vuole riceverli di nuovo, lo dica allo studio.</p>
         @else
-            <h1>Gentile {{ $firstName }}</h1>
-            <p>Vuole smettere di ricevere i promemoria degli appuntamenti? I suoi appuntamenti restano confermati.</p>
+            <h1>Gentile{{ $firstName !== '' ? ' '.$firstName : '' }}</h1>
+            @if ($patientName !== '')
+                <p>Vuole smettere di ricevere i promemoria degli appuntamenti di {{ $patientName }}? Gli appuntamenti restano confermati.</p>
+            @else
+                <p>Vuole smettere di ricevere i promemoria degli appuntamenti? I suoi appuntamenti restano confermati.</p>
+            @endif
             <form method="post" action="{{ $action }}">
                 @csrf
                 <button type="submit" class="btn">Disattiva i promemoria</button>

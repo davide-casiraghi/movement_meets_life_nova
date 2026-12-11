@@ -26,8 +26,9 @@ use Throwable;
  * lunch time (else the next good moment), and none when it starts within HOURS_BEFORE_MIN hours.
  * Only scheduled or confirmed sessions of patients with the option, an email and the consent
  * "Promemoria appuntamenti" (given when signing, turns the option on); one per
- * appointment, again if it is moved. Only to the patient (a relative needs the explicit consent),
- * with only date, time and address.
+ * appointment, again if it is moved. Only to the patient, or to the legal representative of a minor
+ * or of a patient who has one (another relative needs the explicit consent), with only date, time
+ * and address.
  */
 class SendAppointmentReminders extends Command
 {
@@ -39,7 +40,7 @@ class SendAppointmentReminders extends Command
 
     /** Explained by the "i" next to the option (patient page, Appuntamenti). */
     public const INFO = [
-        'Quando: il giorno prima alle 18:00; alle 12:00 per gli appuntamenti prima delle 10; il sabato alle 10:00 per quelli del lunedì.',
+        'Quando: il giorno prima alle 18:00; alle 12:00 per gli appuntamenti prima delle 10; il sabato alle 10:00 per quelli del lunedì. Per i minorenni e per chi ha un rappresentante legale vanno al rappresentante (es. il genitore).',
         'Serve il consenso «Promemoria appuntamenti», che il paziente sceglie quando firma (lo attiva da solo).',
         'Canale: email, gratuita; oppure WhatsApp (WhatsApp Business Platform), circa 0,025 € a messaggio: 40 messaggi ≈ 1 €.',
     ];
@@ -104,19 +105,25 @@ class SendAppointmentReminders extends Command
 
                 $patient = $appointment->patient;
                 $channel = $patient->reminder_channel === 'whatsapp' ? 'whatsapp' : 'email';
+                // The patient, or the legal representative (minors, patients with a representative).
+                $to = $patient->reminderContact($channel);
+                $viaRepresentative = $to['representative'];
+                $when = self::when($start, $now);
+                $where = self::address($appointment);
 
                 try {
                     if ($channel === 'whatsapp') {
                         // Template: "Gentile {{1}}, le ricordiamo il suo appuntamento di {{2}}, in {{3}}. Se non può venire, ci avvisi al {{4}}.
-                        // Per non ricevere più promemoria: {{5}}"
-                        WhatsAppCloud::sendTemplate((string) $patient->whatsappNumber(), (string) config('services.whatsapp_cloud.reminder_template'), [
-                            (string) $patient->first_name, self::when($start, $now), self::address($appointment) ?: $studio, $phone ?: $studio,
+                        // Per non ricevere più promemoria: {{5}}". To the legal representative: "Gentile {{1}}, le ricordiamo
+                        // l'appuntamento di {{2}}: {{3}}, in {{4}}. Se non può venire, ci avvisi al {{5}}. Per non ricevere più promemoria: {{6}}"
+                        WhatsAppCloud::sendTemplate((string) $to['whatsapp'], (string) WhatsAppCloud::reminderTemplate($viaRepresentative), [
+                            $to['name'], ...($viaRepresentative ? [(string) $patient->first_name] : []), $when, $where ?: $studio, $phone ?: $studio,
                             StopRemindersController::url($patient),
                         ]);
                     } else {
-                        Mail::to($patient->email)->send(new AppointmentReminderMail(
-                            (string) $patient->first_name, $studio, self::when($start, $now), self::address($appointment), $start, $replyTo,
-                            StopRemindersController::url($patient),
+                        Mail::to($to['email'])->send(new AppointmentReminderMail(
+                            $to['name'], $studio, $when, $where, $start, $replyTo,
+                            StopRemindersController::url($patient), $viaRepresentative ? (string) $patient->first_name : '',
                         ));
                     }
                 } catch (Throwable $e) {
@@ -127,7 +134,7 @@ class SendAppointmentReminders extends Command
                 }
 
                 $appointment->forceFill(['reminder_sent_at' => now()])->saveQuietly();
-                AccessLog::record('appointment_reminder_sent', $patient, ['appointment' => $appointment->id, 'channel' => $channel]);
+                AccessLog::record('appointment_reminder_sent', $patient, ['appointment' => $appointment->id, 'channel' => $channel, 'to' => $viaRepresentative ? 'representative' : 'patient']);
                 $sent++;
             });
 

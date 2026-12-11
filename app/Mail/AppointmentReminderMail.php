@@ -26,6 +26,8 @@ class AppointmentReminderMail extends Mailable
         public string $replyToEmail = '',
         /** "Disattiva i promemoria" (StopRemindersController). */
         public string $stopUrl = '',
+        /** To a legal representative (minor, or patient with a representative): the first name of the patient; else ''. */
+        public string $patientName = '',
     ) {}
 
     public function envelope(): Envelope
@@ -33,7 +35,7 @@ class AppointmentReminderMail extends Mailable
         $start = $this->start->copy()->locale('it');
 
         return new Envelope(
-            subject: 'Promemoria appuntamento: '.$start->translatedFormat('l j F').' alle '.$start->format('H:i'),
+            subject: 'Promemoria appuntamento'.($this->patientName !== '' ? ' di '.$this->patientName : '').': '.$start->translatedFormat('l j F').' alle '.$start->format('H:i'),
             replyTo: filter_var($this->replyToEmail, FILTER_VALIDATE_EMAIL) ? [new Address($this->replyToEmail, $this->studio ?: null)] : [],
         );
     }

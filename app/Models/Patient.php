@@ -157,13 +157,58 @@ class Patient extends Model implements ContainsHealthData
     /** Channels of the automatic reminders. */
     public const REMINDER_CHANNELS = ['email' => 'Email', 'whatsapp' => 'WhatsApp'];
 
-    /** Whether the automatic reminders can reach the patient on that channel (email, or mobile with WhatsApp on). */
+    /** Under 18 (by the date of birth; unknown: not a minor). */
+    public function isMinor(): bool
+    {
+        return $this->birth_date !== null && $this->birth_date->age < 18;
+    }
+
+    /** The reminders go to a legal representative: a minor, or a patient with a legal representative. */
+    public function remindsRepresentative(): bool
+    {
+        return $this->isMinor() || $this->representatives()->exists();
+    }
+
+    /**
+     * Who gets the reminders on that channel: the patient; for a minor or a patient with a legal
+     * representative, the representative (parent, guardian, curator, support administrator,
+     * other, in this order) with an email / a mobile. Null when nobody can.
+     *
+     * @return array{name: string, role: ?string, email: ?string, whatsapp: ?string, representative: bool}|null
+     */
+    public function reminderContact(string $channel = 'email'): ?array
+    {
+        $reaches = fn (?string $email, ?string $mobile) => $channel === 'whatsapp' ? self::whatsappNumberOf($mobile) !== null : filled($email);
+
+        if (! $this->remindsRepresentative()) {
+            return $reaches($this->email, $this->mobile)
+                ? ['name' => (string) $this->first_name, 'role' => null, 'email' => $this->email ?: null, 'whatsapp' => $this->whatsappNumber(), 'representative' => false]
+                : null;
+        }
+
+        $order = array_flip(array_column(\App\Enums\RepresentativeRole::cases(), 'value'));
+        $representative = $this->representatives()->get()
+            ->sortBy(fn (PatientRepresentative $person) => [$order[$person->role?->value] ?? 99, $person->id])
+            ->first(fn (PatientRepresentative $person) => $reaches($person->email, $person->mobile));
+
+        return $representative
+            ? [
+                'name' => (string) $representative->first_name,
+                'role' => $representative->role ? mb_strtolower($representative->role->getLabel()) : 'rappresentante legale',
+                'email' => $representative->email ?: null,
+                'whatsapp' => self::whatsappNumberOf($representative->mobile),
+                'representative' => true,
+            ]
+            : null;
+    }
+
+    /** Whether the automatic reminders can reach the patient (or the parent of a minor) on that channel. */
     public function canGetReminders(?string $channel = null): bool
     {
-        return match ($channel ?? $this->reminder_channel ?? 'email') {
-            'whatsapp' => \App\Services\Gestionale\WhatsAppCloud::configured() && $this->whatsappNumber() !== null,
-            default => filled($this->email),
-        };
+        $channel ??= $this->reminder_channel ?: 'email';
+
+        return ($channel !== 'whatsapp' || \App\Services\Gestionale\WhatsAppCloud::configured($this->remindsRepresentative()))
+            && $this->reminderContact($channel) !== null;
     }
 
     /** Whether the consent of that system type (ConsentType key) is in force. */
