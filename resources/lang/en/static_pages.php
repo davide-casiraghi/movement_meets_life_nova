@@ -208,6 +208,8 @@ An Ilan Lev bodywork instead, allows the receiver to: restore the ability to get
             'yes_it_is' => "Yes it is.",
             'how_do_i_need_to_dress' => "How do I need to dress to receive a treatment ?",
             'long_comfortable_clothes' => "Please bring long, comfortable clothes and some fresh socks for treatment, or it can be barefoot. I recommend not drinking in the hour before. After the treatment, allow 30 minutes without a hectic rush.",
+            'what_to_wear' => "What should I wear for a session?",
+            'what_to_wear_answer' => "Tracksuit trousers and a warm sweatshirt, because during the one-hour treatment the body tends to cool down.",
             'how_is' => "How is the treatment process of a bodywork session?",
             'how_is_list' => "
                             <ul class='mt-6 space-y-4'>
