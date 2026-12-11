@@ -118,6 +118,13 @@
                 </div>
                 <p class="hint">Provincia e CAP servono per gli indirizzi in Italia.</p>
 
+                {{-- Only when the patient record has no email. --}}
+                @if ($askEmail ?? false)
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" value="{{ old('email') }}" maxlength="255" placeholder="Es. nome@esempio.it" autocomplete="email" inputmode="email" required>
+                    @error('email')<div class="error">{{ $message }}</div>@enderror
+                @endif
+
                 <button type="submit" class="btn">Invia i miei dati</button>
             </form>
         </main>

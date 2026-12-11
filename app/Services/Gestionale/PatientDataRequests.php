@@ -34,14 +34,20 @@ class PatientDataRequests
     public const SUBJECT_MAX = 150;
 
     /** The fields of the patient record filled by the form. */
-    public const FIELDS = ['fiscal_code', 'birth_date', 'birth_city', 'birth_province', 'address_country', 'address', 'city', 'province', 'postal_code'];
+    public const FIELDS = ['fiscal_code', 'birth_date', 'birth_city', 'birth_province', 'address_country', 'address', 'city', 'province', 'postal_code', 'email'];
 
     /**
      * What the form sends: the place of birth as "born in Italy or abroad" (birth_abroad 0 / 1), the
      * municipality ("Torino (TO)", from the list) or the foreign country; saved in birth_city and
      * birth_province ("EE" abroad, as on the Italian forms).
      */
-    public const INPUTS = ['fiscal_code', 'birth_date', 'birth_abroad', 'birth_place', 'birth_country', 'address_country', 'address', 'city', 'province', 'postal_code'];
+    public const INPUTS = ['fiscal_code', 'birth_date', 'birth_abroad', 'birth_place', 'birth_country', 'address_country', 'address', 'city', 'province', 'postal_code', 'email'];
+
+    /** The email is asked only when the patient record has none. */
+    public static function asksEmail(Patient $patient): bool
+    {
+        return blank($patient->email);
+    }
 
     public static function defaultSubject(): string
     {
@@ -53,7 +59,8 @@ class PatientDataRequests
         $sender = Studio::senderName();
 
         return 'Ciao '.trim((string) $patient->first_name).",\n\n"
-            .'per intestarti correttamente le fatture mi servono il tuo codice fiscale, la tua data e il tuo luogo di nascita e il tuo indirizzo di residenza. '
+            .'per intestarti correttamente le fatture mi servono il tuo codice fiscale, la tua data e il tuo luogo di nascita'
+            .(self::asksEmail($patient) ? ', il tuo indirizzo di residenza e la tua email. ' : ' e il tuo indirizzo di residenza. ')
             ."Puoi inserirli dal link qui sotto: bastano un paio di minuti.\n\n"
             .'Grazie'.($sender !== '' ? ",\n{$sender}" : '!');
     }
@@ -112,6 +119,10 @@ class PatientDataRequests
         $input['fiscal_code'] = CodiceFiscale::normalize($input['fiscal_code'] ?? null);
         $input['province'] = filled($input['province'] ?? null) ? strtoupper($input['province']) : null;
         $italy = ($input['address_country'] ?? null) === 'IT';
+        $asksEmail = self::asksEmail($patient);
+        if (! $asksEmail) {
+            unset($input['email']);
+        }
         $company = $patient->person_type === PersonType::Company;
 
         $validator = Validator::make($input, [
@@ -131,7 +142,10 @@ class PatientDataRequests
             'city' => ['required', 'string', 'max:255'],
             'province' => [$italy ? 'required' : 'nullable', 'regex:/^[A-Z]{2}$/'],
             'postal_code' => [$italy ? 'required' : 'nullable', 'string', 'max:10', $italy ? 'regex:/^\d{5}$/' : 'regex:/^[A-Za-z0-9 -]{2,10}$/'],
+            ...($asksEmail ? ['email' => ['required', 'string', 'email:rfc', 'max:255']] : []),
         ], [
+            'email.required' => 'Scrivi la tua email.',
+            'email.email' => 'L’indirizzo email non è valido.',
             'fiscal_code.required' => 'Scrivi il codice fiscale.',
             'birth_date.required' => 'Scrivi la data di nascita.',
             'birth_date.date_format' => 'La data di nascita non è valida.',

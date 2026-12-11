@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
+use App\Services\Gestionale\PatientDataRequests;
 use Tests\TestCase;
 
 /** "Chiedi dati al paziente": a link by email or WhatsApp to fill in codice fiscale and address. */
@@ -182,5 +183,32 @@ class PatientDataRequestTest extends TestCase
         $this->assertSame('Il codice fiscale indica una nascita all’estero, non in Italia.', \App\Support\CodiceFiscale::birthMismatch('RSSMRA80A01Z110B', $date, 'H501'));
         // A municipality not in the current list (merged or abolished): only date and sex.
         $this->assertNull(\App\Support\CodiceFiscale::birthMismatch('RSSMRA80A01L371Z', $date, null));
+    }
+
+    #[Test]
+    public function theEmailIsAskedWhenMissing(): void
+    {
+        $this->patient->update(['email' => null]);
+        $this->assertStringContainsString('e la tua email', PatientDataRequests::defaultMessage($this->patient));
+        $url = PatientDataRequests::send($this->patient, 'whatsapp', 'Ciao');
+        preg_match('#/dati-paziente/([A-Za-z0-9]{64})#', rawurldecode($url), $match);
+        $token = $match[1];
+
+        $this->get(route('patient-data.show', $token))->assertOk()->assertSee(['Email', 'nome@esempio.it']);
+        $valid = ['fiscal_code' => 'RSSMRA80A01H501U', 'birth_date' => '1980-01-01', 'birth_abroad' => '0', 'birth_place' => 'Roma (RM)',
+            'address_country' => 'IT', 'address' => 'Via Roma 10', 'city' => 'Milano', 'province' => 'MI', 'postal_code' => '20121'];
+        $this->post(route('patient-data.submit', $token), $valid)->assertSessionHasErrors(['email' => 'Scrivi la tua email.']);
+        $this->post(route('patient-data.submit', $token), $valid + ['email' => 'non-valida'])->assertSessionHasErrors('email');
+        $this->post(route('patient-data.submit', $token), $valid + ['email' => ' mario@example.test '])->assertOk();
+        $this->assertSame('mario@example.test', $this->patient->fresh()->email);
+    }
+
+    #[Test]
+    public function theEmailIsNotAskedNorChangedWhenThereIsOne(): void
+    {
+        $this->assertStringNotContainsString('email', PatientDataRequests::defaultMessage($this->patient));
+        $data = PatientDataRequests::validate($this->patient, ['fiscal_code' => 'RSSMRA80A01H501U', 'birth_date' => '1980-01-01', 'birth_abroad' => '0', 'birth_place' => 'Roma (RM)',
+            'address_country' => 'IT', 'address' => 'Via Roma 10', 'city' => 'Milano', 'province' => 'MI', 'postal_code' => '20121', 'email' => 'altro@example.test']);
+        $this->assertArrayNotHasKey('email', $data);
     }
 }

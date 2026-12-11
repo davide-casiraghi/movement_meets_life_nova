@@ -35,7 +35,7 @@
             {{-- Step 1: the channel. --}}
             <template x-if="! channel">
                 <div>
-                    <p>Come vuoi inviare a {{ $patient->first_name }} il link per completare codice fiscale, data e luogo di nascita e indirizzo?</p>
+                    <p>Come vuoi inviare a {{ $patient->first_name }} il link per completare codice fiscale, data e luogo di nascita{{ blank($patient->email) ? ', indirizzo ed email' : ' e indirizzo' }}?</p>
                     <div class="gest-dy-send-options">
                         <button type="button" x-on:click="choose('email')" x-bind:disabled="loading" @disabled(blank($patient->email))>
                             <x-filament::icon icon="heroicon-o-envelope" class="gest-icon" />

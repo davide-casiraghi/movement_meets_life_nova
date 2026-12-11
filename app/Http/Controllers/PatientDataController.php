@@ -31,6 +31,7 @@ class PatientDataController extends Controller
             'token' => $token,
             'firstName' => $dataRequest->patient->first_name,
             'countries' => FormHelpers::countryOptions(),
+            'askEmail' => PatientDataRequests::asksEmail($dataRequest->patient),
             'comuni' => array_map([\App\Support\ComuniItaliani::class, 'label'], \App\Support\ComuniItaliani::all()),
         ]);
     }
