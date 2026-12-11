@@ -129,7 +129,7 @@ class SistemaTs extends Page
                     $secret('password', 'Password', 'Inserisci la password TS'),
                     $secret('pincode', 'Pincode', 'Inserisci il pincode TS'),
                     TextInput::make('owner_code')
-                        ->label(new HtmlString('Codice Proprietario <span class="gest-optional">(opzionale)</span>'))
+                        ->label('Codice Proprietario')
                         ->placeholder('XXX-YYY-ZZZZZZ')
                         ->regex('/^[A-Za-z0-9]{3}-[A-Za-z0-9]{3}-[A-Za-z0-9]{6}$/')
                         ->validationMessages(['regex' => 'Formato atteso: XXX-YYY-ZZZZZZ'])

@@ -218,9 +218,12 @@ class AppointmentRemindersTest extends TestCase
     {
         $patient = Patient::factory()->create();
         $html = fn (array $choices) => \App\Services\Gestionale\FormDocuments::filled(['lib:gdpr'], $patient, null, $choices)[0]['html'];
-        // Before signing: both empty.
-        $this->assertStringContainsString('&#9744;</span> SI &nbsp; <span style="font-family: \'DejaVu Sans\', sans-serif; font-size: 1.25em;">&#9744;</span> NO', $html([]));
+        // Before signing (signing page): no boxes, the choice is made with the buttons below.
+        $this->assertStringNotContainsString('&#9744;', $html([]));
         $this->assertStringNotContainsString('{{consenso', $html([]));
+        // A generated form (to fill in with a pen): both empty.
+        $blank = \App\Services\Gestionale\FormDocuments::fill('{{consenso.appointment_reminders}}', \App\Services\Gestionale\FormDocuments::values(blank: true));
+        $this->assertStringContainsString('&#9744;</span> SI &nbsp; <span style="font-family: \'DejaVu Sans\', sans-serif; font-size: 1.25em;">&#9744;</span> NO', $blank);
         // Signed: the choice crossed.
         $this->assertStringContainsString('&#9746;</span> SI', $html([ConsentType::APPOINTMENT_REMINDERS => true]));
         $no = $html([ConsentType::APPOINTMENT_REMINDERS => false]);

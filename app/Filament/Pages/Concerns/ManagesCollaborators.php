@@ -83,7 +83,7 @@ trait ManagesCollaborators
                 TextInput::make('last_name')->label('Cognome')->placeholder('Cognome')->required()->maxLength(255),
             ]),
             TextInput::make('mobile')
-                ->label($owner ? 'Cellulare' : new \Illuminate\Support\HtmlString('Cellulare <span class="gest-optional">(opzionale)</span>'))
+                ->label('Cellulare')
                 ->placeholder('+39 333 1234567')
                 ->tel()
                 ->required($owner)

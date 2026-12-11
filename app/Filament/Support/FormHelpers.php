@@ -10,10 +10,10 @@ use Illuminate\Support\HtmlString;
  */
 class FormHelpers
 {
-    /** Label followed by a grey "(opzionale)". */
+    /** Label of an optional field: no "(opzionale)" any more, the required ones have the red asterisk. */
     public static function optional(string $label): HtmlString
     {
-        return new HtmlString(e($label).' <span class="gest-optional">(opzionale)</span>');
+        return new HtmlString(e($label));
     }
 
     /** A phone number followed, for a mobile with a valid number, by the WhatsApp icon that opens a chat with it. */

@@ -117,7 +117,7 @@ class ImpostazioniConsensi extends Page implements HasTable
     /** "Modifica tipo consenso" / "Nuovo tipo consenso". */
     private static function form(): array
     {
-        $optional = fn (string $label) => new HtmlString(e($label).' <span class="gest-optional">(opzionale)</span>');
+        $optional = fn (string $label) => $label;
 
         return [
             TextInput::make('name')

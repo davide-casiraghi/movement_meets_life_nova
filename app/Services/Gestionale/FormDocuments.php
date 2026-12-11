@@ -57,11 +57,11 @@ class FormDocuments
      *
      * @return array<string, string>
      */
-    public static function values(?Patient $patient = null, ?PatientRepresentative $representative = null, bool $blank = false, array $consents = []): array
+    public static function values(?Patient $patient = null, ?PatientRepresentative $representative = null, bool $blank = false, array $consents = [], bool $hideBoxes = false): array
     {
         $studio = Studio::config();
 
-        $values = self::consentBoxes($consents) + [
+        $values = self::consentBoxes($consents, $hideBoxes) + [
             'fisioterapista.nome_completo' => (string) ($studio['practitioner'] ?: auth()->user()?->getFilamentName()),
             'studio.nome' => (string) $studio['name'],
             'studio.indirizzo' => self::studioAddress(),
@@ -100,21 +100,22 @@ class FormDocuments
 
     /**
      * {{consenso.<key>}} (a system type of the Catalogo Consensi): "SI" and "NO" boxes, the one chosen
-     * when signing crossed; both empty before (signing page, blank or generated form).
+     * when signing crossed; both empty in a generated form (to cross with a pen). $hidden: nothing,
+     * for the documents shown before signing (the choice is made with the buttons below).
      *
      * @param  array<string, bool>  $consents  ConsentType key => granted
      * @return array<string, HtmlString>
      */
-    public static function consentBoxes(array $consents = []): array
+    public static function consentBoxes(array $consents = [], bool $hidden = false): array
     {
         // ☒ / ☐ in DejaVu Sans (in dompdf; Helvetica has no such characters).
         $box = fn (bool $crossed) => '<span style="font-family: \'DejaVu Sans\', sans-serif; font-size: 1.25em;">'.($crossed ? '&#9746;' : '&#9744;').'</span>';
 
         return \App\Models\ConsentType::query()->whereNotNull('key')->pluck('key')
-            ->mapWithKeys(function (string $key) use ($consents, $box) {
+            ->mapWithKeys(function (string $key) use ($consents, $box, $hidden) {
                 $choice = $consents[$key] ?? null;
 
-                return ["consenso.{$key}" => new HtmlString($box($choice === true).' SI &nbsp; '.$box($choice === false).' NO')];
+                return ["consenso.{$key}" => new HtmlString($hidden ? '' : $box($choice === true).' SI &nbsp; '.$box($choice === false).' NO')];
             })
             ->all();
     }
@@ -211,7 +212,8 @@ class FormDocuments
      */
     public static function filled(array $keys, Patient $patient, ?PatientRepresentative $representative, array $consents = []): array
     {
-        $values = self::values($patient, $representative, consents: $consents);
+        // Before signing (no choices yet): no SI / NO boxes, the choice is made with the buttons.
+        $values = self::values($patient, $representative, consents: $consents, hideBoxes: $consents === []);
 
         return collect($keys)
             ->map(fn (string $key) => self::find($key))
