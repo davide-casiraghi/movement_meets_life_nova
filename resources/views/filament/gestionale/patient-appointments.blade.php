@@ -44,7 +44,7 @@
                     <x-filament::icon icon="heroicon-c-calendar-days" class="gest-icon" /> Calendario
                 </a>
                 <button type="button" class="gest-pa-tool" title="Invia il riepilogo degli appuntamenti per WhatsApp o email" x-on:click="open()">
-                    <x-filament::icon icon="heroicon-c-arrow-up-right" class="gest-icon" /> Reminder
+                    <x-filament::icon icon="heroicon-c-arrow-up-right" class="gest-icon" /> Riepilogo appuntamenti
                 </button>
                 @if ($hasAppointments)
                     <a href="{{ $this->printAppointmentsUrl() }}" target="_blank" rel="noopener" class="gest-pa-tool" title="Stampa appuntamenti">

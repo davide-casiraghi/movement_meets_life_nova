@@ -444,12 +444,12 @@ class PazientiTest extends TestCase
 
         $page = Livewire::withQueryParams(['tab' => 'appuntamenti'])
             ->test(ViewPatient::class, ['record' => $patient->getRouteKey()])
-            ->assertSee(['Appuntamenti', 'Pacchetti', 'Calendario', 'Reminder', 'Stampa', 'Prossimi appuntamenti', 'Appuntamenti passati', '1 seduta da pagare'])
+            ->assertSee(['Appuntamenti', 'Pacchetti', 'Calendario', 'Riepilogo appuntamenti', 'Stampa', 'Prossimi appuntamenti', 'Appuntamenti passati', '1 seduta da pagare'])
             ->assertSee(['Lun 7 dic 2026', '10:15 - 10:45', 'Ven 20 nov 2026'])
             ->assertDontSee('Sab 21 nov 2026')
             ->assertSee(['Reminder appuntamenti', 'Prossimi appuntamenti', 'Tutti gli appuntamenti', 'Invia per email', 'Invia su WhatsApp'])
             // Under the three buttons, not active yet.
-            ->assertSeeInOrder(['Calendario', 'Reminder', 'Stampa', 'Attiva reminder automatici un giorno prima']);
+            ->assertSeeInOrder(['Calendario', 'Riepilogo appuntamenti', 'Stampa', 'Attiva reminder automatici un giorno prima']);
 
         // The recap proposed in the window, to be changed.
         $next = $page->instance()->appointmentsReminderMessage('next');
