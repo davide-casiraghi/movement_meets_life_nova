@@ -55,33 +55,33 @@ class RepresentativeForm
                         ->dehydrateStateUsing(fn (?string $state) => $state ? strtoupper(trim($state)) : null)
                         ->columnSpan(3),
                     self::date('birth_date', 'Data di nascita')->maxDate(today())->columnSpan(3),
-                    TextInput::make('email')->label(FormHelpers::optional('Email'))->placeholder('Es. nome@esempio.it')->email()->maxLength(255)->columnSpan(3),
-                    TextInput::make('mobile')->label(FormHelpers::optional('Cellulare'))->placeholder('Es. +39 333 1234567')->tel()->maxLength(50)->columnSpan(3),
+                    TextInput::make('email')->label('Email')->placeholder('Es. nome@esempio.it')->email()->maxLength(255)->columnSpan(3),
+                    TextInput::make('mobile')->label('Cellulare')->placeholder('Es. +39 333 1234567')->tel()->maxLength(50)->columnSpan(3),
                 ]),
 
             Section::make(self::heading('Residenza', 'facoltativa'))
                 ->columns(2)
                 ->schema([
                     Select::make('country')
-                        ->label(FormHelpers::optional('Nazione'))
+                        ->label('Nazione')
                         ->options(FormHelpers::countryOptions())
                         ->default('IT')
                         ->searchable(),
-                    TextInput::make('address')->label(FormHelpers::optional('Indirizzo'))->placeholder('Es. Via Roma 10')->maxLength(255),
-                    TextInput::make('city')->label(FormHelpers::optional('Comune'))->placeholder('Es. Roma')->maxLength(255),
-                    PatientForm::provinceInput('province', 'Provincia')->label(FormHelpers::optional('Provincia')),
-                    TextInput::make('postal_code')->label(FormHelpers::optional('CAP'))->placeholder('Es. 00100')->maxLength(10),
+                    TextInput::make('address')->label('Indirizzo')->placeholder('Es. Via Roma 10')->maxLength(255),
+                    TextInput::make('city')->label('Comune')->placeholder('Es. Roma')->maxLength(255),
+                    PatientForm::provinceInput('province', 'Provincia')->label('Provincia'),
+                    TextInput::make('postal_code')->label('CAP')->placeholder('Es. 00100')->maxLength(10),
                 ]),
 
             Section::make(self::heading("Documento d'identità", 'facoltativo'))
                 ->columns(2)
                 ->schema([
                     Select::make('document_type')
-                        ->label(FormHelpers::optional('Tipo di documento'))
+                        ->label('Tipo di documento')
                         ->options(IdentityDocumentType::class)
                         ->placeholder('Non specificato'),
-                    TextInput::make('document_number')->label(FormHelpers::optional('Numero'))->placeholder('Es. CA12345AB')->maxLength(50),
-                    TextInput::make('document_issued_by')->label(FormHelpers::optional('Rilasciato da'))->placeholder('Es. Comune di Roma')->maxLength(255),
+                    TextInput::make('document_number')->label('Numero')->placeholder('Es. CA12345AB')->maxLength(50),
+                    TextInput::make('document_issued_by')->label('Rilasciato da')->placeholder('Es. Comune di Roma')->maxLength(255),
                     self::date('document_issued_at', 'Data di rilascio')->maxDate(today()),
                     self::date('document_expires_at', 'Data di scadenza')->afterOrEqual('document_issued_at'),
                 ]),
@@ -150,7 +150,7 @@ class RepresentativeForm
     private static function date(string $name, string $label): DatePicker
     {
         return DatePicker::make($name)
-            ->label(FormHelpers::optional($label))
+            ->label($label)
             ->native(false)
             ->displayFormat('d-m-Y')
             ->placeholder('GG-MM-AAAA');

@@ -97,7 +97,7 @@ class PatientForm
                     // Optional, as the address: the patient can complete them with "Chiedi dati al paziente"
                     // (required: only tipologia, nome e cognome, sesso, nazionalità). Checked when written.
                     TextInput::make('fiscal_code')
-                        ->label(FormHelpers::optional('Codice fiscale'))
+                        ->label('Codice fiscale')
                         ->placeholder('Es. RSSMRA80A01H501U')
                         ->hintIcon(Heroicon::QuestionMarkCircle, tooltip: 'Per le persone fisiche il codice fiscale ha 16 caratteri. Per società ed enti ne ha 11 (come la partita IVA).')
                         ->maxLength(16)
@@ -129,21 +129,21 @@ class PatientForm
                     ->extraAttributes(['class' => 'gest-divided'])
                     ->schema([
                         DatePicker::make('birth_date')
-                            ->label(FormHelpers::optional('Data nascita'))
+                            ->label('Data nascita')
                             ->native(false)
                             ->displayFormat('d-m-Y')
                             ->placeholder('GG-MM-AAAA')
                             ->maxDate(today())
                             ->hidden($isCompany),
                         TextInput::make('birth_city')
-                            ->label(FormHelpers::optional('Comune nascita'))
+                            ->label('Comune nascita')
                             ->placeholder('Es. Roma')
                             ->maxLength(255)
                             ->hidden($isCompany),
                         self::provinceInput('birth_province', 'Provincia nascita')
                             ->hidden($isCompany),
                         TextInput::make('vat_number')
-                            ->label(FormHelpers::optional('Partita IVA'))
+                            ->label('Partita IVA')
                             ->prefix(fn (Get $get) => $get('nationality') ?: 'IT')
                             ->placeholder('Es. 12345678901')
                             ->maxLength(20)
@@ -156,7 +156,7 @@ class PatientForm
                             })
                             ->dehydrateStateUsing(fn (?string $state) => filled($state) ? strtoupper(preg_replace('/\s+/', '', $state)) : null),
                         TextInput::make('recipient_code')
-                            ->label(FormHelpers::optional('Cod. Destinatario'))
+                            ->label('Cod. Destinatario')
                             ->placeholder('Es. 0000000')
                             ->hintIcon(Heroicon::QuestionMarkCircle, tooltip: 'Codice SDI per la fattura elettronica: 7 caratteri per le persone fisiche, 6 o 7 per società ed enti. Se il cliente non ne ha uno, usa 0000000.')
                             ->regex('/^[A-Za-z0-9]{6,7}$/')
@@ -165,7 +165,7 @@ class PatientForm
                     ]),
 
                 Textarea::make('notes')
-                    ->label(FormHelpers::optional('Note'))
+                    ->label('Note')
                     ->placeholder('Inserisci informazioni aggiuntive...')
                     ->rows(4),
             ]);
@@ -186,16 +186,16 @@ class PatientForm
             ->schema([
                 // On a saved patient: the WhatsApp icon opens a chat with the saved number.
                 TextInput::make('mobile')
-                    ->label(FormHelpers::optional('Cellulare'))
+                    ->label('Cellulare')
                     ->placeholder('(+39) 330 1234411')
                     ->tel()
                     ->maxLength(50)
                     ->suffix(fn ($record) => ($number = $record?->whatsappNumber()) ? FormHelpers::whatsAppLink($number) : null),
-                TextInput::make('phone')->label(FormHelpers::optional('Telefono'))->placeholder('(+39) 051 7575750')->tel()->maxLength(50),
-                TextInput::make('email')->label(FormHelpers::optional('Email'))->placeholder('esempio@mail.com')->email()->maxLength(255),
-                TextInput::make('pec')->label(FormHelpers::optional('PEC'))->placeholder('esempio@pec.it')->email()->maxLength(255),
+                TextInput::make('phone')->label('Telefono')->placeholder('(+39) 051 7575750')->tel()->maxLength(50),
+                TextInput::make('email')->label('Email')->placeholder('esempio@mail.com')->email()->maxLength(255),
+                TextInput::make('pec')->label('PEC')->placeholder('esempio@pec.it')->email()->maxLength(255),
                 Select::make('contact_preference')
-                    ->label(FormHelpers::optional('Preferenza di contatto'))
+                    ->label('Preferenza di contatto')
                     ->options(ContactPreference::class)
                     ->placeholder('Seleziona...')
                     ->columnSpan(2),
@@ -217,11 +217,11 @@ class PatientForm
                     ->required()
                     ->live()
                     ->columnSpan(2),
-                TextInput::make('address')->label(FormHelpers::optional('Indirizzo'))->placeholder('Es. Via Roma 10')->maxLength(255)->columnSpan(2),
-                TextInput::make('city')->label(FormHelpers::optional('Comune'))->placeholder('Es. Roma')->maxLength(255)->columnSpan(2),
+                TextInput::make('address')->label('Indirizzo')->placeholder('Es. Via Roma 10')->maxLength(255)->columnSpan(2),
+                TextInput::make('city')->label('Comune')->placeholder('Es. Roma')->maxLength(255)->columnSpan(2),
                 self::provinceInput('province', 'Provincia'),
                 TextInput::make('postal_code')
-                    ->label(FormHelpers::optional('CAP'))
+                    ->label('CAP')
                     ->placeholder('Es. 00100')
                     ->maxLength(10)
                     ->rule(fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
@@ -238,12 +238,12 @@ class PatientForm
             ->columns(3)
             ->schema([
                 TextInput::make('id_card_number')
-                    ->label(FormHelpers::optional('Numero Carta Identità'))
+                    ->label('Numero Carta Identità')
                     ->placeholder('Es. CA1234567')
                     ->maxLength(30)
                     ->dehydrateStateUsing(fn (?string $state) => filled($state) ? strtoupper(trim($state)) : null),
                 TextInput::make('health_card_number')
-                    ->label(FormHelpers::optional('N° Tessera sanitaria'))
+                    ->label('N° Tessera sanitaria')
                     ->placeholder('Es. 80380000000000000000')
                     ->regex('/^\d{20}$/')
                     ->validationMessages(['regex' => 'Il numero della tessera sanitaria ha 20 cifre.']),
@@ -346,7 +346,7 @@ class PatientForm
     public static function provinceInput(string $name, string $label): TextInput
     {
         return TextInput::make($name)
-            ->label(FormHelpers::optional($label))
+            ->label($label)
             ->placeholder('Es. RM')
             ->maxLength(2)
             ->regex('/^[A-Za-z]{2}$/')
