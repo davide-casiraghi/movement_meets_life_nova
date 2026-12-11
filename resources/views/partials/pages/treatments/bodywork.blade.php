@@ -9,21 +9,21 @@
         <div class="lg:col-start-2 lg:pl-8">
             <div class="text-base max-w-prose mx-auto lg:max-w-lg lg:ml-auto lg:mr-0">
                 <h2 class="mt-1 text-4xl tracking-tight leading-10 font-brand text-gray-900 sm:leading-none sm:text-6xl lg:text-4xl xl:text-5xl">
-                    Ilan Lev Method <span class="text-primary-600">Bodywork.</span>
+                    {!! __('static_pages.treatments_learn_more.bodywork_title') !!}
                 </h2>
 
                 <div class="mt-8 text-xl text-gray-600 prose prose-primary">
                     <p>
-                        During a session, the practitioner brings to the body of the receiver a wide variety of movements, vibrations, playful provocations.
+                        {{ __('static_pages.treatments_learn_more.bodywork_1') }}
                     </p>
                     <p>
-                        These create the environment in which the body's natural ability to heal itself can arise, we discover an optimal range of motion, efficiency of effort, and a new understanding of ourselves.
+                        {{ __('static_pages.treatments_learn_more.bodywork_2') }}
                     </p>
                     <p>
-                        This allows new physical pathways and coordinations to emerge or become clearer, old habits to be thrown out, and physical and emotional trauma to be released.
+                        {{ __('static_pages.treatments_learn_more.bodywork_3') }}
                     </p>
                     <p>
-                        In this way, the movement returns to parts of the body where communication was cut-off or stopped due to injury, pain, or emotional issues. And the dialogue within the whole system is restored.
+                        {{ __('static_pages.treatments_learn_more.bodywork_4') }}
                     </p>
                 </div>
 

@@ -267,7 +267,17 @@ An Ilan Lev bodywork instead, allows the receiver to: restore the ability to get
     ],
     'treatments_learn_more' => [
       'title' => 'Learn more about Ilan Lev Method Bodywork and Movement classes',
-
+      'bodywork_title' => 'Ilan Lev Method <span class="text-primary-600">Bodywork.</span>',
+      'bodywork_1' => "During a session, the practitioner brings to the body of the receiver a wide variety of movements, vibrations, playful provocations.",
+      'bodywork_2' => "These create the environment in which the body's natural ability to heal itself can arise, we discover an optimal range of motion, efficiency of effort, and a new understanding of ourselves.",
+      'bodywork_3' => "This allows new physical pathways and coordinations to emerge or become clearer, old habits to be thrown out, and physical and emotional trauma to be released.",
+      'bodywork_4' => "In this way, the movement returns to parts of the body where communication was cut-off or stopped due to injury, pain, or emotional issues. And the dialogue within the whole system is restored.",
+      'classes_title' => '<span class="text-primary-600">Movement classes</span> according to the Ilan Lev Method.',
+      'classes_1' => "The classes are made to improve the inner body dialogue and develop our functioning abilities out of the motion of inner listening and self pulsating.",
+      'classes_2' => "In these group classes, the participants are laying on the floor, sitting or moving.",
+      'classes_3' => "The class process is refreshing, intriguing and increasing the body's vitality.",
+      'classes_4' => "Through various images, we learn to break through functional patterns that we have collected over the years, with the understanding that this is how the deepest learning takes place.",
+      'classes_5' => "The activity is intended for all those who want to improve their functioning abilities.",
     ],
     'water_contact' => [
       'title' => 'Water Contact',
