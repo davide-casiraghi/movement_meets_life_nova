@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Enums\AppointmentStatus;
 use App\Enums\AppointmentType;
+use App\Http\Controllers\StopRemindersController;
 use App\Mail\AppointmentReminderMail;
 use App\Models\AccessLog;
 use App\Models\Appointment;
@@ -106,13 +107,16 @@ class SendAppointmentReminders extends Command
 
                 try {
                     if ($channel === 'whatsapp') {
-                        // Template: "Gentile {{1}}, le ricordiamo il suo appuntamento di {{2}}, in {{3}}. Se non può venire, ci avvisi al {{4}}."
+                        // Template: "Gentile {{1}}, le ricordiamo il suo appuntamento di {{2}}, in {{3}}. Se non può venire, ci avvisi al {{4}}.
+                        // Per non ricevere più promemoria: {{5}}"
                         WhatsAppCloud::sendTemplate((string) $patient->whatsappNumber(), (string) config('services.whatsapp_cloud.reminder_template'), [
                             (string) $patient->first_name, self::when($start, $now), self::address($appointment) ?: $studio, $phone ?: $studio,
+                            StopRemindersController::url($patient),
                         ]);
                     } else {
                         Mail::to($patient->email)->send(new AppointmentReminderMail(
                             (string) $patient->first_name, $studio, self::when($start, $now), self::address($appointment), $start, $replyTo,
+                            StopRemindersController::url($patient),
                         ));
                     }
                 } catch (Throwable $e) {

@@ -270,4 +270,40 @@ class AppointmentRemindersTest extends TestCase
         $this->artisan('gestionale:send-appointment-reminders')->assertSuccessful();
         $this->assertNull($other->fresh()->reminder_sent_at);
     }
+
+    #[Test]
+    public function thePatientCanStopTheRemindersFromTheLink(): void
+    {
+        Mail::fake();
+        $patient = $this->consenting(['first_name' => 'Mario', 'email' => 'mario@example.test']);
+        $this->appointment($patient, '2026-12-11 15:00');
+        $this->travelTo(CarbonImmutable::parse('2026-12-10 18:00', 'Europe/Rome'));
+        $this->artisan('gestionale:send-appointment-reminders');
+
+        // The link is under the message.
+        $mail = Mail::sent(AppointmentReminderMail::class)->first();
+        $this->assertStringStartsWith(url('/promemoria/'.$patient->getKey().'/disattiva'), $mail->stopUrl);
+        $this->assertStringContainsString('Disattivali qui', $mail->render());
+        auth()->logout();
+
+        // Without a valid signature: nothing.
+        $this->get(url('/promemoria/'.$patient->getKey().'/disattiva'))->assertForbidden();
+        $this->post(url('/promemoria/'.$patient->getKey().'/disattiva'))->assertForbidden();
+
+        // Opening the link only asks to confirm (the mail scanners open the links).
+        $this->get($mail->stopUrl)->assertOk()->assertSee(['Gentile Mario', 'Disattiva i promemoria']);
+        $this->assertTrue($patient->fresh()->auto_reminders);
+
+        $this->post($mail->stopUrl)->assertOk()->assertSee('Promemoria disattivati');
+        $patient->refresh();
+        $this->assertFalse($patient->auto_reminders);
+        $this->assertFalse($patient->hasConsent(ConsentType::APPOINTMENT_REMINDERS));
+        $this->assertTrue(AccessLog::where('event', 'consent_revoked')->where('subject_id', $patient->id)->exists());
+        $this->get($mail->stopUrl)->assertOk()->assertSee('Promemoria non attivi');
+
+        // No more reminders.
+        $this->appointment($patient, '2026-12-11 16:00');
+        $this->artisan('gestionale:send-appointment-reminders');
+        Mail::assertSent(AppointmentReminderMail::class, 1);
+    }
 }

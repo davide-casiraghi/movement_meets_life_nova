@@ -24,6 +24,8 @@ class AppointmentReminderMail extends Mailable
         public string $address,
         public CarbonInterface $start,
         public string $replyToEmail = '',
+        /** "Disattiva i promemoria" (StopRemindersController). */
+        public string $stopUrl = '',
     ) {}
 
     public function envelope(): Envelope

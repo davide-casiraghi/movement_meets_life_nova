@@ -40,7 +40,8 @@ return [
     'whatsapp_cloud' => [
         'token' => env('WHATSAPP_CLOUD_TOKEN'),
         'phone_number_id' => env('WHATSAPP_CLOUD_PHONE_NUMBER_ID'),
-        // Approved template (category Utility, Italian): {{1}} name, {{2}} when, {{3}} where, {{4}} phone of the studio.
+        // Approved template (category Utility, Italian): {{1}} name, {{2}} when, {{3}} where, {{4}} phone of the
+        // studio, {{5}} link to stop the reminders.
         'reminder_template' => env('WHATSAPP_CLOUD_REMINDER_TEMPLATE'),
         'language' => env('WHATSAPP_CLOUD_LANGUAGE', 'it'),
         'version' => env('WHATSAPP_CLOUD_API_VERSION', 'v21.0'),

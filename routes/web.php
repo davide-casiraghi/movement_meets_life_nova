@@ -253,6 +253,10 @@ Route::get('/firma/{token}/copia', [\App\Http\Controllers\SignatureController::c
 Route::get('/reminder/{reminder}/fatto', [ReminderDoneController::class, 'show'])->middleware(['signed', 'throttle:30,1'])->name('reminders.done');
 Route::post('/reminder/{reminder}/fatto', [ReminderDoneController::class, 'store'])->middleware(['signed', 'throttle:30,1'])->name('reminders.done.store');
 
+// "Disattiva i promemoria" under the automatic reminders of the appointments: signed link, without logging in.
+Route::get('/promemoria/{patient}/disattiva', [\App\Http\Controllers\StopRemindersController::class, 'show'])->middleware(['signed', 'throttle:30,1'])->name('appointment-reminders.stop');
+Route::post('/promemoria/{patient}/disattiva', [\App\Http\Controllers\StopRemindersController::class, 'store'])->middleware(['signed', 'throttle:10,1'])->name('appointment-reminders.stop.store');
+
 // The old Italian URL of the booking page now redirects to the translated one.
 Route::redirect('/it/book-a-treatment', '/it/prenota-un-trattamento', 301);
 // "Prenota un trattamento - New" became "Prenota un trattamento".
