@@ -135,6 +135,7 @@ class FirmaADistanzaTest extends TestCase
         $privacy = ConsentType::where('key', 'privacy_notice')->firstOrFail();
         $informed = ConsentType::where('key', 'informed_consent')->firstOrFail();
         $marketing = ConsentType::where('key', 'marketing')->firstOrFail();
+        $reminders = ConsentType::where('key', ConsentType::APPOINTMENT_REMINDERS)->firstOrFail();
         [$request, $token] = $this->issue($patient);
         auth()->logout();
 
@@ -152,7 +153,7 @@ class FirmaADistanzaTest extends TestCase
 
         $this->get(route('signature.show', ['token' => $token]))
             ->assertOk()
-            ->assertSee(['Documenti da firmare', 'GDPR - Consenso al trattamento dei dati personali e sensibili', 'Rossi Mario', 'Informativa privacy', 'Acconsento', 'Non acconsento', 'Ho letto i documenti']);
+            ->assertSee(['Documenti da firmare', 'GDPR - Consenso al trattamento dei dati personali e sensibili', 'Rossi Mario', 'Informativa privacy', 'Promemoria appuntamenti', 'Acconsento', 'Non acconsento', 'Ho letto i documenti']);
 
         // Missing choices, signature and "Ho letto": nothing is signed.
         $this->post(route('signature.submit', ['token' => $token]), ['consents' => [$privacy->id => 'granted']])
@@ -160,7 +161,7 @@ class FirmaADistanzaTest extends TestCase
         $this->assertSame(0, SignedDocument::count());
 
         $this->post(route('signature.submit', ['token' => $token]), [
-            'consents' => [$privacy->id => 'granted', $informed->id => 'granted', $marketing->id => 'denied'],
+            'consents' => [$privacy->id => 'granted', $informed->id => 'granted', $marketing->id => 'denied', $reminders->id => 'granted'],
             'signature' => self::signature(),
             'read' => '1',
         ])->assertOk()->assertSee(['Grazie, Mario!', 'Riceverai una copia per email.', 'Scarica la copia firmata']);
@@ -169,6 +170,8 @@ class FirmaADistanzaTest extends TestCase
         $this->assertSame($this->user->id, $document->created_by);
         $this->assertSame($document->id, $request->fresh()->signed_document_id);
         $this->assertTrue($patient->consents()->where('consent_type_id', $privacy->id)->sole()->isGranted());
+        // "Promemoria appuntamenti" chosen by the patient: the automatic reminders are on (with an email).
+        $this->assertSame(filled($patient->email), $patient->fresh()->auto_reminders);
         $this->assertDatabaseHas('access_logs', ['event' => 'document_signed', 'subject_id' => $patient->id, 'user_id' => null]);
 
         // The summary page says it was signed at a distance.

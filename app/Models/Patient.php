@@ -37,6 +37,7 @@ class Patient extends Model implements ContainsHealthData
         'phone',
         'pec',
         'contact_preference',
+        'auto_reminders',
         'address_country',
         'address',
         'city',
@@ -77,6 +78,7 @@ class Patient extends Model implements ContainsHealthData
             'contact_preference' => \App\Enums\ContactPreference::class,
             'birth_date' => 'date',
             'ts_transmission' => 'boolean',
+            'auto_reminders' => 'boolean',
             'privacy_notice_signed_at' => 'datetime',
             'fiscal_code' => 'encrypted',
             'notes' => 'encrypted',
@@ -149,6 +151,13 @@ class Patient extends Model implements ContainsHealthData
     public function invoices(): HasMany
     {
         return $this->hasMany(Invoice::class);
+    }
+
+    /** Whether the consent of that system type (ConsentType key) is in force. */
+    public function hasConsent(string $key): bool
+    {
+        return $this->consents()->whereHas('type', fn ($query) => $query->where('key', $key))->get()
+            ->contains(fn (PatientConsent $consent) => $consent->isGranted());
     }
 
     public function consents(): HasMany

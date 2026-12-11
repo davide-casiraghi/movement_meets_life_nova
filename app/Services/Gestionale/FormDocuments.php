@@ -9,6 +9,7 @@ use App\Models\Patient;
 use App\Models\PatientRepresentative;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\HtmlString;
 
 /**
  * Forms of the Modulistica turned into PDF documents.
@@ -56,11 +57,11 @@ class FormDocuments
      *
      * @return array<string, string>
      */
-    public static function values(?Patient $patient = null, ?PatientRepresentative $representative = null, bool $blank = false): array
+    public static function values(?Patient $patient = null, ?PatientRepresentative $representative = null, bool $blank = false, array $consents = []): array
     {
         $studio = Studio::config();
 
-        $values = [
+        $values = self::consentBoxes($consents) + [
             'fisioterapista.nome_completo' => (string) ($studio['practitioner'] ?: auth()->user()?->getFilamentName()),
             'studio.nome' => (string) $studio['name'],
             'studio.indirizzo' => self::studioAddress(),
@@ -97,12 +98,35 @@ class FormDocuments
         return $values;
     }
 
-    /** Replaces the {{placeholders}} of a form (the values are escaped). */
+    /**
+     * {{consenso.<key>}} (a system type of the Catalogo Consensi): "SI" and "NO" boxes, the one chosen
+     * when signing crossed; both empty before (signing page, blank or generated form).
+     *
+     * @param  array<string, bool>  $consents  ConsentType key => granted
+     * @return array<string, HtmlString>
+     */
+    public static function consentBoxes(array $consents = []): array
+    {
+        // ☒ / ☐ in DejaVu Sans (in dompdf; Helvetica has no such characters).
+        $box = fn (bool $crossed) => '<span style="font-family: \'DejaVu Sans\', sans-serif; font-size: 1.25em;">'.($crossed ? '&#9746;' : '&#9744;').'</span>';
+
+        return \App\Models\ConsentType::query()->whereNotNull('key')->pluck('key')
+            ->mapWithKeys(function (string $key) use ($consents, $box) {
+                $choice = $consents[$key] ?? null;
+
+                return ["consenso.{$key}" => new HtmlString($box($choice === true).' SI &nbsp; '.$box($choice === false).' NO')];
+            })
+            ->all();
+    }
+
+    /** Replaces the {{placeholders}} of a form (the values are escaped, but the consent boxes). */
     public static function fill(string $html, array $values): string
     {
         return preg_replace_callback(
             '/\{\{\s*([a-z_]+(?:\.[a-z_]+)?)\s*\}\}/',
-            fn (array $match) => array_key_exists($match[1], $values) ? e($values[$match[1]]) : $match[0],
+            fn (array $match) => array_key_exists($match[1], $values)
+                ? ($values[$match[1]] instanceof HtmlString ? $values[$match[1]]->toHtml() : e($values[$match[1]]))
+                : $match[0],
             $html,
         );
     }
@@ -182,11 +206,12 @@ class FormDocuments
      * The forms filled with the data of the patient and of who signs.
      *
      * @param  array<int, string>  $keys
+     * @param  array<string, bool>  $consents  the choices when signing (ConsentType key => granted): crossed boxes
      * @return array<int, array{key: string, name: string, html: string}>
      */
-    public static function filled(array $keys, Patient $patient, ?PatientRepresentative $representative): array
+    public static function filled(array $keys, Patient $patient, ?PatientRepresentative $representative, array $consents = []): array
     {
-        $values = self::values($patient, $representative);
+        $values = self::values($patient, $representative, consents: $consents);
 
         return collect($keys)
             ->map(fn (string $key) => self::find($key))

@@ -44,13 +44,16 @@ class DocumentSigning
         }
 
         $representative = FormDocuments::representative($patient, $signer);
-        $documents = FormDocuments::filled($formKeys, $patient, $representative);
+        $types = ConsentType::query()->whereKey(array_keys($consents))->ordered()->get();
+        // The choices also cross the SI / NO boxes of the forms ({{consenso.<key>}}).
+        $choices = $types->filter(fn (ConsentType $type) => filled($type->key))
+            ->mapWithKeys(fn (ConsentType $type) => [$type->key => (bool) $consents[$type->id]])->all();
+        $documents = FormDocuments::filled($formKeys, $patient, $representative, $choices);
         if ($documents === []) {
             throw new InvalidArgumentException('Nessun documento da firmare.');
         }
 
         $signerName = FormDocuments::signerLabel($patient, $representative);
-        $types = ConsentType::query()->whereKey(array_keys($consents))->ordered()->get();
         $consentRows = $types->map(fn (ConsentType $type) => [
             'id' => $type->id,
             'name' => $type->name,

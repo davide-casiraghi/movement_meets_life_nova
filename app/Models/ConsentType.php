@@ -11,6 +11,9 @@ use Illuminate\Database\Eloquent\Model;
  */
 class ConsentType extends Model
 {
+    /** "Promemoria appuntamenti": the automatic reminders go only to who gave it. */
+    public const APPOINTMENT_REMINDERS = 'appointment_reminders';
+
     protected $fillable = [
         'name',
         'description',

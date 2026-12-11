@@ -41,6 +41,7 @@ class Appointment extends Model implements ContainsHealthData
         'address',
         'notes',
         'recurrence_group',
+        'reminder_sent_at',
     ];
 
     protected $hidden = ['notes'];
@@ -54,8 +55,19 @@ class Appointment extends Model implements ContainsHealthData
             'paid' => 'boolean',
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
+            'reminder_sent_at' => 'datetime',
             'notes' => 'encrypted',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Moved: the automatic reminder goes out again for the new time.
+        static::saving(function (self $appointment): void {
+            if ($appointment->exists && $appointment->isDirty('starts_at') && ! $appointment->isDirty('reminder_sent_at')) {
+                $appointment->reminder_sent_at = null;
+            }
+        });
     }
 
     public function patient(): BelongsTo

@@ -453,7 +453,9 @@ class PazientiTest extends TestCase
 
         // The recap proposed in the window, to be changed.
         $next = $page->instance()->appointmentsReminderMessage('next');
-        $this->assertStringContainsString('lunedì 7 dicembre 2026 alle 10:15 – Terapia manuale', $next['message']);
+        $this->assertStringContainsString('lunedì 7 dicembre 2026 alle 10:15', $next['message']);
+        // Never what the therapy is for.
+        $this->assertStringNotContainsString('Terapia manuale', $next['message']);
         $this->assertStringNotContainsString('20 novembre', $next['message']);
         $this->assertStringContainsString('20 novembre', $page->instance()->appointmentsReminderMessage('all')['message']);
 

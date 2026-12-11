@@ -113,13 +113,18 @@ trait ManagesAppointmentsTab
         $lines = $appointments->map(function (Appointment $appointment) use ($timezone) {
             $start = $appointment->starts_at->setTimezone($timezone)->locale('it');
 
-            return '• '.$start->translatedFormat('l j F Y').' alle '.$start->format('H:i').' – '.$appointment->title;
+            // Only date, time and address: never what the therapy is for (notifications show on a locked screen).
+            $where = filled($appointment->address) ? ', in '.trim((string) $appointment->address) : '';
+
+            return '• '.$start->translatedFormat('l j F Y').' alle '.$start->format('H:i').$where;
         });
+        $studioAddress = \App\Services\Gestionale\FormDocuments::studioAddress();
 
         return [
             'message' => 'Gentile '.$this->getRecord()->first_name.', '
                 .($which === 'all' ? 'ecco i suoi appuntamenti:' : 'le ricordo i suoi prossimi appuntamenti:')
-                ."\n".$lines->implode("\n"),
+                ."\n".$lines->implode("\n")
+                .($studioAddress !== '' ? "\n\nIndirizzo dello studio: ".$studioAddress : ''),
             'subject' => $which === 'all' ? 'I suoi appuntamenti' : 'Promemoria dei suoi prossimi appuntamenti',
         ];
     }
@@ -173,6 +178,30 @@ trait ManagesAppointmentsTab
         Notification::make()->title('Reminder inviato per email a '.$patient->email)->success()->send();
 
         return '';
+    }
+
+    /** "Attiva reminder automatici un giorno prima": by email (gestionale:send-appointment-reminders). */
+    public function setAutoReminders(bool $active): void
+    {
+        $patient = $this->getRecord();
+        abort_unless(auth()->user()->can('update', $patient), 403);
+
+        if ($active && blank($patient->email)) {
+            Notification::make()->title('Il paziente non ha un indirizzo email')->body('Aggiungilo nei dati del paziente per attivare i reminder automatici.')->warning()->send();
+
+            return;
+        }
+
+        if ($active && ! $patient->hasConsent(\App\Models\ConsentType::APPOINTMENT_REMINDERS)) {
+            Notification::make()->title('Manca il consenso «Promemoria appuntamenti»')
+                ->body('Il paziente lo sceglie quando firma il modulo GDPR, oppure lo registri nel tab Consensi.')->warning()->send();
+
+            return;
+        }
+
+        $patient->update(['auto_reminders' => $active]);
+        Notification::make()->title($active ? 'Reminder automatici attivati' : 'Reminder automatici disattivati')
+            ->body($active ? 'Il paziente riceverà un’email circa un giorno prima di ogni appuntamento.' : null)->success()->send();
     }
 
     public function printAppointmentsUrl(): string

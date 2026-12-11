@@ -378,7 +378,10 @@
     .gest-pa-tools { display: flex; gap: 0.3rem; }
     /* Calendario / Reminder / Stampa, with "Attiva reminder automatici" under them. */
     .gest-pa-tools-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 0.4rem; }
-    .gest-pa-auto-reminder { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; color: #6b7280; cursor: not-allowed; }
+    .gest-pa-auto-reminder { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; color: #374151; cursor: pointer; }
+    .gest-pa-auto-reminder-off { color: #9ca3af; cursor: not-allowed; }
+    .gest-pa-auto-reminder-row { display: inline-flex; align-items: center; gap: 0.35rem; }
+    .gest-pa-auto-reminder-row .gest-heading-info-icon .gest-icon { width: 1.05rem; height: 1.05rem; }
     .gest-pa-auto-reminder small { color: #9ca3af; }
     .gest-pa-reminder-which { margin: 0.6rem 0 0.4rem; }
     .gest-pa-reminder-which button:disabled { cursor: progress; }

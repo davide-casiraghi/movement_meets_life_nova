@@ -62,6 +62,7 @@ class FirmaElettronicaTest extends TestCase
         $privacy = ConsentType::where('key', 'privacy_notice')->firstOrFail();
         $informed = ConsentType::where('key', 'informed_consent')->firstOrFail();
         $marketing = ConsentType::where('key', 'marketing')->firstOrFail();
+        $reminders = ConsentType::where('key', ConsentType::APPOINTMENT_REMINDERS)->firstOrFail();
         // Marketing given before: refused in the signed document, so revoked.
         $patient->consents()->create(['consent_type_id' => $marketing->id, 'granted_at' => now()->subMonth()]);
 
@@ -78,6 +79,7 @@ class FirmaElettronicaTest extends TestCase
                 "consent_{$privacy->id}" => 'granted',
                 "consent_{$informed->id}" => 'granted',
                 "consent_{$marketing->id}" => 'denied',
+                "consent_{$reminders->id}" => 'denied',
                 'signature' => self::signature(),
             ])
             ->callMountedAction()

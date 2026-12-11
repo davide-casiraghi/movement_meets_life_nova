@@ -48,6 +48,8 @@ class Kernel extends ConsoleKernel
         $schedule->command('gestionale:send-reminders')->everyMinute()->withoutOverlapping()->evenInMaintenanceMode();
         // Scheduled messages to the patients, by email (Reminders › Scheduled messages).
         $schedule->command('gestionale:send-scheduled-messages')->everyMinute()->withoutOverlapping()->evenInMaintenanceMode();
+        // Automatic reminders of the appointments, a day before (patient page › Appuntamenti).
+        $schedule->command('gestionale:send-appointment-reminders')->everyFifteenMinutes()->withoutOverlapping()->evenInMaintenanceMode();
 
         // Removes access log entries older than AccessLog::RETENTION_MONTHS.
         $schedule->command('model:prune', ['--model' => [AccessLog::class]])->monthly();

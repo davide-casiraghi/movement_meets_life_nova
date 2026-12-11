@@ -91,10 +91,22 @@
                     </div>
                 </div>
             </div>
-            {{-- Not active yet: the automatic reminders will be developed later. --}}
-            <label class="gest-pa-auto-reminder" title="In arrivo: questa funzione sarà disponibile a breve">
-                <input type="checkbox" disabled> Attiva reminder automatici un giorno prima <small>(in arrivo)</small>
+            {{-- Automatic reminders by email, about a day before each appointment (gestionale:send-appointment-reminders). --}}
+            @php($canEdit = auth()->user()->can('update', $patient))
+            @php($hasConsent = $patient->hasConsent(\App\Models\ConsentType::APPOINTMENT_REMINDERS))
+            @php($canTurnOn = filled($patient->email) && $hasConsent)
+            <div class="gest-pa-auto-reminder-row">
+            <span class="gest-heading-info-icon" tabindex="0" role="img" aria-label="{{ \App\Console\Commands\SendAppointmentReminders::INFO }}"
+                  x-data x-tooltip="{ content: @js(\App\Console\Commands\SendAppointmentReminders::INFO), theme: $store.theme, placement: 'bottom-end' }">
+                <x-filament::icon icon="heroicon-o-information-circle" class="gest-icon" />
+            </span>
+            <label @class(['gest-pa-auto-reminder', 'gest-pa-auto-reminder-off' => ! $canEdit || (! $canTurnOn && ! $patient->auto_reminders)])
+                   title="{{ ! $hasConsent ? 'Serve il consenso «Promemoria appuntamenti» del paziente' : (filled($patient->email) ? 'Le email vanno a '.$patient->email : 'Serve l’indirizzo email del paziente') }}">
+                <input type="checkbox" @checked($patient->auto_reminders) @disabled(! $canEdit || (! $canTurnOn && ! $patient->auto_reminders))
+                       wire:change="setAutoReminders($event.target.checked)" wire:loading.attr="disabled" wire:target="setAutoReminders">
+                Attiva reminder automatici un giorno prima <small>(email)</small>
             </label>
+            </div>
             </div>
         @endif
     </div>

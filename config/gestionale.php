@@ -97,7 +97,7 @@ return [
         ],
         'gdpr' => [
             'name' => 'GDPR - Consenso al trattamento dei dati personali e sensibili',
-            'updated_on' => '2026-12-08',
+            'updated_on' => '2026-12-11',
             'file' => 'gdpr.html',
         ],
         // Bodywork / massage by the physiotherapist: still a health professional (L. 4/2013 does not
@@ -134,6 +134,11 @@ return [
             'studio.albo' => 'N. iscrizione all\'albo',
             'studio.professione' => 'Professione o attività',
             'data_odierna' => 'Data di oggi',
+        ],
+        // Caselle SI / NO, barrate con la scelta fatta dal paziente quando firma.
+        'Consensi' => [
+            'consenso.appointment_reminders' => 'Promemoria appuntamenti (SI / NO)',
+            'consenso.marketing' => 'Consenso Marketing (SI / NO)',
         ],
     ],
 
