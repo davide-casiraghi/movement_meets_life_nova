@@ -32,6 +32,7 @@ class PatientDataController extends Controller
             'firstName' => $dataRequest->patient->first_name,
             'countries' => FormHelpers::countryOptions(),
             'askEmail' => PatientDataRequests::asksEmail($dataRequest->patient),
+            'contactPreferences' => collect(\App\Enums\ContactPreference::cases())->mapWithKeys(fn ($case) => [$case->value => $case->getLabel()])->all(),
             'comuni' => array_map([\App\Support\ComuniItaliani::class, 'label'], \App\Support\ComuniItaliani::all()),
         ]);
     }

@@ -34,14 +34,14 @@ class PatientDataRequests
     public const SUBJECT_MAX = 150;
 
     /** The fields of the patient record filled by the form. */
-    public const FIELDS = ['fiscal_code', 'birth_date', 'birth_city', 'birth_province', 'address_country', 'address', 'city', 'province', 'postal_code', 'email'];
+    public const FIELDS = ['fiscal_code', 'birth_date', 'birth_city', 'birth_province', 'address_country', 'address', 'city', 'province', 'postal_code', 'email', 'contact_preference', 'ts_transmission'];
 
     /**
      * What the form sends: the place of birth as "born in Italy or abroad" (birth_abroad 0 / 1), the
      * municipality ("Torino (TO)", from the list) or the foreign country; saved in birth_city and
      * birth_province ("EE" abroad, as on the Italian forms).
      */
-    public const INPUTS = ['fiscal_code', 'birth_date', 'birth_abroad', 'birth_place', 'birth_country', 'address_country', 'address', 'city', 'province', 'postal_code', 'email'];
+    public const INPUTS = ['fiscal_code', 'birth_date', 'birth_abroad', 'birth_place', 'birth_country', 'address_country', 'address', 'city', 'province', 'postal_code', 'email', 'contact_preference', 'ts_transmission'];
 
     /** The email is asked only when the patient record has none. */
     public static function asksEmail(Patient $patient): bool
@@ -143,7 +143,14 @@ class PatientDataRequests
             'province' => [$italy ? 'required' : 'nullable', 'regex:/^[A-Z]{2}$/'],
             'postal_code' => [$italy ? 'required' : 'nullable', 'string', 'max:10', $italy ? 'regex:/^\d{5}$/' : 'regex:/^[A-Za-z0-9 -]{2,10}$/'],
             ...($asksEmail ? ['email' => ['required', 'string', 'email:rfc', 'max:255']] : []),
+            // Sistema TS: the expenses sent for the pre-filled tax return (no: opposition, art. 3 DM 31-07-2015).
+            'ts_transmission' => ['required', 'in:0,1'],
+            'contact_preference' => ['required', 'in:'.implode(',', array_column(\App\Enums\ContactPreference::cases(), 'value'))],
         ], [
+            'contact_preference.required' => 'Scegli come preferisci essere contattato.',
+            'contact_preference.in' => 'Scegli come preferisci essere contattato.',
+            'ts_transmission.required' => 'Indica se vuoi l’invio delle spese al Sistema Tessera Sanitaria.',
+            'ts_transmission.in' => 'Indica se vuoi l’invio delle spese al Sistema Tessera Sanitaria.',
             'email.required' => 'Scrivi la tua email.',
             'email.email' => 'L’indirizzo email non è valido.',
             'fiscal_code.required' => 'Scrivi il codice fiscale.',
@@ -167,6 +174,7 @@ class PatientDataRequests
         ]);
 
         $data = $validator->validate();
+        $data['ts_transmission'] = (string) $data['ts_transmission'] === '1';
 
         return array_intersect_key(self::withBirthPlace($patient, $data, $company), array_flip(self::FIELDS));
     }
@@ -213,7 +221,12 @@ class PatientDataRequests
     {
         DB::transaction(function () use ($request, $data) {
             $patient = $request->patient;
-            $current = fn (string $field) => $field === 'birth_date' ? $patient->birth_date?->format('Y-m-d') : $patient->{$field};
+            $current = fn (string $field) => match ($field) {
+                'birth_date' => $patient->birth_date?->format('Y-m-d'),
+                'ts_transmission' => (bool) $patient->ts_transmission,
+                'contact_preference' => $patient->contact_preference?->value,
+                default => $patient->{$field},
+            };
             $changed = collect($data)->filter(fn ($value, $field) => (string) $current($field) !== (string) $value)->keys()->all();
 
             $patient->update($data);

@@ -125,6 +125,24 @@
                     @error('email')<div class="error">{{ $message }}</div>@enderror
                 @endif
 
+                <label for="contact_preference">Come preferisci essere contattato?</label>
+                <select id="contact_preference" name="contact_preference" required>
+                    <option value="" disabled @selected(old('contact_preference') === null)>Scegli…</option>
+                    @foreach ($contactPreferences as $value => $label)
+                        <option value="{{ $value }}" @selected(old('contact_preference') === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                @error('contact_preference')<div class="error">{{ $message }}</div>@enderror
+
+                {{-- Sistema TS (patient record "Trasmissione Sistema TS"); "no" is the opposition of art. 3 DM 31-07-2015. --}}
+                <label>Spese sanitarie nella dichiarazione precompilata</label>
+                <p class="hint" style="margin-top: 0;">Le spese per le prestazioni vengono inviate al Sistema Tessera Sanitaria, così le trovi già nella dichiarazione dei redditi precompilata e puoi detrarle. Puoi opporti all’invio.</p>
+                <div class="choices">
+                    <label class="choice"><input type="radio" name="ts_transmission" value="1" @checked(old('ts_transmission', '1') === '1')> Sì, inviatele</label>
+                    <label class="choice"><input type="radio" name="ts_transmission" value="0" @checked(old('ts_transmission') === '0')> No, mi oppongo</label>
+                </div>
+                @error('ts_transmission')<div class="error">{{ $message }}</div>@enderror
+
                 <button type="submit" class="btn">Invia i miei dati</button>
             </form>
         </main>

@@ -90,7 +90,7 @@ class PatientDataRequestTest extends TestCase
 
         // The page shows only the first name, the fields are empty.
         $this->get(route('patient-data.show', $token))->assertOk()
-            ->assertSee(['Ciao Mario', 'Codice fiscale', 'Data di nascita', 'Luogo di nascita', 'Comune di nascita', 'Roma (RM)', 'Invia i miei dati'])
+            ->assertSee(['Ciao Mario', 'Codice fiscale', 'Data di nascita', 'Luogo di nascita', 'Comune di nascita', 'Roma (RM)', 'Sistema Tessera Sanitaria', 'No, mi oppongo', 'Come preferisci essere contattato?', 'Chiamata telefonica', 'Invia i miei dati'])
             ->assertDontSee(['Mario Rossi', 'Rossi Mario', 'mario@example.test'])
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
         $this->assertTrue(AccessLog::where('event', 'patient_data_opened')->exists());
@@ -102,7 +102,7 @@ class PatientDataRequestTest extends TestCase
 
         // The codice fiscale (Roma, 1 January 1980, male) must match date, place of birth and sex.
         $valid = ['fiscal_code' => 'rssmra80a01h501u', 'birth_date' => '1980-01-01', 'birth_abroad' => '0', 'birth_place' => 'Roma (RM)',
-            'address_country' => 'IT', 'address' => ' Via Roma 10 ', 'city' => 'Milano', 'province' => 'mi', 'postal_code' => '20121'];
+            'address_country' => 'IT', 'address' => ' Via Roma 10 ', 'city' => 'Milano', 'province' => 'mi', 'postal_code' => '20121', 'ts_transmission' => '0', 'contact_preference' => 'whatsapp'];
         foreach ([
             ['birth_abroad' => '1', 'birth_country' => 'Francia'],          // abroad, but an Italian code
             ['birth_place' => 'Samone'],                                     // two municipalities with this name
@@ -119,6 +119,9 @@ class PatientDataRequestTest extends TestCase
         $this->post(route('patient-data.submit', $token), ['birth_place' => 'roma'] + $valid)->assertOk()->assertSee('Grazie, Mario!');
 
         $patient = $this->patient->fresh();
+        // "No, mi oppongo": no transmission to the Sistema TS.
+        $this->assertFalse($this->patient->fresh()->ts_transmission);
+        $this->assertSame(\App\Enums\ContactPreference::WhatsApp, $this->patient->fresh()->contact_preference);
         $this->assertSame(['RSSMRA80A01H501U', '1980-01-01', 'Roma', 'RM', 'Via Roma 10', 'Milano', 'MI', '20121'], [$patient->fiscal_code, $patient->birth_date->format('Y-m-d'), $patient->birth_city, $patient->birth_province, $patient->address, $patient->city, $patient->province, $patient->postal_code]);
         // Encrypted in the database.
         $this->assertStringNotContainsString('RSSMRA', DB::table('patients')->where('id', $patient->id)->value('fiscal_code'));
@@ -196,7 +199,7 @@ class PatientDataRequestTest extends TestCase
 
         $this->get(route('patient-data.show', $token))->assertOk()->assertSee(['Email', 'nome@esempio.it']);
         $valid = ['fiscal_code' => 'RSSMRA80A01H501U', 'birth_date' => '1980-01-01', 'birth_abroad' => '0', 'birth_place' => 'Roma (RM)',
-            'address_country' => 'IT', 'address' => 'Via Roma 10', 'city' => 'Milano', 'province' => 'MI', 'postal_code' => '20121'];
+            'address_country' => 'IT', 'address' => 'Via Roma 10', 'city' => 'Milano', 'province' => 'MI', 'postal_code' => '20121', 'ts_transmission' => '1', 'contact_preference' => 'email'];
         $this->post(route('patient-data.submit', $token), $valid)->assertSessionHasErrors(['email' => 'Scrivi la tua email.']);
         $this->post(route('patient-data.submit', $token), $valid + ['email' => 'non-valida'])->assertSessionHasErrors('email');
         $this->post(route('patient-data.submit', $token), $valid + ['email' => ' mario@example.test '])->assertOk();
@@ -208,7 +211,7 @@ class PatientDataRequestTest extends TestCase
     {
         $this->assertStringNotContainsString('email', PatientDataRequests::defaultMessage($this->patient));
         $data = PatientDataRequests::validate($this->patient, ['fiscal_code' => 'RSSMRA80A01H501U', 'birth_date' => '1980-01-01', 'birth_abroad' => '0', 'birth_place' => 'Roma (RM)',
-            'address_country' => 'IT', 'address' => 'Via Roma 10', 'city' => 'Milano', 'province' => 'MI', 'postal_code' => '20121', 'email' => 'altro@example.test']);
+            'address_country' => 'IT', 'address' => 'Via Roma 10', 'city' => 'Milano', 'province' => 'MI', 'postal_code' => '20121', 'email' => 'altro@example.test', 'ts_transmission' => '1', 'contact_preference' => 'any']);
         $this->assertArrayNotHasKey('email', $data);
     }
 }
