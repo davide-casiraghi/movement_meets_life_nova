@@ -269,7 +269,7 @@ Un bodywork Ilan Lev, invece, consente a chi lo riceve di: ripristinare la capac
     ],
     'treatments_learn_more' => [
       'title' => 'Scopri di più sul Bodywork e sulle classi di movimento del metodo Ilan Lev',
-      'bodywork_title' => 'Bodywork <span class="text-primary-600">Ilan Lev Method.</span>',
+      'bodywork_title' => 'Bodywork con <span class="text-primary-600">Metodo Ilan Lev.</span>',
       'bodywork_1' => "Durante una seduta, l'operatore porta nel corpo di chi riceve un'ampia varietà di movimenti, vibrazioni e provocazioni giocose.",
       'bodywork_2' => "Questi creano l'ambiente in cui può emergere la naturale capacità del corpo di guarire da sé: scopriamo un'ampiezza di movimento ottimale, un uso efficiente dello sforzo e una nuova comprensione di noi stessi.",
       'bodywork_3' => "Questo permette a nuovi percorsi e coordinazioni fisiche di emergere o diventare più chiari, alle vecchie abitudini di essere abbandonate e ai traumi fisici ed emotivi di essere rilasciati.",
