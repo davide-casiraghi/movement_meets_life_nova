@@ -40,9 +40,6 @@
                         if (url !== null) { this.reminder = false; }
                     },
                 }">
-                <a href="{{ \App\Filament\Pages\Calendario::getUrl() }}" class="gest-pa-tool" title="Vai al calendario">
-                    <x-filament::icon icon="heroicon-c-calendar-days" class="gest-icon" /> Calendario
-                </a>
                 <button type="button" class="gest-pa-tool" title="Invia il riepilogo degli appuntamenti per WhatsApp o email" x-on:click="open()">
                     <x-filament::icon icon="heroicon-c-arrow-up-right" class="gest-icon" /> Riepilogo appuntamenti
                 </button>
