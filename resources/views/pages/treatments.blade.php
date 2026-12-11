@@ -82,10 +82,6 @@
                 'question' => __('static_pages.treatments.faq_bodywork.how_do_i_need_to_dress'),
                 'answer' =>  __('static_pages.treatments.faq_bodywork.long_comfortable_clothes'),
               ],
-              5 => [
-                'question' => __('static_pages.treatments.faq_bodywork.what_to_wear'),
-                'answer' =>  __('static_pages.treatments.faq_bodywork.what_to_wear_answer'),
-              ],
             ],
       ])
 

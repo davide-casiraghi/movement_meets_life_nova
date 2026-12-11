@@ -209,9 +209,7 @@ Un bodywork Ilan Lev, invece, consente a chi lo riceve di: ripristinare la capac
             'is_it_good_for_back_pain' => "Un bodywork è adatto per affrontare il mal di schiena?",
             'yes_it_is' => "Si, contro il mal di schiena offre ottimi risultati.",
             'how_do_i_need_to_dress' => "Come devo vestirmi per ricevere un trattamento?",
-            'long_comfortable_clothes' => "Puoi indossare vestiti lunghi e comodi e calzini freschi, altrimenti può anche essere a piedi nudi. Consiglio di non bere nell'ora prima. Dopo il trattamento, è bene prendersi 30 minuti senza fretta.",
-            'what_to_wear' => "Che tipo di abbigliamento mi serve per una seduta?",
-            'what_to_wear_answer' => "Pantaloni della tuta e una felpa calda, perché durante il trattamento di un'ora il corpo tende a raffreddarsi.",
+            'long_comfortable_clothes' => "Puoi indossare pantaloni della tuta e calzini freschi.",
             'how_is' => "In cosa coinsiste una sessione di bodywork?",
             'how_is_list' => "
                             <ul class='mt-6 space-y-4'>
