@@ -45,6 +45,7 @@ class Scales
         TimedUpAndGo::class,
         TenMeterWalk::class,
         SixMinuteWalk::class,
+        Piriformis::class,
     ];
 
     /** @return array<string, class-string<Scale>> key => scale */

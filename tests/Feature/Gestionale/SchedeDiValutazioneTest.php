@@ -139,7 +139,7 @@ class SchedeDiValutazioneTest extends TestCase
             ->filterTable('category', ['value' => 'Cardiorespiratorio'])
             ->assertCountTableRecords(0)
             ->resetTableFilters()
-            ->assertCountTableRecords(35)
+            ->assertCountTableRecords(36)
             ->filterTable('category', ['subcategory' => 'Rachide › Lombare'])
             ->assertCountTableRecords(3)
             ->assertCanSeeTableRecords(['oswestry', 'roland_morris', 'sbst'])
@@ -150,7 +150,7 @@ class SchedeDiValutazioneTest extends TestCase
             ->assertCanSeeTableRecords(['quickdash'])
             ->assertCountTableRecords(1)
             ->resetTableFilters()
-            ->assertCountTableRecords(35);
+            ->assertCountTableRecords(36);
 
         // The subcategories follow the category chosen: only its own, all (grouped) without one.
         $this->assertSame(['Rachide › Lombare' => 'Lombare', 'Rachide › Cervicale' => 'Cervicale'], SchedeDiValutazione::subcategoryOptions('Rachide'));
@@ -164,7 +164,7 @@ class SchedeDiValutazioneTest extends TestCase
             ->assertSet('tableDeferredFilters.category.subcategory', null);
 
         // No editor for the scales: only "Anteprima".
-        $page->assertCountTableRecords(35)
+        $page->assertCountTableRecords(36)
             ->assertTableActionExists('preview', record: 'roland_morris')
             ->assertTableActionDoesNotExist('edit', record: 'roland_morris')
             ->assertTableActionDoesNotExist('duplicate', record: 'roland_morris')
@@ -613,6 +613,30 @@ class SchedeDiValutazioneTest extends TestCase
             ->mountTableAction('preview', 'mas')
             ->assertMountedActionModalSee(['Arto superiore', '1. Gran Pettorale', 'Abduzione ed extrarotazione della spalla.', '5. Flessori superficiali delle dita', 'Arto inferiore', '1. Flessione dorsale', '3. Flessione d’anca', '1+ – Lieve aumento', '4 – Parte/i interessata/e rigida/e', 'Totale arto superiore', 'Totale arto inferiore', 'sempre in posizione supina'])
             ->assertMountedActionModalDontSee('Totale:');
+    }
+
+    #[Test]
+    public function thePiriformisScoreIsFrom0To12WithThreeBands(): void
+    {
+        $scale = \App\Scales\Piriformis::class;
+        $this->assertTrue($scale::therapistOnly());
+        $this->assertNotContains('pms', Scales::patientFillable());
+        $this->assertSame(12, $scale::maxScore());
+        $this->assertCount(12, $scale::requiredKeys());
+        $this->assertTrue(\Illuminate\Support\Facades\Schema::hasColumns('scale_pms', ['patient_id', 'q1', 'q12', 'notes', 'filled_by']));
+
+        $answers = fn (int $yes) => array_combine(array_map(fn (int $n) => 'q'.$n, range(1, 12)), array_map(fn (int $n) => $n <= $yes ? 'si' : 'no', range(1, 12)));
+        $this->assertSame(12, $scale::total($answers(12)));
+        $this->assertSame('8 o più: probabile', $scale::interpretation($scale::total($answers(8)))['label']);
+        $this->assertSame('Da 6 a 7: poco probabile', $scale::interpretation($scale::total($answers(7)))['label']);
+        $this->assertSame('Da 6 a 7: poco probabile', $scale::interpretation($scale::total($answers(6)))['label']);
+        $this->assertSame('Meno di 6: non presa in considerazione', $scale::interpretation($scale::total($answers(5)))['label']);
+        $this->assertSame('Meno di 6: non presa in considerazione', $scale::interpretation(0)['label']);
+
+        Livewire::test(SchedeDiValutazione::class)
+            ->set('tab', 'library')
+            ->mountTableAction('preview', 'pms')
+            ->assertMountedActionModalSee(['1. Dolore gluteo uni- o bilaterale', '4. Manovra di Lasègue negativa', 'Dolore gluteo in corrispondenza della proiezione del muscolo piriforme, riprodotto da:', '7. Manovre di stiramento (FAIR, Freiberg, HCLK)', '8. Manovre di contrazione contro resistenza (Beatty)', 'Sciatalgia (territorio L5, S1 o tronculare)', '12. Assenza di irradiazione perineale', '8 o più: probabile', '/ 12'], false);
     }
 
     #[Test]
