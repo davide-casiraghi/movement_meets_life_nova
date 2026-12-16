@@ -13,15 +13,15 @@
         }
     }
 
-    {{-- SET the repeat values, show and hide the repeat options - when the edit view is open --}}
-    setRepeatValues();
-
-    {{-- ON CHANGE --}}
+    {{-- ON CHANGE (bound first: an error while opening the page must not leave the radios without it) --}}
 
     {{-- SET the repeat values, show and hide the repeat options - when repeat type is changed --}}
     $("input[name='repeat_type']").change(function(){
         setRepeatValues();
     });
+
+    {{-- SET the repeat values, show and hide the repeat options - when the edit view is open --}}
+    setRepeatValues();
 
     {{-- UPDATE monthly select options every time the start date is changed --}}
     $("input[name='startDate']").change(function(){
@@ -30,6 +30,22 @@
 
 
     {{-- FUNCTIONS --}}
+
+    {{-- flatpickr is loaded by app.js as a separate chunk, maybe after this script: wait for it. --}}
+    function whenFlatpickr(callback) {
+        if (window.flatpickr && $.fn.flatpickr) {
+            callback();
+        } else {
+            setTimeout(function () { whenFlatpickr(callback); }, 50);
+        }
+    }
+
+    {{-- 365 days from now (Date.fp_incr exists only once flatpickr is loaded) --}}
+    function inOneYear() {
+        var date = new Date();
+        date.setDate(date.getDate() + 365);
+        return date;
+    }
 
     {{-- Show and hide the repeat options --}}
     function setRepeatValues(radioVal) {
@@ -66,36 +82,35 @@
     }
 
     {{-- Force the same date start and end (this is to avoid mistakes of the users that set date end to the end of repetition) --}}
-    function forceSameDateStartEnd(){
+    function forceSameDateStartEnd(){ whenFlatpickr(function () {
         var dateStart = $("input[name='startDate']").val();
         var endDateFlatPicker = flatpickr("input[name='endDate']", {
             enableTime: false,
             dateFormat: 'd/m/Y',
             minuteIncrement: 15,
             //minDate: "today",
-            maxDate: new Date().fp_incr(365), // 365 days from now
+            maxDate: inOneYear(), // 365 days from now
             clickOpens: false,
             locale: {
                 firstDayOfWeek: 1,
             }
         });
         endDateFlatPicker.setDate(dateStart, false, "d/m/Y");
-    }
+    }); }
 
     {{-- Re-create the datepicker_end_date that has been destroyed in case of repetition --}}
-    function recreateDateEnd(){
-        var today = new Date();
+    function recreateDateEnd(){ whenFlatpickr(function () {
         $("input[name='endDate']").flatpickr({
             dateFormat: 'd/m/Y',
             enableTime: false,
             minuteIncrement: 15,
             //minDate: "today",
-            maxDate: new Date().fp_incr(365), // 365 days from now
+            maxDate: inOneYear(), // 365 days from now
             locale: {
                 firstDayOfWeek: 1,
             }
         });
-    }
+    }); }
 
     {{-- POPULATE the select "Monthly on" options - when the edit view is open --}}
     function updateMonthlySelectOptions(){
