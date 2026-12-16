@@ -139,10 +139,12 @@
     </div>
 </div>
 
-<div class="repeatDetails hidden mt-4">
+{{-- Hidden with style, not with the class "hidden": the CSS of flatpickr (loaded on this page) makes
+     .hidden "visibility: hidden", so jQuery's show() would leave them invisible. --}}
+<div class="repeatDetails mt-4" style="display: none">
 
     {{-- Weekly --}}
-    <div id="onWeekly" class="onFrequency hidden">
+    <div id="onWeekly" class="onFrequency" style="display: none">
         <label>@lang('event.weekly_on')</label>
         <div class="relative flex flex-wrap items-start mt-2">
             {{--<label class="btn btn-primary" id="day_1" >
@@ -242,7 +244,7 @@
     </div>
 
     {{-- Monthly --}}
-    <div id="onMonthly" class="onFrequency hidden">
+    <div id="onMonthly" class="onFrequency" style="display: none">
         {{--<label>@lang('event.monthly') *</label>
         <select name="on_monthly_kind"
                 id="on_monthly_kind"
@@ -265,7 +267,7 @@
         <input type="hidden" name="on_monthly_kind_value" @if(!empty($event->on_monthly_kind))  value="{{$event->on_monthly_kind}}" @endif/>
     </div>
 
-    <div id="onMultiple" class="onFrequency hidden">
+    <div id="onMultiple" class="onFrequency" style="display: none">
         @include('partials.forms.inputDatePicker',[
                     'class' => 'datepickerMultiple',
                     'name' => 'multiple_dates',
@@ -280,7 +282,7 @@
                 ])
     </div>
 
-    <div class="hidden repeatUntilSelector mt-4">
+    <div class="repeatUntilSelector mt-4" style="display: none">
         {{--
         @include('partials.forms.inputDatePicker', [
                   'class' => 'datepicker all',
