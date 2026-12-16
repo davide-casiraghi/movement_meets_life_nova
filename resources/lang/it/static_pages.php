@@ -56,7 +56,10 @@ return [
       'studies_universities' => "<h4 class='text-xl font-bold mb-1'>Università</h4>
       Laurea triennale in Informatica - Università Milano Bicocca.<br><br>
       Laurea triennale in Fisioterapia - Università Alma Mater Europea.<br><br>
-      Mi sono laureato in fisioterapia con una tesi dal titolo: <a class='textLink' target=_blank' href='https://zenodo.org/records/19597847'>Fattori contestuali che influenzano l’esito della terapia per dolore muscolo scheletrico da lombalgia e cervicalgia</a>, relatore Dott.Francesco Frontani.",
+      Mi sono laureato in fisioterapia con una tesi dal titolo: <a class='textLink' target=_blank' href='https://zenodo.org/records/19597847'>Fattori contestuali che influenzano l’esito della terapia per dolore muscolo scheletrico da lombalgia e cervicalgia</a>, relatore Dott.Francesco Frontani.
+      <h4 class='text-xl font-bold mb-1 mt-4'>Iscrizione all'Albo</h4>
+      Ordine dei Fisioterapisti di Milano, Como, Cremona, Lecco, Lodi, Monza Brianza, Sondrio, Varese - dicembre 2026.<br>
+      Numero di iscrizione: 8880.",
       'movement_studies' => 'Studi di movimento',
       'movement_studies_details' => "
       <h4 class='text-xl font-bold mb-1'>Contact Improvisation</h4>

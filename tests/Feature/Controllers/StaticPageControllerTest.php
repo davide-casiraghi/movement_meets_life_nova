@@ -17,6 +17,13 @@ class StaticPageControllerTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertViewIs('pages.aboutMe');
+        // The registration with the Ordine dei Fisioterapisti, in the "Studi" section.
+        $response->assertSeeText(trans('static_pages.about_me.studies'));
+        $this->assertStringContainsString('8880', trans('static_pages.about_me.studies_universities'));
+        $response->assertSee(trans('static_pages.about_me.studies_universities'), false);
+        $this->assertStringContainsString("Iscrizione all'Albo", trans('static_pages.about_me.studies_universities', [], 'it'));
+        $this->assertStringContainsString('Numero di iscrizione: 8880.', trans('static_pages.about_me.studies_universities', [], 'it'));
+        $this->assertStringContainsString('Registration number: 8880.', trans('static_pages.about_me.studies_universities', [], 'en'));
     }
 
     #[Test]
