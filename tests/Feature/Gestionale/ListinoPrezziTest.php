@@ -102,6 +102,37 @@ class ListinoPrezziTest extends TestCase
     }
 
     #[Test]
+    public function theVisibilityButtonHidesAServiceFromTheOnlineBooking(): void
+    {
+        $massage = Service::factory()->create(['name' => 'Massaggio decontratturante', 'price' => 50]);
+        $internal = Service::factory()->create(['name' => 'Relazione per il medico', 'price' => 30]);
+        // Visible by default, also the services created before the column.
+        $this->assertTrue($massage->fresh()->booking_visible);
+        $this->assertArrayHasKey($internal->id, \App\Services\Gestionale\OnlineBooking::serviceOptions());
+
+        Livewire::test(ManageServices::class)
+            ->assertSee(['Visibilità', 'Visibile'])
+            ->assertTableColumnFormattedStateSet('booking_visible', 'Visibile', $internal)
+            ->callTableColumnAction('booking_visible', $internal);
+        $this->assertFalse($internal->fresh()->booking_visible);
+        Livewire::test(ManageServices::class)
+            ->assertTableColumnFormattedStateSet('booking_visible', 'Nascosto', $internal)
+            ->assertTableColumnFormattedStateSet('booking_visible', 'Visibile', $massage);
+
+        // Hidden: not in "Scegli il tipo di prestazione", and it cannot be booked.
+        $options = \App\Services\Gestionale\OnlineBooking::serviceOptions();
+        $this->assertArrayHasKey($massage->id, $options);
+        $this->assertArrayNotHasKey($internal->id, $options);
+        Livewire::test(\App\Http\Livewire\BookTreatment::class)
+            ->assertViewHas('services', fn (array $services) => isset($services[$massage->id]) && ! isset($services[$internal->id]));
+
+        // A second click shows it again.
+        Livewire::test(ManageServices::class)->callTableColumnAction('booking_visible', $internal);
+        $this->assertTrue($internal->fresh()->booking_visible);
+        $this->assertArrayHasKey($internal->id, \App\Services\Gestionale\OnlineBooking::serviceOptions());
+    }
+
+    #[Test]
     public function itDuplicatesAService(): void
     {
         $service = Service::factory()->create(['name' => 'Terapia manuale', 'price' => '50.00']);

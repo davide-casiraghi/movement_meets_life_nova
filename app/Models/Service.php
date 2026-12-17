@@ -54,7 +54,13 @@ class Service extends Model
         'duration_minutes',
         'vat_code',
         'price',
+        'booking_visible',
         'archived_at',
+    ];
+
+    /** Visible in the online booking by default (also when created without the column, e.g. in code). */
+    protected $attributes = [
+        'booking_visible' => true,
     ];
 
     protected function casts(): array
@@ -63,6 +69,7 @@ class Service extends Model
             'duration_minutes' => 'integer',
             'vat_code' => VatCode::class,
             'price' => 'decimal:2',
+            'booking_visible' => 'boolean',
             'archived_at' => 'datetime',
         ];
     }
@@ -75,6 +82,12 @@ class Service extends Model
     public function scopeArchived(Builder $query): Builder
     {
         return $query->whereNotNull('archived_at');
+    }
+
+    /** Offered in "Prenota un trattamento" (Listino prezzi › Visibilità). */
+    public function scopeVisibleInBooking(Builder $query): Builder
+    {
+        return $query->where('booking_visible', true);
     }
 
     public function isArchived(): bool

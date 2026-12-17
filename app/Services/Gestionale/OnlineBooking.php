@@ -114,7 +114,8 @@ class OnlineBooking
     /** @return array<int, string> id => "Massaggio - 1h - 40,00 €" */
     public static function serviceOptions(): array
     {
-        return Service::query()->active()->orderBy('name')->get()
+        // Only the active services marked "Visibile" in the Listino prezzi.
+        return Service::query()->active()->visibleInBooking()->orderBy('name')->get()
             ->mapWithKeys(fn (Service $s) => [$s->id => $s->name.((float) $s->price > 0 ? ' - '.number_format((float) $s->price, 2, ',', '.').' €' : '')])
             ->all();
     }
@@ -127,7 +128,7 @@ class OnlineBooking
     public function book(array $data): Appointment
     {
         $professional = $this->professional();
-        $service = filled($data['service_id'] ?? null) ? Service::query()->active()->find($data['service_id']) : null;
+        $service = filled($data['service_id'] ?? null) ? Service::query()->active()->visibleInBooking()->find($data['service_id']) : null;
         $duration = $service?->duration_minutes ?: (int) self::config('duration_minutes');
         $start = CarbonImmutable::createFromFormat('Y-m-d H:i', $data['date'].' '.$data['time'], $this->timezone());
         $preference = ContactPreference::tryFrom((string) ($data['contact_preference'] ?? ''));

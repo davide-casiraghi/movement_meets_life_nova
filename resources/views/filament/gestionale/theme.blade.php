@@ -137,6 +137,9 @@
 
     /* "(opzionale)" next to the label of optional fields */
     .gest-optional { color: #6b7280; font-weight: 400; }
+    /* Listino prezzi › Visibilità: the badge is a button (as "Published" of the posts). */
+    .gest-visibility-toggle .fi-badge { cursor: pointer; }
+    .gest-visibility-toggle .fi-badge:hover { opacity: 0.75; }
 
     /* Confirmation modals: indigo title */
     .fi-modal-window.fi-align-center .fi-modal-heading { color: var(--gest-accent); font-size: 1.25rem; }

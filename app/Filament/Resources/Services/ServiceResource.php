@@ -132,6 +132,18 @@ class ServiceResource extends Resource
                     ->money('EUR', locale: 'it')
                     ->weight('bold')
                     ->sortable(),
+                // Shown or not in "Scegli il tipo di prestazione" of "Prenota un trattamento"; a click switches it.
+                TextColumn::make('booking_visible')
+                    ->label('Visibilità')
+                    ->badge()
+                    ->formatStateUsing(fn (bool $state) => $state ? 'Visibile' : 'Nascosto')
+                    ->color(fn (bool $state) => $state ? 'success' : 'info')
+                    ->tooltip(fn (Service $record) => $record->booking_visible
+                        ? 'Mostrato in «Prenota un trattamento». Clicca per nasconderlo.'
+                        : 'Non mostrato in «Prenota un trattamento». Clicca per renderlo visibile.')
+                    ->extraAttributes(['class' => 'gest-visibility-toggle'])
+                    ->action(fn (Service $record) => $record->update(['booking_visible' => ! $record->booking_visible]))
+                    ->sortable(),
             ])
             ->defaultSort('name')
             ->searchPlaceholder('Cerca per nome o codice')
