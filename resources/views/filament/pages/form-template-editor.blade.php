@@ -580,6 +580,13 @@
                         <button type="button" x-on:click="setHighlight(null)">Togli l'evidenziatura</button>
                     </div>
                 </div>
+            </div>
+            <div class="gest-tb-group">
+                <button type="button" class="gest-tb-btn" title="Allinea a sinistra" x-on:click="exec('justifyLeft')"><x-filament::icon icon="heroicon-o-bars-3-bottom-left" class="gest-icon" /></button>
+                <button type="button" class="gest-tb-btn" title="Centra" x-on:click="exec('justifyCenter')"><x-filament::icon icon="heroicon-o-bars-3" class="gest-icon" /></button>
+                <button type="button" class="gest-tb-btn" title="Allinea a destra" x-on:click="exec('justifyRight')"><x-filament::icon icon="heroicon-o-bars-3-bottom-right" class="gest-icon" /></button>
+            </div>
+            <div class="gest-tb-group">
                 <button type="button" class="gest-tb-btn" title="Copia la formattazione da un punto e applicala a un altro" x-bind:class="painter && 'gest-tb-on'" x-bind:aria-pressed="!! painter" x-on:click="togglePainter()">
                     {{-- "Copia formato": a clipboard with a sheet in front. --}}
                     <svg class="gest-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 20H5.5A1.5 1.5 0 0 1 4 18.5v-13A1.5 1.5 0 0 1 5.5 4H7M13 4h1.5A1.5 1.5 0 0 1 16 5.5V9"/><rect x="7" y="2.75" width="6" height="2.75" rx="0.75"/><rect x="10" y="9" width="10" height="12.25" rx="1"/><path d="M12.75 12.5h4.5M12.75 15h3.25M12.75 17.5h4.5"/></svg>
@@ -590,17 +597,14 @@
                 <button type="button" class="gest-tb-btn" title="Elenco puntato" x-on:click="exec('insertUnorderedList')"><x-filament::icon icon="heroicon-o-list-bullet" class="gest-icon" /></button>
             </div>
             <div class="gest-tb-group">
-                <button type="button" class="gest-tb-btn" title="Allinea a sinistra" x-on:click="exec('justifyLeft')"><x-filament::icon icon="heroicon-o-bars-3-bottom-left" class="gest-icon" /></button>
-                <button type="button" class="gest-tb-btn" title="Centra" x-on:click="exec('justifyCenter')"><x-filament::icon icon="heroicon-o-bars-3" class="gest-icon" /></button>
-                <button type="button" class="gest-tb-btn" title="Allinea a destra" x-on:click="exec('justifyRight')"><x-filament::icon icon="heroicon-o-bars-3-bottom-right" class="gest-icon" /></button>
-            </div>
-            <div class="gest-tb-group">
                 <button type="button" class="gest-tb-btn" title="Riduci rientro" x-on:click="exec('outdent')">
                     <svg class="gest-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 5h18M11 10h10M11 14h10M3 19h18M7 9l-3 3 3 3"/></svg>
                 </button>
                 <button type="button" class="gest-tb-btn" title="Aumenta rientro" x-on:click="exec('indent')">
                     <svg class="gest-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 5h18M11 10h10M11 14h10M3 19h18M4 9l3 3-3 3"/></svg>
                 </button>
+            </div>
+            <div class="gest-tb-group">
                 <div class="gest-tb-menu-wrap">
                     <button type="button" class="gest-tb-btn" title="Inserisci tabella" x-on:click="menu = menu === 'table' ? null : 'table'">
                         <x-filament::icon icon="heroicon-o-table-cells" class="gest-icon" />
@@ -614,12 +618,13 @@
                     </div>
                 </div>
                 @if ($this->evaluationTools())
+                    <button type="button" class="gest-tb-btn" title="Inserisci/modifica immagine" x-on:click="openImage()"><x-filament::icon icon="heroicon-o-photo" class="gest-icon" /></button>
+                @endif
+                @if ($this->evaluationTools())
                     <button type="button" class="gest-tb-btn" title="Linea orizzontale" x-on:click="insertRule()">
                         <svg class="gest-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M3 12h18" stroke-width="2"/><path d="M7 7h10M7 17h10" stroke-width="1.4" stroke-dasharray="2 2.5"/></svg>
                     </button>
                 @endif
-            </div>
-            <div class="gest-tb-group">
                 <div class="gest-tb-menu-wrap">
                     <button type="button" class="gest-tb-btn" title="Link" x-on:click="openLink()"><x-filament::icon icon="heroicon-o-link" class="gest-icon" /></button>
                     <div class="gest-tb-menu gest-tb-link" x-show="menu === 'link'" x-cloak>
@@ -628,6 +633,8 @@
                     </div>
                 </div>
             </div>
+            {{-- The buttons after the link go on a second row. --}}
+            <div class="gest-tb-break" aria-hidden="true"></div>
             @if ($this->evaluationTools())
             <div class="gest-tb-group">
                 <button type="button" class="gest-tb-btn gest-tb-text" title="Sezione con il totale dei punteggi" x-on:click="insertSection()">Sezione</button>
@@ -681,11 +688,6 @@
             <div class="gest-tb-group">
                 <button type="button" class="gest-tb-btn" title="Codice HTML" x-bind:class="source && 'gest-tb-on'" x-on:click="toggleSource()"><x-filament::icon icon="heroicon-o-code-bracket" class="gest-icon" /></button>
             </div>
-            @if ($this->evaluationTools())
-                <div class="gest-tb-group">
-                    <button type="button" class="gest-tb-btn" title="Inserisci/modifica immagine" x-on:click="openImage()"><x-filament::icon icon="heroicon-o-photo" class="gest-icon" /></button>
-                </div>
-            @endif
         </div>
 
         <div class="gest-cc-backdrop" x-show="custom" x-cloak x-on:keydown.escape.window="custom = null" x-on:click.self="custom = null">

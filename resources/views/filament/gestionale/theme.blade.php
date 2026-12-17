@@ -1118,6 +1118,7 @@
     .gest-editor-error { width: 100%; color: #dc2626; font-size: 0.85rem; }
     .gest-editor-toolbar { position: sticky; top: 0; z-index: 15; display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; background: #fff; border-bottom: 1px solid #d1d5db; }
     .gest-tb-group { display: flex; align-items: center; gap: 0; padding: 0.3rem 0.1rem; border-right: 1px solid #e5e7eb; }
+    .gest-tb-break { flex-basis: 100%; height: 0; border-top: 1px solid #f3f4f6; }
     .gest-tb-group:last-child { border-right: 0; }
     .gest-tb-btn { display: inline-flex; align-items: center; gap: 0.1rem; min-width: 1.6rem; height: 2rem; justify-content: center; padding: 0 0.18rem; border-radius: 0.35rem; color: #111827; font-size: 0.875rem; cursor: pointer; }
     .gest-tb-btn:hover, .gest-tb-on { background: #f3f4f6; }
