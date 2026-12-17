@@ -513,7 +513,8 @@
         };
     </script>
 
-    <div class="gest-editor" x-data="gestEditor(@js($content))" x-on:gest-editor-save.window="save()" x-on:click.outside="menu = null">
+    {{-- wire:ignore.self: the x-data must not change after a save, or Alpine starts the editor again with the text just sent (what was typed meanwhile is lost). --}}
+    <div class="gest-editor" wire:ignore.self x-data="gestEditor(@js($content))" x-on:gest-editor-save.window="save()" x-on:click.outside="menu = null">
         <div class="gest-editor-name">
             <input type="text" x-ref="name" wire:model="name" placeholder="{{ $this->labels()['name'] }}" maxlength="255" aria-label="{{ $this->labels()['name'] }}" x-on:input="changed()">
             <button type="button" class="gest-editor-pencil" x-on:click="$refs.name.focus()" title="Modifica il nome">
