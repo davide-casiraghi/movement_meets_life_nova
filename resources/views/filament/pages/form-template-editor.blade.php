@@ -13,6 +13,7 @@
                 block: 'p',
                 size: '16px',
                 color: '#111827',
+                highlight: '#fde047',
                 menu: null,
                 linkUrl: '',
                 question: '',
@@ -87,6 +88,13 @@
                 },
 
                 setColor(value) { this.color = value; this.exec('foreColor', value); },
+
+                /* Evidenziatore: a colour behind the text selected (null takes it away). */
+                setHighlight(value) {
+                    this.menu = null;
+                    if (value) { this.highlight = value; }
+                    this.exec('hiliteColor', value ?? 'transparent');
+                },
 
                 /*
                  * "Copia formattazione": reads the formatting where the caret is (bold, italic,
@@ -554,7 +562,28 @@
                     <x-filament::icon icon="heroicon-m-chevron-down" class="gest-icon-xs" />
                     <input type="color" x-bind:value="color" x-on:input="setColor($event.target.value)">
                 </label>
-                <button type="button" class="gest-tb-btn" title="Copia la formattazione da un punto e applicala a un altro" x-bind:class="painter && 'gest-tb-on'" x-bind:aria-pressed="!! painter" x-on:click="togglePainter()"><x-filament::icon icon="heroicon-o-paint-brush" class="gest-icon" /></button>
+                {{-- Evidenziatore: the colour of the background of the text selected. --}}
+                <div class="gest-tb-menu-wrap">
+                    <button type="button" class="gest-tb-btn gest-tb-hl" title="Evidenziatore" x-bind:class="menu === 'highlight' && 'gest-tb-on'" x-on:click="menu = menu === 'highlight' ? null : 'highlight'">
+                        <span class="gest-tb-hl-icon">
+                            <svg class="gest-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5v3.75a1.5 1.5 0 0 0 1.5 1.5h9a1.5 1.5 0 0 0 1.5-1.5V2.5"/><path d="M8.25 7.75v1.5a1.5 1.5 0 0 0 1.5 1.5h4.5a1.5 1.5 0 0 0 1.5-1.5v-1.5"/><path d="M10.25 10.75v6.5l3.5-2.25v-4.25"/></svg>
+                            <span class="gest-tb-hl-bar" x-bind:style="'background:' + highlight"></span>
+                        </span>
+                        <x-filament::icon icon="heroicon-m-chevron-down" class="gest-icon-xs" />
+                    </button>
+                    <div class="gest-tb-menu gest-tb-highlight" x-show="menu === 'highlight'" x-cloak>
+                        <div class="gest-tb-swatches">
+                            @foreach (['#fde047' => 'Giallo', '#86efac' => 'Verde', '#7dd3fc' => 'Azzurro', '#f9a8d4' => 'Rosa', '#fdba74' => 'Arancione'] as $value => $label)
+                                <button type="button" class="gest-tb-swatch" style="background: {{ $value }}" title="{{ $label }}" aria-label="{{ $label }}" x-on:click="setHighlight('{{ $value }}')"></button>
+                            @endforeach
+                        </div>
+                        <button type="button" x-on:click="setHighlight(null)">Togli l'evidenziatura</button>
+                    </div>
+                </div>
+                <button type="button" class="gest-tb-btn" title="Copia la formattazione da un punto e applicala a un altro" x-bind:class="painter && 'gest-tb-on'" x-bind:aria-pressed="!! painter" x-on:click="togglePainter()">
+                    {{-- "Copia formato": a clipboard with a sheet in front. --}}
+                    <svg class="gest-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 20H5.5A1.5 1.5 0 0 1 4 18.5v-13A1.5 1.5 0 0 1 5.5 4H7M13 4h1.5A1.5 1.5 0 0 1 16 5.5V9"/><rect x="7" y="2.75" width="6" height="2.75" rx="0.75"/><rect x="10" y="9" width="10" height="12.25" rx="1"/><path d="M12.75 12.5h4.5M12.75 15h3.25M12.75 17.5h4.5"/></svg>
+                </button>
             </div>
             <div class="gest-tb-group">
                 <button type="button" class="gest-tb-btn" title="Elenco numerato" x-on:click="exec('insertOrderedList')"><x-filament::icon icon="heroicon-o-numbered-list" class="gest-icon" /></button>

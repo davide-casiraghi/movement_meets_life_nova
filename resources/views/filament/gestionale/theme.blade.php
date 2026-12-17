@@ -1133,6 +1133,13 @@
     .gest-tb-color-a { font-weight: 700; border-bottom: 3px solid; line-height: 1.1; }
     .gest-tb-color { overflow: hidden; }
     .gest-tb-color input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+    .gest-tb-hl-icon { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; }
+    .gest-tb-hl-icon .gest-icon { width: 1.3rem; height: 1.3rem; margin-bottom: -2px; }
+    .gest-tb-hl-bar { width: 1.1rem; height: 3px; border-radius: 1px; }
+    .gest-tb-menu.gest-tb-highlight { min-width: 0; width: max-content; }
+    .gest-tb-swatches { display: flex; gap: 0.35rem; padding: 0.3rem 0.4rem 0.4rem; }
+    .gest-tb-menu .gest-tb-swatch { width: 1.6rem; height: 1.6rem; padding: 0; border-radius: 0.35rem; border: 1px solid #0000001f; }
+    .gest-tb-menu .gest-tb-swatch:hover { outline: 2px solid #6366f1; outline-offset: 1px; }
     .gest-tb-select { border: 0; background-color: transparent; font-size: 0.875rem; padding: 0.25rem 1.5rem 0.25rem 0.4rem; min-width: 6rem; }
     .gest-tb-select-sm { min-width: 4.75rem; }
     .gest-tb-menu-wrap { position: relative; }
