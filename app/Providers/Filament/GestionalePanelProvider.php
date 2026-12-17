@@ -113,7 +113,7 @@ class GestionalePanelProvider extends PanelProvider
                     ->where('form', '(lib|tpl):[a-z0-9_]+')
                     ->name('forms.pdf');
                 Route::get('/editor/immagini/{image}', TemplateImageController::class)
-                    ->where('image', '[a-f0-9-]{36}\.(jpg|png|gif|webp)')
+                    ->where('image', '[a-f0-9-]{36}(\.(jpg|png|gif|webp))?')
                     ->name('template-images.show');
                 Route::get('/contabilita/proforma/{invoice}/pdf', ProformaPdfController::class)
                     ->whereNumber('invoice')

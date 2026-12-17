@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Http\Controllers\Gestionale\TemplateImageController;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
@@ -57,6 +58,9 @@ class TemplateHtml
         $clean = (new HtmlSanitizer($config))->sanitize($html);
 
         $clean = preg_replace_callback('/\sstyle="([^"]*)"/i', fn (array $m) => self::style($m[1]), $clean);
+
+        // The uploaded images by their address without extension (see TemplateImageController).
+        $clean = TemplateImageController::withoutExtensions($clean);
 
         // Images come from the editor's uploads or from an https address; nothing else.
         $clean = preg_replace_callback('/<img\b[^>]*>/i', fn (array $m) => preg_match('#\ssrc="(https://|/gestionale/editor/immagini/)#i', $m[0]) ? $m[0] : '', $clean);

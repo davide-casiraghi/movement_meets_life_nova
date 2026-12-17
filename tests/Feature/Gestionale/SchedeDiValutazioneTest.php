@@ -309,11 +309,24 @@ class SchedeDiValutazioneTest extends TestCase
         $this->assertMatchesRegularExpression('/^[a-f0-9-]{36}\.png$/', $name);
 
         // Served behind the login (panel route) to who can use the sheets.
-        $route = route('filament.gestionale.template-images.show', ['image' => $name], absolute: false);
-        $this->assertSame("/gestionale/editor/immagini/{$name}", $route);
+        // The address has no extension (Varnish on Cloudways drops the cookies of the .jpg/.png addresses).
+        $uuid = pathinfo($name, PATHINFO_FILENAME);
+        $route = TemplateImageController::url($name);
+        $this->assertSame("/gestionale/editor/immagini/{$uuid}", $route);
+        $routes = \Illuminate\Support\Facades\Route::getRoutes();
+        $this->assertSame('filament.gestionale.template-images.show', $routes->match(Request::create($route))->getName());
+        $this->assertSame('filament.gestionale.template-images.show', $routes->match(Request::create($route.'.png'))->getName());
         $request = Request::create($route);
         $request->setUserResolver(fn () => auth()->user());
+        $this->assertSame(200, app(TemplateImageController::class)($request, $uuid)->getStatusCode());
+        // The old addresses with the extension still work.
         $this->assertSame(200, app(TemplateImageController::class)($request, $name)->getStatusCode());
+        try {
+            app(TemplateImageController::class)($request, '00000000-0000-0000-0000-000000000000');
+            $this->fail('An image that does not exist was served.');
+        } catch (HttpException $exception) {
+            $this->assertSame(404, $exception->getStatusCode());
+        }
 
         $stranger = User::factory()->create();
         $request->setUserResolver(fn () => $stranger);
@@ -343,7 +356,8 @@ class SchedeDiValutazioneTest extends TestCase
                 .'<p><img src="data:image/png;base64,AAAA" alt="Dati"><img src="javascript:alert(1)" alt="Script"><img src="/logout" alt="Altro"></p>');
 
         $content = EvaluationTemplate::where('name', 'Con immagini')->firstOrFail()->content;
-        $this->assertStringContainsString('<img src="/gestionale/editor/immagini/'.$name.'" alt="Schema" width="400" height="300" />', $content);
+        // An old address with the extension is saved without it.
+        $this->assertStringContainsString('<img src="/gestionale/editor/immagini/'.$uuid.'" alt="Schema" width="400" height="300" />', $content);
         $this->assertStringContainsString('src="https://example.org/a.png"', $content);
         $this->assertStringNotContainsString('width="abc"', $content);
         $this->assertStringNotContainsString('onerror', $content);

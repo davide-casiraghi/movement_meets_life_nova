@@ -11,6 +11,7 @@ use Filament\Resources\Pages\Page;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
@@ -204,7 +205,12 @@ class FormTemplateEditor extends Page
         $this->imageUpload->storeAs(TemplateImageController::DIRECTORY, $name, 'local');
         $this->imageUpload = null;
 
-        return route('filament.gestionale.template-images.show', ['image' => $name], absolute: false);
+        // Not saved (e.g. folder not writable): no address of an image that does not exist.
+        if (! Storage::disk('local')->exists(TemplateImageController::DIRECTORY.'/'.$name)) {
+            return null;
+        }
+
+        return TemplateImageController::url($name);
     }
 
     /** View with more fields next to the name (the classification of the Esercizi), or null. */
