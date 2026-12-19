@@ -121,25 +121,6 @@
                 @include('partials.footer.quoteOfTheDay')
             </div>
         </div>
-        <div class="border-t border-gray-700 pt-8 space-y-4 lg:space-y-0 lg:flex lg:items-center lg:justify-between xl:mt-0">
-            <div class="space-y-2">
-                <h4 class="text-sm leading-5 font-semibold text-gray-400 tracking-wider uppercase">
-                    @lang('static_pages.footer.subscribe_to_newsletter')
-                </h4>
-                <p class="text-base leading-6 text-gray-300">
-                    @lang('static_pages.footer.latest_news')
-                </p>
-            </div>
-            <form class="sm:flex sm:max-w-md">
-                <label for="emailAddress" class="sr-only">Email address</label>
-                <input type="email" id="emailAddress" required class="appearance-none min-w-0 w-full bg-white border border-transparent rounded-md py-2 px-4 text-base leading-6 text-gray-900 placeholder:text-gray-500 focus:outline-none focus:border-blue-300 focus:ring-blue focus:placeholder:text-gray-400 transition duration-150 ease-in-out sm:max-w-xs" placeholder="@lang('static_pages.footer.enter_email')">
-                <div class="mt-3 rounded-md sm:mt-0 sm:ml-3 sm:flex-shrink-0">
-                    <button type="submit" class="w-full bg-primary-500 border border-transparent rounded-md py-2 px-4 flex items-center justify-center text-base leading-6 font-medium text-white hover:bg-primary-400 focus:outline-none focus:border-primary-600 focus:ring-primary active:bg-primary-600 transition duration-150 ease-in-out">
-                        @lang('static_pages.footer.subscribe_button')
-                    </button>
-                </div>
-            </form>
-        </div>
         <div class="mt-8 border-t border-gray-700 pt-8 md:flex md:items-center md:justify-between">
             <div class="flex space-x-6 md:order-2">
                 <a href="https://www.facebook.com/ilanlevmethodslovenia" target="_blank" class="text-gray-400 hover:text-gray-300">
