@@ -29,7 +29,8 @@ export function calendarSelection({ create, paste, remove, open = null, texts })
         selectionOptions() {
             return {
                 selectMinDistance: 5,
-                unselectCancel: '.gest-cal-ctx',
+                // The context menu and the "Nuovo evento" button keep the cell selected.
+                unselectCancel: '.gest-cal-ctx, .gest-cal-new',
                 unselect: () => { if (! this.selecting) { this.selectedCell = null; } },
                 dateClick: (info) => {
                     this.beforeSelect?.();
@@ -52,6 +53,17 @@ export function calendarSelection({ create, paste, remove, open = null, texts })
                     }
                 },
             };
+        },
+
+        /** "Nuovo evento" with a cell selected: the new item starts there (as a double click on it). */
+        createAtSelection() {
+            const cell = this.selectedCell;
+            if (! cell) { return false; }
+            this.clearSelection();
+            create(cell.allDay
+                ? { start: cell.start, end: null, allDay: true }
+                : { start: this.iso(cell.start), end: this.iso(this.slotEnd(cell.start)), allDay: false });
+            return true;
         },
 
         /** Double click and right click on the cells, the keyboard shortcuts. */

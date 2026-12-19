@@ -57,7 +57,8 @@
                     </span>
                 </span>
 
-                <x-filament::button icon="heroicon-o-plus" x-on:click="$wire.mountAction('createEvent')">
+                {{-- With a cell selected the event starts there, else at the next quarter of an hour. --}}
+                <x-filament::button icon="heroicon-o-plus" class="gest-cal-new" x-on:click="createAtSelection() || $wire.mountAction('createEvent')">
                     Nuovo evento
                 </x-filament::button>
             </div>

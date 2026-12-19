@@ -114,6 +114,18 @@ class CalendarioTest extends TestCase
     }
 
     #[Test]
+    public function aDayOfTheMonthViewStartsTheEventThatDayAtTheNextQuarterOfAnHour(): void
+    {
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-12-19 12:07', 'Europe/Rome'));
+
+        // "Nuovo evento" (or a double click) on the day 30 of the month view: not at midnight UTC.
+        Livewire::test(Calendario::class)
+            ->mountAction('createEvent', ['start' => '2026-12-30'])
+            ->assertSet('mountedActions.0.data.starts_at', '2026-12-30 12:15:00')
+            ->assertSet('mountedActions.0.data.ends_at', '2026-12-30 13:15:00');
+    }
+
+    #[Test]
     public function choosingAServiceFillsPriceColourAndEndAndTheEventIsSavedInUtc(): void
     {
         $patient = Patient::factory()->create();

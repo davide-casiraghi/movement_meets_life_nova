@@ -385,10 +385,15 @@ class Calendario extends Page
             ->authorize(fn () => auth()->user()->can('create', Appointment::class))
             ->fillForm(function (array $arguments): array {
                 $tz = config('gestionale.timezone');
-                $start = isset($arguments['start'])
-                    ? CarbonImmutable::parse($arguments['start'])->setTimezone($tz)
-                    : CarbonImmutable::now($tz)->addMinutes(15 - CarbonImmutable::now($tz)->minute % 15)->second(0);
-                $end = isset($arguments['end']) ? CarbonImmutable::parse($arguments['end'])->setTimezone($tz) : $start->addHour();
+                $next = CarbonImmutable::now($tz)->addMinutes(15 - CarbonImmutable::now($tz)->minute % 15)->second(0);
+                $day = (bool) preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($arguments['start'] ?? ''));
+                $start = match (true) {
+                    // A day of the month view: that day, at the next quarter of an hour (not midnight UTC).
+                    $day => CarbonImmutable::parse($arguments['start'], $tz)->setTime($next->hour, $next->minute),
+                    isset($arguments['start']) => CarbonImmutable::parse($arguments['start'])->setTimezone($tz),
+                    default => $next,
+                };
+                $end = isset($arguments['end']) && ! $day ? CarbonImmutable::parse($arguments['end'])->setTimezone($tz) : $start->addHour();
 
                 // A click on a single 15-minute cell proposes one hour.
                 if ($end->diffInMinutes($start, true) <= 15) {
