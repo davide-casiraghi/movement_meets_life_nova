@@ -28,10 +28,12 @@ class Kernel extends ConsoleKernel
     {
         $logPath = storage_path('logs/schedule.log');
 
-        $schedule->command(SendEmailsExpiringRepetitiveEvents::class)
+        $expiring = $schedule->command(SendEmailsExpiringRepetitiveEvents::class)
             ->daily()
-            ->appendOutputTo($logPath)
-            ->emailOutputTo(env('WEBMASTER_MAIL'));
+            ->appendOutputTo($logPath);
+        if (filled(config('mail.webmaster'))) {
+            $expiring->emailOutputTo(config('mail.webmaster'));
+        }
 
         $schedule->command('sitemap:generate')->daily();
 

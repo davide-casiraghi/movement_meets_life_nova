@@ -83,6 +83,10 @@ return [
     |
     */
 
+    // Gets the output of the nightly scheduled commands (app/Console/Kernel.php). Read here, not with env()
+    // in the Kernel: with php artisan config:cache env() gives null there (email without a recipient).
+    'webmaster' => env('WEBMASTER_MAIL'),
+
     'from' => [
         'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
         'name' => env('MAIL_FROM_NAME', 'Example'),
