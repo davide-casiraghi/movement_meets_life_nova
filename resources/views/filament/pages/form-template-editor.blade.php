@@ -33,18 +33,8 @@
                         const name = event.target.closest?.('.gest-tabbox-name');
                         if (! name || event.key !== 'Enter') { return; }
                         event.preventDefault();
-                        if (name.textContent.trim() === '') { name.textContent = 'Scheda'; }
-                        const box = name.closest('.gest-tabbox');
-                        const panel = box.querySelector(':scope > .gest-tabbox-panel-on');
-                        if (panel) {
-                            const range = document.createRange();
-                            range.selectNodeContents(panel.lastElementChild ?? panel);
-                            range.collapse(false);
-                            const selection = window.getSelection();
-                            selection.removeAllRanges();
-                            selection.addRange(range);
-                            this.range = range.cloneRange();
-                        }
+                        name.blur();
+                        this.caretInPanel(name.closest('.gest-tabbox'));
                     });
                     this.$refs.doc.addEventListener('mouseup', () => setTimeout(() => this.applyPainter(), 0));
                     document.addEventListener('keydown', (event) => { if (event.key === 'Escape') { this.painter = null; } });
@@ -324,15 +314,34 @@
                     panels.forEach((panel, i) => panel.classList.toggle('gest-tabbox-panel-on', i === index));
                 },
 
-                /* The name of the tab selected, ready to be typed over. */
+                /* The name of the tab, editable and selected, ready to be typed over (until it loses the focus). */
                 renameTab(name) {
                     if (! name) { return; }
+                    name.setAttribute('contenteditable', 'true');
+                    name.addEventListener('blur', () => {
+                        name.setAttribute('contenteditable', 'false');
+                        if (name.textContent.trim() === '') { name.textContent = 'Scheda'; this.changed(); }
+                    }, { once: true });
                     name.focus();
                     const range = document.createRange();
                     range.selectNodeContents(name);
                     const selection = window.getSelection();
                     selection.removeAllRanges();
                     selection.addRange(range);
+                },
+
+                /* The caret at the end of the text of the tab shown. */
+                caretInPanel(box) {
+                    const panel = box?.querySelector(':scope > .gest-tabbox-panel-on');
+                    if (! panel) { return; }
+                    this.$refs.doc.focus();
+                    const range = document.createRange();
+                    range.selectNodeContents(panel.lastElementChild ?? panel);
+                    range.collapse(false);
+                    const selection = window.getSelection();
+                    selection.removeAllRanges();
+                    selection.addRange(range);
+                    this.range = range.cloneRange();
                 },
 
                 removeTab(tab) {
@@ -562,7 +571,8 @@
                 /* The answers are not typed over: they are clicked. */
                 lockFields() {
                     this.$refs.doc.querySelectorAll('.gest-yn-answers, .gest-nprs-values, .gest-mc-options, .gest-total, .gest-tabbox-bar').forEach((answers) => answers.setAttribute('contenteditable', 'false'));
-                    this.$refs.doc.querySelectorAll('.gest-tabbox-name').forEach((name) => name.setAttribute('contenteditable', 'true'));
+                    // The names are edited only after a second click on the tab shown (renameTab).
+                    this.$refs.doc.querySelectorAll('.gest-tabbox-name').forEach((name) => { if (document.activeElement !== name) { name.setAttribute('contenteditable', 'false'); } });
                     this.$refs.doc.querySelectorAll('.gest-tabbox-add').forEach((add) => add.title = 'Aggiungi una linguetta');
                     this.$refs.doc.querySelectorAll('.gest-tabbox-close').forEach((close) => close.title = 'Elimina la linguetta');
                     this.fixTabs();
@@ -577,10 +587,16 @@
                         if (event.target.closest('.gest-tabbox-close')) { this.removeTab(event.target.closest('.gest-tabbox-tab')); return; }
                         const tab = event.target.closest('.gest-tabbox-tab');
                         if (tab) {
-                            this.showTab(tab);
-                            // A click on the tab (not on its name) puts the caret in its name.
-                            if (! event.target.closest('.gest-tabbox-name')) { this.renameTab(tab.querySelector('.gest-tabbox-name')); }
-                            this.changed();
+                            const name = tab.querySelector('.gest-tabbox-name');
+                            if (name?.isContentEditable) { return; }
+                            // First click: the tab is shown (caret in its text); a second click on it renames it.
+                            if (tab.classList.contains('gest-tabbox-tab-on')) {
+                                this.renameTab(name);
+                            } else {
+                                this.showTab(tab);
+                                this.caretInPanel(tab.closest('.gest-tabbox'));
+                                this.changed();
+                            }
                             return;
                         }
                     }

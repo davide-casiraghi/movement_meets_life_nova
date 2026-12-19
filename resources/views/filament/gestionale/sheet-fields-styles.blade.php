@@ -117,7 +117,8 @@
     .gest-tabbox-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.2rem; user-select: none; }
     .gest-tabbox-tab { position: relative; display: inline-flex; align-items: center; gap: 0.3rem; margin-bottom: -1px; padding: 0.3rem 0.75rem; border: 1px solid #d1d5db; border-radius: 0.35rem 0.35rem 0 0; background: #f3f4f6; color: #4b5563; font-size: 0.875rem; cursor: pointer; }
     .gest-tabbox-tab-on { background: #fff; color: #111827; font-weight: 600; border-bottom-color: #fff; z-index: 1; }
-    .gest-tabbox-name { min-width: 1.5rem; outline: none; cursor: text; }
+    .gest-tabbox-name { min-width: 1.5rem; outline: none; cursor: pointer; }
+    .gest-tabbox-name[contenteditable="true"] { cursor: text; border-bottom: 1px dashed #9ca3af; }
     .gest-tabbox-close { display: none; color: #9ca3af; font-size: 0.95rem; line-height: 1; cursor: pointer; }
     .gest-editor-doc .gest-tabbox-tab:hover .gest-tabbox-close, .gest-editor-doc .gest-tabbox-tab-on .gest-tabbox-close { display: inline; }
     .gest-tabbox-close:hover { color: #dc2626; }
