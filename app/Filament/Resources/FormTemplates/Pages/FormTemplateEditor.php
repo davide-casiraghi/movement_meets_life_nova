@@ -243,6 +243,12 @@ class FormTemplateEditor extends Page
         return false;
     }
 
+    /** The "Tabs" button (a box of text with tabs): only in the exercise sheets. */
+    public function tabsTool(): bool
+    {
+        return false;
+    }
+
     /** @return array<string, array<string, string>> */
     public function placeholders(): array
     {

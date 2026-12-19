@@ -51,6 +51,11 @@ class ExerciseEditor extends FormTemplateEditor
         return true;
     }
 
+    public function tabsTool(): bool
+    {
+        return true;
+    }
+
     public function placeholders(): array
     {
         return [];

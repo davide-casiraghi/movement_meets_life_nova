@@ -93,6 +93,30 @@ class EserciziTest extends TestCase
     }
 
     #[Test]
+    public function theExerciseSheetsHaveTheTabsButtonAndKeepTheTabs(): void
+    {
+        Livewire::test(ExerciseEditor::class)->assertSeeHtml('x-on:click="insertTabs()"');
+        // Only the exercise sheets have it.
+        Livewire::test(\App\Filament\Resources\EvaluationTemplates\Pages\EvaluationTemplateEditor::class)->assertDontSeeHtml('x-on:click="insertTabs()"');
+        Livewire::test(\App\Filament\Resources\FormTemplates\Pages\FormTemplateEditor::class)->assertDontSeeHtml('x-on:click="insertTabs()"');
+
+        $tabs = '<div class="gest-tabbox" data-field="tabs"><div class="gest-tabbox-bar">'
+            .'<span class="gest-tabbox-tab gest-tabbox-tab-on"><span class="gest-tabbox-name">Fase 1</span><span class="gest-tabbox-close">×</span></span>'
+            .'<span class="gest-tabbox-tab"><span class="gest-tabbox-name">Fase 2</span><span class="gest-tabbox-close">×</span></span>'
+            .'<span class="gest-tabbox-add">+</span></div>'
+            .'<div class="gest-tabbox-panel gest-tabbox-panel-on"><p>Ponte</p></div><div class="gest-tabbox-panel"><p>Squat</p></div></div>';
+
+        Livewire::test(ExerciseEditor::class)
+            ->set('name', 'Lombalgia')
+            ->set('category', 'Muscoloscheletrico')
+            ->set('subcategory', 'Rachide')
+            ->set('area', 'Cervicale')
+            ->call('save', str_replace('<span class="gest-tabbox-name">', '<span class="gest-tabbox-name" contenteditable="true" onclick="x()">', $tabs));
+
+        $this->assertSame(str_replace('+', '&#43;', $tabs), Exercise::where('name', 'Lombalgia')->sole()->content);
+    }
+
+    #[Test]
     public function anExerciseIsSavedByItselfEvery15Seconds(): void
     {
         Exercise::query()->delete();

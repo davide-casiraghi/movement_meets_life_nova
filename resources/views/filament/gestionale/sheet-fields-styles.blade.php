@@ -112,3 +112,18 @@
     .gest-scale-interpretation p.gest-scale-range-on { border-color: #3b82f6; background: #eff6ff; }
     .gest-scale-interpretation p.gest-scale-no-bands { color: #374151; }
     .gest-scale-interpretation p.gest-scale-reading { margin-top: 0.75rem; border-color: #e5e7eb; background: #f9fafb; color: #374151; }
+    /* "Tabs" of the exercise sheets: tabs on top of a box of text, one text per tab */
+    .gest-tabbox { margin: 1rem 0; }
+    .gest-tabbox-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.2rem; user-select: none; }
+    .gest-tabbox-tab { position: relative; display: inline-flex; align-items: center; gap: 0.3rem; margin-bottom: -1px; padding: 0.3rem 0.75rem; border: 1px solid #d1d5db; border-radius: 0.35rem 0.35rem 0 0; background: #f3f4f6; color: #4b5563; font-size: 0.875rem; cursor: pointer; }
+    .gest-tabbox-tab-on { background: #fff; color: #111827; font-weight: 600; border-bottom-color: #fff; z-index: 1; }
+    .gest-tabbox-name { min-width: 1.5rem; outline: none; cursor: text; }
+    .gest-tabbox-close { display: none; color: #9ca3af; font-size: 0.95rem; line-height: 1; cursor: pointer; }
+    .gest-editor-doc .gest-tabbox-tab:hover .gest-tabbox-close, .gest-editor-doc .gest-tabbox-tab-on .gest-tabbox-close { display: inline; }
+    .gest-tabbox-close:hover { color: #dc2626; }
+    .gest-tabbox-add { display: inline-flex; align-items: center; justify-content: center; min-width: 2rem; margin-bottom: -1px; padding: 0.3rem 0.6rem; border: 1px dashed #d1d5db; border-radius: 0.35rem 0.35rem 0 0; color: #4f46e5; font-weight: 700; cursor: pointer; }
+    .gest-tabbox-add:hover { background: #eef2ff; border-color: #a5b4fc; }
+    .gest-tabbox-panel { display: none; min-height: 2.4rem; padding: 0.45rem 0.9rem; border: 1px solid #d1d5db; border-radius: 0 0.35rem 0.35rem 0.35rem; }
+    .gest-tabbox-panel-on { display: block; }
+    .gest-tabbox-panel > p { margin: 0.25rem 0; }
+    .gest-editor-doc .gest-tabbox-panel:focus-within { border-color: #93c5fd; }

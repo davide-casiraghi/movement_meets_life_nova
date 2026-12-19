@@ -29,6 +29,23 @@
                     this.lockFields();
                     this.updateTotals();
                     this.$refs.doc.addEventListener('click', (event) => this.clickField(event));
+                    this.$refs.doc.addEventListener('keydown', (event) => {
+                        const name = event.target.closest?.('.gest-tabbox-name');
+                        if (! name || event.key !== 'Enter') { return; }
+                        event.preventDefault();
+                        if (name.textContent.trim() === '') { name.textContent = 'Scheda'; }
+                        const box = name.closest('.gest-tabbox');
+                        const panel = box.querySelector(':scope > .gest-tabbox-panel-on');
+                        if (panel) {
+                            const range = document.createRange();
+                            range.selectNodeContents(panel.lastElementChild ?? panel);
+                            range.collapse(false);
+                            const selection = window.getSelection();
+                            selection.removeAllRanges();
+                            selection.addRange(range);
+                            this.range = range.cloneRange();
+                        }
+                    });
                     this.$refs.doc.addEventListener('mouseup', () => setTimeout(() => this.applyPainter(), 0));
                     document.addEventListener('keydown', (event) => { if (event.key === 'Escape') { this.painter = null; } });
                     document.execCommand('defaultParagraphSeparator', false, 'p');
@@ -244,6 +261,115 @@
                 },
 
                 /*
+                 * "Tabs": a box of text with tabs on top. A tab is renamed by clicking its name,
+                 * "+" adds a tab before it; the tab clicked shows its own text.
+                 */
+                insertTabs() {
+                    this.leaveTabs();
+                    this.menu = null;
+                    this.exec('insertHTML', '<div class="gest-tabbox" data-field="tabs"><div class="gest-tabbox-panel gest-tabbox-panel-on"><p><br></p></div></div><p><br></p>');
+                    // The bar is added afterwards: insertHTML would drop the names of the tabs.
+                    const box = [...this.$refs.doc.querySelectorAll('.gest-tabbox')].find((tabs) => ! tabs.querySelector(':scope > .gest-tabbox-bar'));
+                    if (! box) { return; }
+                    box.insertAdjacentHTML('afterbegin', '<div class="gest-tabbox-bar">' + this.tabHtml('Scheda 1', true) + '<span class="gest-tabbox-add" title="Aggiungi una linguetta">+</span></div>');
+                    this.lockFields();
+                    this.renameTab(box.querySelector('.gest-tabbox-name'));
+                    this.changed();
+                },
+
+                tabHtml(name, on) {
+                    return '<span class="gest-tabbox-tab' + (on ? ' gest-tabbox-tab-on' : '') + '"><span class="gest-tabbox-name">' + name + '</span><span class="gest-tabbox-close" title="Elimina la linguetta">×</span></span>';
+                },
+
+                /* A new tab (and its text) goes in the tabs box before its "+" (or after the box with the caret). */
+                leaveTabs() {
+                    const node = this.range?.startContainer;
+                    const element = node && (node.nodeType === 1 ? node : node.parentElement);
+                    let tabs = element?.closest('.gest-tabbox');
+                    while (tabs?.parentElement?.closest('.gest-tabbox')) { tabs = tabs.parentElement.closest('.gest-tabbox'); }
+                    if (! tabs || ! this.$refs.doc.contains(tabs)) { this.leaveField(true); return; }
+                    let after = tabs.nextElementSibling;
+                    if (! after || after.matches('[data-field]')) {
+                        after = document.createElement('p');
+                        after.innerHTML = '<br>';
+                        tabs.after(after);
+                    }
+                    const range = document.createRange();
+                    range.setStart(after, 0);
+                    range.collapse(true);
+                    this.range = range;
+                },
+
+                addTab(box) {
+                    const count = box.querySelectorAll('.gest-tabbox-tab').length;
+                    box.querySelector('.gest-tabbox-add').insertAdjacentHTML('beforebegin', this.tabHtml('Scheda ' + (count + 1), false));
+                    const panel = document.createElement('div');
+                    panel.className = 'gest-tabbox-panel';
+                    panel.innerHTML = '<p><br></p>';
+                    box.appendChild(panel);
+                    this.lockFields();
+                    const tabs = box.querySelectorAll('.gest-tabbox-tab');
+                    this.showTab(tabs[tabs.length - 1]);
+                    this.renameTab(tabs[tabs.length - 1].querySelector('.gest-tabbox-name'));
+                    this.changed();
+                },
+
+                /* The tab clicked shows its text; the others hide theirs. */
+                showTab(tab) {
+                    const box = tab.closest('.gest-tabbox');
+                    const tabs = [...box.querySelector('.gest-tabbox-bar').querySelectorAll('.gest-tabbox-tab')];
+                    const panels = [...box.children].filter((child) => child.classList.contains('gest-tabbox-panel'));
+                    const index = tabs.indexOf(tab);
+                    tabs.forEach((other, i) => other.classList.toggle('gest-tabbox-tab-on', i === index));
+                    panels.forEach((panel, i) => panel.classList.toggle('gest-tabbox-panel-on', i === index));
+                },
+
+                /* The name of the tab selected, ready to be typed over. */
+                renameTab(name) {
+                    if (! name) { return; }
+                    name.focus();
+                    const range = document.createRange();
+                    range.selectNodeContents(name);
+                    const selection = window.getSelection();
+                    selection.removeAllRanges();
+                    selection.addRange(range);
+                },
+
+                removeTab(tab) {
+                    const box = tab.closest('.gest-tabbox');
+                    const tabs = [...box.querySelector('.gest-tabbox-bar').querySelectorAll('.gest-tabbox-tab')];
+                    const panels = [...box.children].filter((child) => child.classList.contains('gest-tabbox-panel'));
+                    const index = tabs.indexOf(tab);
+                    const panel = panels[index];
+                    const written = panel && panel.textContent.trim() !== '';
+                    if (written && ! window.confirm('Eliminare la linguetta "' + tab.textContent.replace('×', '').trim() + '" e il suo testo?')) { return; }
+                    if (tabs.length === 1) {
+                        box.remove();
+                    } else {
+                        tab.remove();
+                        panel?.remove();
+                        this.showTab(tabs[index === 0 ? 1 : index - 1]);
+                    }
+                    this.changed();
+                },
+
+                /* Every box has one tab shown (and one panel per tab). */
+                fixTabs() {
+                    this.$refs.doc.querySelectorAll('.gest-tabbox').forEach((box) => {
+                        const tabs = [...box.querySelector('.gest-tabbox-bar')?.querySelectorAll('.gest-tabbox-tab') ?? []];
+                        if (tabs.length === 0) { return; }
+                        const panels = [...box.children].filter((child) => child.classList.contains('gest-tabbox-panel'));
+                        for (let i = panels.length; i < tabs.length; i++) {
+                            const panel = document.createElement('div');
+                            panel.className = 'gest-tabbox-panel';
+                            panel.innerHTML = '<p><br></p>';
+                            box.appendChild(panel);
+                        }
+                        this.showTab(tabs.find((tab) => tab.classList.contains('gest-tabbox-tab-on')) ?? tabs[0]);
+                    });
+                },
+
+                /*
                  * Every "Totale" adds up the answers chosen in its section (a "Totale" outside a
                  * section: the ones outside any section). SI counts 1, NO 0; NPRS and scelta
                  * multipla count their value when it is a number.
@@ -417,8 +543,8 @@
                     const node = this.range?.startContainer;
                     const element = node && (node.nodeType === 1 ? node : node.parentElement);
                     let field = outer
-                        ? element?.closest('[data-field="section"]') ?? element?.closest('[data-field]')
-                        : element?.closest('[data-field]:not([data-field="section"])');
+                        ? element?.closest('[data-field="section"]') ?? element?.closest('[data-field]:not([data-field="tabs"])')
+                        : element?.closest('[data-field]:not([data-field="section"]):not([data-field="tabs"])');
                     if (field?.matches('[data-field="total"]')) { field = field.closest('[data-field="section"]') ?? field; }
                     if (! field || ! this.$refs.doc.contains(field)) { return; }
                     let after = field.nextElementSibling;
@@ -435,12 +561,29 @@
 
                 /* The answers are not typed over: they are clicked. */
                 lockFields() {
-                    this.$refs.doc.querySelectorAll('.gest-yn-answers, .gest-nprs-values, .gest-mc-options, .gest-total').forEach((answers) => answers.setAttribute('contenteditable', 'false'));
+                    this.$refs.doc.querySelectorAll('.gest-yn-answers, .gest-nprs-values, .gest-mc-options, .gest-total, .gest-tabbox-bar').forEach((answers) => answers.setAttribute('contenteditable', 'false'));
+                    this.$refs.doc.querySelectorAll('.gest-tabbox-name').forEach((name) => name.setAttribute('contenteditable', 'true'));
+                    this.$refs.doc.querySelectorAll('.gest-tabbox-add').forEach((add) => add.title = 'Aggiungi una linguetta');
+                    this.$refs.doc.querySelectorAll('.gest-tabbox-close').forEach((close) => close.title = 'Elimina la linguetta');
+                    this.fixTabs();
                 },
 
                 /* Clicking an answer makes it the default; clicking it again clears it. */
                 clickField(event) {
                     this.selectImage(event.target.tagName === 'IMG' ? event.target : null);
+                    const tabsBox = event.target.closest('.gest-tabbox');
+                    if (tabsBox && this.$refs.doc.contains(tabsBox)) {
+                        if (event.target.closest('.gest-tabbox-add')) { this.addTab(event.target.closest('.gest-tabbox')); return; }
+                        if (event.target.closest('.gest-tabbox-close')) { this.removeTab(event.target.closest('.gest-tabbox-tab')); return; }
+                        const tab = event.target.closest('.gest-tabbox-tab');
+                        if (tab) {
+                            this.showTab(tab);
+                            // A click on the tab (not on its name) puts the caret in its name.
+                            if (! event.target.closest('.gest-tabbox-name')) { this.renameTab(tab.querySelector('.gest-tabbox-name')); }
+                            this.changed();
+                            return;
+                        }
+                    }
                     const answer = event.target.closest('.gest-yn-answer, .gest-nprs-value, .gest-mc-option');
                     if (! answer || ! this.$refs.doc.contains(answer)) { return; }
                     const kind = ['gest-nprs-value', 'gest-mc-option'].find((name) => answer.classList.contains(name)) ?? 'gest-yn-answer';
@@ -635,6 +778,11 @@
             </div>
             {{-- The buttons after the link go on a second row. --}}
             <div class="gest-tb-break" aria-hidden="true"></div>
+            @if ($this->tabsTool())
+            <div class="gest-tb-group">
+                <button type="button" class="gest-tb-btn gest-tb-text" title="Riquadro con più linguette (clicca una linguetta per rinominarla, + per aggiungerne una)" x-on:click="insertTabs()">Tabs</button>
+            </div>
+            @endif
             @if ($this->evaluationTools())
             <div class="gest-tb-group">
                 <button type="button" class="gest-tb-btn gest-tb-text" title="Sezione con il totale dei punteggi" x-on:click="insertSection()">Sezione</button>
