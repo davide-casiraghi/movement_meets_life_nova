@@ -7,9 +7,14 @@ use Illuminate\Foundation\Support\Providers\RouteServiceProvider as ServiceProvi
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
+use Mcamara\LaravelLocalization\Traits\LoadsTranslatedCachedRoutes;
 
 class RouteServiceProvider extends ServiceProvider
 {
+    // With the routes in cache (php artisan route:trans:cache) the /it and /en pages are loaded from the
+    // cache of their language: without this they give 404. Never use php artisan route:cache.
+    use LoadsTranslatedCachedRoutes;
+
     /**
      * The path to the "home" route for your application.
      *
