@@ -86,6 +86,12 @@ class FormTemplateEditor extends Page
         $this->savedAt = $template->updated_at?->toIso8601String();
     }
 
+    /** The name field above the toolbar (not for a single text such as the default template of the Esercizi). */
+    public function showsName(): bool
+    {
+        return true;
+    }
+
     public function getTitle(): string
     {
         return $this->recordId ? $this->name : $this->labels()['new'];
@@ -244,6 +250,12 @@ class FormTemplateEditor extends Page
     }
 
     /** The "Tabs" button (a box of text with tabs): only in the exercise sheets. */
+    /** "Insert template" in the toolbar (exercise sheets: the default template of the Esercizi). */
+    public function templateTool(): bool
+    {
+        return false;
+    }
+
     public function tabsTool(): bool
     {
         return false;

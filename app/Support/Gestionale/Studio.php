@@ -66,7 +66,8 @@ class Studio
 
     public static function isSaved(): bool
     {
-        return static::data() !== [];
+        // The default template of the Esercizi is kept here too, but it is not the data of the practice.
+        return \Illuminate\Support\Arr::except(static::data(), ['exercise_template', 'exercise_template_saved_at']) !== [];
     }
 
     public static function isCompany(): bool

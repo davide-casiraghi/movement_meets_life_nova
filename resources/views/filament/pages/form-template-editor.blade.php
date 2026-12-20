@@ -267,6 +267,22 @@
                     this.changed();
                 },
 
+                /*
+                 * "Insert template" (exercise sheets): the default template of the Esercizi at the
+                 * top of the page, before the text already written (an empty page gets just the template).
+                 */
+                async insertTemplate() {
+                    this.menu = null;
+                    const html = await this.$wire.defaultTemplate();
+                    if (! html) { return; }
+                    const doc = this.$refs.doc;
+                    const empty = doc.innerText.trim() === '' && ! doc.querySelector('img, table, hr, [data-field]');
+                    if (empty) { doc.innerHTML = html; } else { doc.insertAdjacentHTML('afterbegin', html); }
+                    this.lockFields();
+                    doc.scrollTop = 0;
+                    this.changed();
+                },
+
                 tabHtml(name, on) {
                     return '<span class="gest-tabbox-tab' + (on ? ' gest-tabbox-tab-on' : '') + '"><span class="gest-tabbox-name">' + name + '</span><span class="gest-tabbox-close" title="Elimina la linguetta">×</span></span>';
                 },
@@ -682,6 +698,7 @@
 
     {{-- wire:ignore.self: the x-data must not change after a save, or Alpine starts the editor again with the text just sent (what was typed meanwhile is lost). --}}
     <div class="gest-editor" wire:ignore.self x-data="gestEditor(@js($content))" x-on:gest-editor-save.window="save()" x-on:click.outside="menu = null">
+        @if ($this->showsName())
         <div class="gest-editor-name">
             <input type="text" x-ref="name" wire:model="name" placeholder="{{ $this->labels()['name'] }}" maxlength="255" aria-label="{{ $this->labels()['name'] }}" x-on:input="changed()">
             <button type="button" class="gest-editor-pencil" x-on:click="$refs.name.focus()" title="Modifica il nome">
@@ -689,6 +706,11 @@
             </button>
             @error('name') <span class="gest-editor-error">{{ $message }}</span> @enderror
         </div>
+        @else
+        <div class="gest-editor-name">
+            <input type="text" value="{{ $this->getTitle() }}" readonly tabindex="-1" aria-label="{{ $this->getTitle() }}">
+        </div>
+        @endif
         @if ($this->extraFieldsView())
             @include($this->extraFieldsView())
         @endif
@@ -794,6 +816,11 @@
             </div>
             {{-- The buttons after the link go on a second row. --}}
             <div class="gest-tb-break" aria-hidden="true"></div>
+            @if ($this->templateTool())
+            <div class="gest-tb-group">
+                <button type="button" class="gest-tb-btn gest-tb-text" title="Aggiunge in cima alla pagina il template di default (Esercizi › Edit default template)" x-on:click="insertTemplate()">Insert template</button>
+            </div>
+            @endif
             @if ($this->tabsTool())
             <div class="gest-tb-group">
                 <button type="button" class="gest-tb-btn gest-tb-text" title="Riquadro con più linguette (clicca una linguetta per rinominarla, + per aggiungerne una)" x-on:click="insertTabs()">Tabs</button>

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Exercises;
 
 use App\Filament\Resources\Exercises\Pages\ExerciseEditor;
+use App\Filament\Resources\Exercises\Pages\ExerciseTemplateEditor;
 use App\Models\Exercise;
 use Filament\Resources\Resource;
 
@@ -23,6 +24,7 @@ class ExerciseResource extends Resource
     {
         return [
             'create' => ExerciseEditor::route('/nuovo'),
+            'template' => ExerciseTemplateEditor::route('/template-di-default'),
             'edit' => ExerciseEditor::route('/{record}/modifica'),
         ];
     }

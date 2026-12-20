@@ -57,7 +57,20 @@ class Esercizi extends Page implements HasTable
                 ->icon(Heroicon::Plus)
                 ->authorize(fn () => auth()->user()->can('create', Exercise::class))
                 ->url(ExerciseResource::getUrl('create')),
+            // Under "Nuova patologia" (theme: .gest-exercises-page): the text every new pathology starts from.
+            Action::make('editDefaultTemplate')
+                ->label('Edit default template')
+                ->icon(Heroicon::PencilSquare)
+                ->color('gray')
+                ->authorize(fn () => auth()->user()->can('create', Exercise::class))
+                ->url(ExerciseResource::getUrl('template')),
         ];
+    }
+
+    /** @return array<string> */
+    public function getPageClasses(): array
+    {
+        return ['gest-exercises-page'];
     }
 
     public function table(Table $table): Table

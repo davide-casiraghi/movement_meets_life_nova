@@ -23,6 +23,16 @@ class ExerciseEditor extends FormTemplateEditor
 
     public string $area = '';
 
+    /** A new pathology starts from the default template ("Edit default template"). */
+    public function mount(int|string|null $record = null): void
+    {
+        parent::mount($record);
+
+        if ($record === null) {
+            $this->content = ExerciseTemplateEditor::template();
+        }
+    }
+
     public function labels(): array
     {
         return [
@@ -49,6 +59,19 @@ class ExerciseEditor extends FormTemplateEditor
     public function evaluationTools(): bool
     {
         return true;
+    }
+
+    public function templateTool(): bool
+    {
+        return true;
+    }
+
+    /** "Insert template": the default template, as saved now. */
+    public function defaultTemplate(): string
+    {
+        abort_unless(auth()->user()->can('create', Exercise::class), 403);
+
+        return ExerciseTemplateEditor::template();
     }
 
     public function tabsTool(): bool

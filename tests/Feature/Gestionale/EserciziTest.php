@@ -5,6 +5,7 @@ namespace Tests\Feature\Gestionale;
 use App\Filament\Pages\Esercizi;
 use App\Filament\Resources\Exercises\ExerciseResource;
 use App\Filament\Resources\Exercises\Pages\ExerciseEditor;
+use App\Filament\Resources\Exercises\Pages\ExerciseTemplateEditor;
 use App\Models\Exercise;
 use App\Models\GestionaleMember;
 use App\Models\User;
@@ -90,6 +91,38 @@ class EserciziTest extends TestCase
             ->set('category', 'Neurologico')
             ->assertSet('subcategory', '')
             ->assertSet('area', '');
+    }
+
+    #[Test]
+    public function aNewPathologyStartsFromTheDefaultTemplateThatCanBeChanged(): void
+    {
+        $this->get(Esercizi::getUrl())->assertSee(['Edit default template', ExerciseResource::getUrl('template')], false);
+
+        // Until changed: a title for each section.
+        $this->get(ExerciseResource::getUrl('template'))->assertOk()->assertSee(['Template di default', 'Torna agli esercizi']);
+        $sections = ['Descrizione', 'Segni', 'Sintomi tipici', 'Test', 'Educazione del paziente', 'Esercizi per fasi', 'Accorgimenti'];
+        $new = Livewire::test(ExerciseEditor::class)->get('content');
+        $this->assertSame(implode('', array_map(fn ($t) => "<h2>{$t}</h2><p><br></p>", $sections)), $new);
+
+        // Changed (and sanitized): the next new pathology starts from it; the saved ones do not change.
+        $exercise = Exercise::create(['name' => 'Lombalgia', 'category' => 'Muscoloscheletrico', 'subcategory' => 'Rachide', 'content' => '<p>Mia</p>']);
+        Livewire::test(ExerciseTemplateEditor::class)
+            ->assertSet('content', $new)
+            ->call('save', '<h2>Descrizione</h2><p>Scrivi qui<script>x</script></p>')
+            ->assertReturned(true)
+            ->assertNotified('Template salvato');
+        $this->assertSame('<h2>Descrizione</h2><p>Scrivi qui</p>', Livewire::test(ExerciseEditor::class)->get('content'));
+        $this->assertSame('<p>Mia</p>', Livewire::test(ExerciseEditor::class, ['record' => $exercise->id])->get('content'));
+        $this->assertSame('<h2>Descrizione</h2><p>Scrivi qui</p>', Livewire::test(ExerciseTemplateEditor::class)->get('content'));
+
+        // "Insert template" in the editor of the sheets (not in the one of the template itself).
+        Livewire::test(ExerciseEditor::class, ['record' => $exercise->id])
+            ->assertSeeHtml('x-on:click="insertTemplate()"')
+            ->call('defaultTemplate')->assertReturned('<h2>Descrizione</h2><p>Scrivi qui</p>');
+        Livewire::test(ExerciseTemplateEditor::class)->assertDontSeeHtml('x-on:click="insertTemplate()"');
+
+        // It is not the data of the practice (Impostazioni still proposes the defaults).
+        $this->assertFalse(\App\Support\Gestionale\Studio::isSaved());
     }
 
     #[Test]

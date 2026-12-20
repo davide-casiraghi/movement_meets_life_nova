@@ -1632,4 +1632,6 @@
     .gest-send-directions { display: flex; align-items: center; gap: 0.6rem; }
     @media (min-width: 768px) { .gest-send-directions { padding-top: 1.75rem; } }
     .gest-send-directions-via { font-size: 0.8rem; color: #6b7280; }
+    /* Esercizi: "Edit default template" under "Nuova patologia". */
+    .gest-exercises-page .fi-header-actions-ctn .fi-ac { flex-direction: column; align-items: stretch; gap: 0.5rem; }
 </style>
