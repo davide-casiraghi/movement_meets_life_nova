@@ -70,8 +70,8 @@ class ImpostazioniTest extends TestCase
     public function thePracticeDataAreSavedAndUsedByInvoicesAndProformas(): void
     {
         Livewire::test(Impostazioni::class)
-            ->assertSee(['Dati studio', 'Personalizzazioni', 'Generali', 'Fiscalità', 'Salva dati', 'Stai esercitando come:'])
-            ->fillForm($this->validStudio(), 'studioForm')
+            ->assertSee(['Dati studio', 'Personalizzazioni', 'Generali', 'Fiscalità', 'Salva dati', 'Stai esercitando come:', 'Informazioni per raggiungere lo studio'])
+            ->fillForm($this->validStudio(['directions' => "Citofono Rossi, secondo piano.\nParcheggio nel cortile."]), 'studioForm')
             ->call('saveStudio')
             ->assertHasNoFormErrors(form: 'studioForm')
             ->assertSet('studioInvalid', false);
@@ -79,6 +79,13 @@ class ImpostazioniTest extends TestCase
         $data = StudioSetting::firstOrFail()->data;
         $this->assertSame('RSSMRA80A01H501U', $data['tax_code']);
         $this->assertSame('MI', $data['province']);
+        $this->assertSame("Citofono Rossi, secondo piano.\nParcheggio nel cortile.", $data['directions']);
+
+        // The landline is not required (the mobile is).
+        Livewire::test(Impostazioni::class)
+            ->fillForm($this->validStudio(['phone' => null]), 'studioForm')
+            ->call('saveStudio')
+            ->assertHasNoFormErrors(form: 'studioForm');
         $this->assertSame('IT60X0542811101000000123456', $data['iban']);
         $this->assertNull($data['company_name'] ?? null);
 

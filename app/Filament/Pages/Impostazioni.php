@@ -254,7 +254,7 @@ class Impostazioni extends Page implements HasTable
                         ->columns(4)
                         ->schema([
                             TextInput::make('mobile')->label('Cellulare')->tel()->required()->maxLength(30),
-                            TextInput::make('phone')->label('Telefono')->tel()->placeholder('(+39) 051 7575750')->required()->maxLength(30),
+                            TextInput::make('phone')->label('Telefono')->tel()->placeholder('(+39) 051 7575750')->maxLength(30),
                             TextInput::make('email')->label('Email')->email()->required()->maxLength(255),
                             TextInput::make('pec')->label(FormHelpers::optional('PEC'))->email()->placeholder('esempio@mail.com')->maxLength(255),
                         ]),
@@ -275,6 +275,11 @@ class Impostazioni extends Page implements HasTable
                                     ->columnSpan(['md' => 2]),
                                 TextInput::make('postal_code')->label('CAP')->required()->maxLength(10)->columnSpan(['md' => 2]),
                             ]),
+                            Textarea::make('directions')
+                                ->label('Informazioni per raggiungere lo studio')
+                                ->placeholder('Es. citofono, piano, parcheggio, mezzi pubblici…')
+                                ->rows(4)
+                                ->maxLength(2000),
                         ]),
                 ])->extraAttributes(['x-show' => "part === 'general'"]),
 
