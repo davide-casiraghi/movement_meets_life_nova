@@ -199,6 +199,10 @@ class PatientForm
                     ->options(ContactPreference::class)
                     ->placeholder('Seleziona...')
                     ->columnSpan(2),
+                // "Invia info per raggiungermi": only on the page of a saved patient.
+                \Filament\Schemas\Components\View::make('filament.gestionale.patient-send-directions')
+                    ->visible(fn ($livewire) => $livewire instanceof \App\Filament\Resources\Patients\Pages\ViewPatient)
+                    ->columnSpan(2),
             ]);
     }
 

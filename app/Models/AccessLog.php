@@ -37,6 +37,7 @@ class AccessLog extends Model
         'whatsapp_reminder' => 'Reminder WhatsApp',
         'email_reminder' => 'Reminder via email',
         'appointment_reminder_sent' => 'Reminder automatico inviato',
+        'directions_sent' => 'Info per raggiungere lo studio inviate',
         'appointments_printed' => 'Appuntamenti stampati',
         'evaluation_printed' => 'Valutazione stampata',
         'collaborator_invited' => 'Collaboratore invitato',

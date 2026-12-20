@@ -1628,4 +1628,8 @@
     .gest-hours-dayview .gest-hours-head { grid-template-columns: 9rem 12rem 1fr 4rem; }
     .gest-hours-dayview .gest-hours-block { grid-template-columns: 9rem 1fr; }
     .gest-hours-dayview .gest-hours-row-sub { grid-template-columns: 12rem 1fr 4rem; }
+    /* "Invia info per raggiungermi" next to "Preferenza di contatto" (patient form): on the line of the select. */
+    .gest-send-directions { display: flex; align-items: center; gap: 0.6rem; }
+    @media (min-width: 768px) { .gest-send-directions { padding-top: 1.75rem; } }
+    .gest-send-directions-via { font-size: 0.8rem; color: #6b7280; }
 </style>

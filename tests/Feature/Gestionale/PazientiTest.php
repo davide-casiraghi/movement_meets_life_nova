@@ -53,6 +53,45 @@ class PazientiTest extends TestCase
     }
 
     #[Test]
+    public function theDirectionsToTheStudioAreSentAsTheContactPreferenceSays(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        $patient = Patient::factory()->create(['first_name' => 'Mario', 'mobile' => '333 1234567', 'email' => 'mario@example.test', 'birth_date' => '1980-01-01', 'contact_preference' => 'email']);
+
+        $page = Livewire::test(ViewPatient::class, ['record' => $patient->getRouteKey()])
+            ->assertSee('Invia info per raggiungermi');
+
+        // Nothing to send before the text is written in Impostazioni.
+        $page->call('sendStudioDirections', 'email')->assertReturned(null)
+            ->assertNotified('Scrivi prima le informazioni in Impostazioni › Dati studio › Domicilio');
+        \Illuminate\Support\Facades\Mail::assertNothingSent();
+
+        \App\Models\StudioSetting::query()->create(['data' => ['street' => 'Via Verdi 3', 'city' => 'Casatenovo', 'province' => 'LC', 'postal_code' => '23880', 'directions' => "Citofono Rossi.\nParcheggio nel cortile."]]);
+
+        // The channel follows the preference: WhatsApp for "Chiamata", "Tutte" or none when the mobile is valid.
+        $this->assertSame('email', ViewPatient::directionsChannel($patient, 'email'));
+        $this->assertSame('whatsapp', ViewPatient::directionsChannel($patient, 'whatsapp'));
+        $this->assertSame('whatsapp', ViewPatient::directionsChannel($patient, 'phone'));
+        $this->assertSame('whatsapp', ViewPatient::directionsChannel($patient, null));
+        $this->assertSame('email', ViewPatient::directionsChannel(Patient::factory()->create(['mobile' => null, 'birth_date' => '1980-01-01']), 'any'));
+
+        $page->call('sendStudioDirections', 'email')->assertReturned('')->assertNotified('Informazioni inviate per email a mario@example.test');
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\TreatmentNoteMail::class, fn ($mail) => $mail->hasTo('mario@example.test')
+            && $mail->customSubject === 'Come raggiungere lo studio'
+            && str_contains($mail->body, 'Gentile Mario')
+            && str_contains($mail->body, 'Via Verdi 3')
+            && str_contains($mail->body, "Citofono Rossi.\nParcheggio nel cortile."));
+
+        $url = $page->instance()->sendStudioDirections('whatsapp');
+        $this->assertStringStartsWith('https://wa.me/393331234567?text=', $url);
+        $this->assertStringContainsString(rawurlencode('Parcheggio nel cortile.'), $url);
+        $this->assertSame(2, AccessLog::where('event', 'directions_sent')->where('subject_id', $patient->id)->count());
+
+        $patient->update(['email' => null]);
+        $page->call('sendStudioDirections', 'email')->assertReturned(null)->assertNotified('Il paziente non ha un indirizzo email');
+    }
+
+    #[Test]
     public function fiscalCodeCheckCharacterIsVerified(): void
     {
         $this->assertTrue(CodiceFiscale::isValidIndividual('RSSMRA80A01H501U'));

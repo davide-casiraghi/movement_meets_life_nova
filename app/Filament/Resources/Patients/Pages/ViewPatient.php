@@ -10,6 +10,7 @@ use App\Filament\Resources\Patients\Pages\Concerns\ManagesLabels;
 use App\Filament\Resources\Patients\Pages\Concerns\ManagesSignedDocuments;
 use App\Filament\Resources\Patients\Pages\Concerns\ManagesTreatmentDiary;
 use App\Filament\Resources\Patients\Pages\Concerns\RequestsPatientData;
+use App\Filament\Resources\Patients\Pages\Concerns\SendsStudioDirections;
 use App\Filament\Pages\Modulistica;
 use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Filament\Resources\Patients\PatientResource;
@@ -51,6 +52,7 @@ class ViewPatient extends ViewRecord
         mount as mountAndLogView;
     }
     use ManagesAppointmentsTab;
+    use SendsStudioDirections;
     use ManagesAttachmentsTab;
     use ManagesEvaluationsTab;
     use ManagesLabels;
