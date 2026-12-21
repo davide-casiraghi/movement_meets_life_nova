@@ -126,4 +126,9 @@ const editorConfig = {
     images_upload_handler: uploadImage,
 };
 
-tinymce.init(editorConfig);
+// Only where there are such textareas (this module also gives TinyMCE to the editor of the ideas, idea-editor.js).
+if (document.querySelector(editorConfig.selector)) {
+    tinymce.init(editorConfig);
+}
+
+export default tinymce;

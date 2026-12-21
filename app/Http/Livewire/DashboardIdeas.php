@@ -3,6 +3,7 @@
 namespace App\Http\Livewire;
 
 use App\Models\Idea;
+use App\Support\TemplateHtml;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Component;
 
@@ -37,7 +38,7 @@ class DashboardIdeas extends Component
         $this->authorizeAccess();
         $this->resetErrorBag();
         $this->reset('ideaId', 'title', 'body', 'showIdea');
-        $this->showForm = true;
+        $this->openForm();
     }
 
     public function show(int $id): void
@@ -54,9 +55,16 @@ class DashboardIdeas extends Component
         $this->resetErrorBag();
         $this->ideaId = $idea->id;
         $this->title = $idea->title;
-        $this->body = (string) $idea->body;
+        $this->body = $idea->bodyHtml();
         $this->showIdea = false;
+        $this->openForm();
+    }
+
+    /** The editor (TinyMCE, outside Livewire) gets the text of the idea when the window opens. */
+    private function openForm(): void
+    {
         $this->showForm = true;
+        $this->dispatch('idea-form-opened', body: $this->body);
     }
 
     public function save(): void
@@ -64,14 +72,16 @@ class DashboardIdeas extends Component
         $this->authorizeAccess();
         $data = $this->validate([
             'title' => ['required', 'string', 'max:200'],
-            'body' => ['nullable', 'string', 'max:20000'],
+            'body' => ['nullable', 'string', 'max:200000'],
         ], [
             'title.required' => 'Scrivi il titolo.',
             'title.max' => 'Il titolo può avere al massimo 200 caratteri.',
             'body.max' => 'Il testo è troppo lungo.',
         ]);
         $data['title'] = trim($data['title']);
-        $data['body'] = trim((string) $data['body']) ?: null;
+        // HTML of the editor: only text formatting, lists, tables and links are kept.
+        $body = TemplateHtml::sanitize($data['body']);
+        $data['body'] = trim(strip_tags($body)) === '' && ! str_contains($body, '<table') ? null : $body;
 
         $this->ideaId
             ? Idea::findOrFail($this->ideaId)->update($data)

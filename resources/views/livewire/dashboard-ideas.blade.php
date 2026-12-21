@@ -13,9 +13,6 @@
             <li class="flex items-start gap-3 px-6 py-3" wire:key="idea-{{ $idea->id }}">
                 <button type="button" wire:click="show({{ $idea->id }})" class="flex-1 min-w-0 text-left group">
                     <span class="block font-medium text-gray-900 group-hover:text-primary-700">{{ $idea->title }}</span>
-                    @if (filled($idea->body))
-                        <span class="block text-sm text-gray-500 truncate">{{ \Illuminate\Support\Str::limit(preg_replace('/\s+/', ' ', $idea->body), 140) }}</span>
-                    @endif
                 </button>
 
                 {{-- ⋮ menu: Modifica, Cancella. --}}
@@ -34,36 +31,64 @@
         @endforelse
     </ul>
 
-    {{-- New idea / changes. --}}
-    <x-dialog-modal wire:model="showForm">
-        <x-slot name="title">{{ $ideaId ? 'Modifica idea' : 'Nuova idea' }}</x-slot>
-        <x-slot name="content">
-            <form id="idea-form" wire:submit="save" class="space-y-4">
-                <div>
-                    <label for="idea-title" class="block text-sm font-medium text-gray-700">Titolo</label>
-                    <input id="idea-title" type="text" wire:model="title" maxlength="200" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
-                    @error('title') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
-                </div>
-                <div>
-                    <label for="idea-body" class="block text-sm font-medium text-gray-700">Testo</label>
-                    <textarea id="idea-body" wire:model="body" rows="8" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"></textarea>
-                    @error('body') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
-                </div>
-            </form>
-        </x-slot>
-        <x-slot name="footer">
-            <x-secondary-button wire:click="$set('showForm', false)">Annulla</x-secondary-button>
-            <button type="submit" form="idea-form" class="ml-3 inline-flex items-center px-4 py-2 bg-primary-600 hover:bg-primary-700 border border-transparent rounded-md text-sm font-medium text-white shadow-sm">Salva</button>
-        </x-slot>
-    </x-dialog-modal>
+    {{-- New idea / changes. Not x-dialog-modal: its focus trap would block the menus and windows of the editor
+         (TinyMCE puts them at the end of the page). The text goes to Livewire only when saved. --}}
+    <div x-data="{
+            show: @entangle('showForm'),
+            editor: null,
+            pending: '',
+            async setContent(html) {
+                this.pending = html ?? '';
+                if (! this.editor) {
+                    const { mountIdeaEditor } = await window.loadIdeaEditor();
+                    this.editor = await mountIdeaEditor(this.$refs.body);
+                }
+                this.editor.setContent(this.pending);
+                this.editor.undoManager.clear();
+            },
+            async save() {
+                await $wire.set('body', this.editor ? this.editor.getContent() : '', false);
+                await $wire.save();
+            },
+        }"
+        x-on:idea-form-opened.window="setContent($event.detail.body)"
+        x-on:keydown.escape.window="if (show && ! document.querySelector('.tox-dialog, .tox-menu')) show = false"
+        x-show="show" x-cloak
+        class="fixed inset-0 z-50 overflow-y-auto px-4 py-6 sm:px-0">
+        <div class="fixed inset-0 bg-gray-500 opacity-75" x-on:click="show = false"></div>
+        <div class="relative mb-6 bg-white rounded-lg shadow-xl sm:w-full sm:max-w-4xl sm:mx-auto" role="dialog" aria-modal="true" aria-labelledby="idea-form-title">
+            <div class="px-6 py-4">
+                <div id="idea-form-title" class="text-lg font-medium text-gray-900">{{ $ideaId ? 'Modifica idea' : 'Nuova idea' }}</div>
+                <form id="idea-form" x-on:submit.prevent="save()" class="mt-4 space-y-4 text-sm text-gray-600">
+                    <div>
+                        <label for="idea-title" class="block text-sm font-medium text-gray-700">Titolo</label>
+                        <input id="idea-title" type="text" wire:model="title" maxlength="200" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                        @error('title') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label for="idea-body" class="block text-sm font-medium text-gray-700">Testo</label>
+                        <div class="mt-1" wire:ignore>
+                            <textarea id="idea-body" x-ref="body"></textarea>
+                        </div>
+                        @error('body') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                    </div>
+                </form>
+            </div>
+            <div class="flex flex-row justify-end px-6 py-4 bg-gray-100 rounded-b-lg">
+                <x-secondary-button x-on:click="show = false">Annulla</x-secondary-button>
+                <button type="submit" form="idea-form" class="ml-3 inline-flex items-center px-4 py-2 bg-primary-600 hover:bg-primary-700 border border-transparent rounded-md text-sm font-medium text-white shadow-sm">Salva</button>
+            </div>
+        </div>
+    </div>
 
     {{-- An idea, to read. --}}
-    <x-dialog-modal wire:model="showIdea">
+    <x-dialog-modal wire:model="showIdea" maxWidth="2xl">
         @php($current = $showIdea ? $this->current() : null)
         <x-slot name="title">{{ $current?->title }}</x-slot>
         <x-slot name="content">
             @if (filled($current?->body))
-                <div class="whitespace-pre-line text-gray-800 text-base">{{ $current->body }}</div>
+                {{-- Cleaned when saved (App\Support\TemplateHtml). --}}
+                <div class="prose prose-sm max-w-none text-gray-800">{!! $current->bodyHtml() !!}</div>
             @else
                 <p class="text-gray-500">Nessun testo.</p>
             @endif

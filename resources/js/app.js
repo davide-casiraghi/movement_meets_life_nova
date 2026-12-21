@@ -14,6 +14,8 @@ import './snippets/accordion';
 const pageHas = (selector) => document.querySelector(selector) !== null;
 
 if (pageHas('.textarea_tinymce')) import('./vendors/tinymce');
+// The editor of the ideas (dashboard) is loaded when its window opens the first time.
+window.loadIdeaEditor = () => import('./vendors/idea-editor');
 if (pageHas('.select2, .select2-multiple')) import('./vendors/select2');
 if (pageHas('.datepicker, .datepickerMultiple')) import('./vendors/bootstrap-datepicker');
 if (pageHas('.flatpickr')) import('./vendors/flatpickr');

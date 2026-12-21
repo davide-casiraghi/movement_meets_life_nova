@@ -7,8 +7,8 @@
     "file": "assets/rolldown-runtime-WkwZ5CU-.js",
     "name": "rolldown-runtime"
   },
-  "_slick-BGP1awnH.js": {
-    "file": "assets/slick-BGP1awnH.js",
+  "_slick-BxQnuEEr.js": {
+    "file": "assets/slick-BxQnuEEr.js",
     "name": "slick",
     "imports": [
       "_rolldown-runtime-WkwZ5CU-.js",
@@ -26,7 +26,7 @@
     "src": "node_modules/pdfjs-dist/build/pdf.worker.min.mjs"
   },
   "resources/css/app.css": {
-    "file": "assets/app-DCsUjNF6.css",
+    "file": "assets/app-mf2NAtJt.css",
     "name": "app",
     "names": [
       "app.css"
@@ -35,7 +35,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-DehEp09h.js",
+    "file": "assets/app-_4dpTYOw.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -44,6 +44,7 @@
     ],
     "dynamicImports": [
       "resources/js/vendors/tinymce.js",
+      "resources/js/vendors/idea-editor.js",
       "resources/js/vendors/select2.js",
       "resources/js/vendors/bootstrap-datepicker.js",
       "resources/js/vendors/flatpickr.js",
@@ -82,7 +83,7 @@
     ]
   },
   "resources/js/vendors/bootstrap-datepicker.js": {
-    "file": "assets/bootstrap-datepicker-bPDGI-9p.js",
+    "file": "assets/bootstrap-datepicker-B1BRqNZ8.js",
     "name": "bootstrap-datepicker",
     "src": "resources/js/vendors/bootstrap-datepicker.js",
     "isDynamicEntry": true,
@@ -104,7 +105,7 @@
     ]
   },
   "resources/js/vendors/gallery_mansonry.js": {
-    "file": "assets/gallery_mansonry-CnGO6m5Y.js",
+    "file": "assets/gallery_mansonry-CiEU4FnR.js",
     "name": "gallery_mansonry",
     "src": "resources/js/vendors/gallery_mansonry.js",
     "isDynamicEntry": true,
@@ -113,17 +114,26 @@
       "resources/js/app.js"
     ]
   },
+  "resources/js/vendors/idea-editor.js": {
+    "file": "assets/idea-editor-BK4VOdNt.js",
+    "name": "idea-editor",
+    "src": "resources/js/vendors/idea-editor.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/vendors/tinymce.js"
+    ]
+  },
   "resources/js/vendors/posts_carousel.js": {
-    "file": "assets/posts_carousel-i6yqent7.js",
+    "file": "assets/posts_carousel-fJEfn6e5.js",
     "name": "posts_carousel",
     "src": "resources/js/vendors/posts_carousel.js",
     "isDynamicEntry": true,
     "imports": [
-      "_slick-BGP1awnH.js"
+      "_slick-BxQnuEEr.js"
     ]
   },
   "resources/js/vendors/select2.js": {
-    "file": "assets/select2-BSf-r1jI.js",
+    "file": "assets/select2-a7vTm857.js",
     "name": "select2",
     "src": "resources/js/vendors/select2.js",
     "isDynamicEntry": true,
@@ -133,16 +143,16 @@
     ]
   },
   "resources/js/vendors/slick_carousel.js": {
-    "file": "assets/slick_carousel-CO77HnjJ.js",
+    "file": "assets/slick_carousel-eET6ISsI.js",
     "name": "slick_carousel",
     "src": "resources/js/vendors/slick_carousel.js",
     "isDynamicEntry": true,
     "imports": [
-      "_slick-BGP1awnH.js"
+      "_slick-BxQnuEEr.js"
     ]
   },
   "resources/js/vendors/staaky_tipped.js": {
-    "file": "assets/staaky_tipped-DZpk2XFu.js",
+    "file": "assets/staaky_tipped-C54Prmiy.js",
     "name": "staaky_tipped",
     "src": "resources/js/vendors/staaky_tipped.js",
     "isDynamicEntry": true,
@@ -152,7 +162,7 @@
     ]
   },
   "resources/js/vendors/tinymce.js": {
-    "file": "assets/tinymce-wYDfqX83.js",
+    "file": "assets/tinymce-Dg4dWiIP.js",
     "name": "tinymce",
     "src": "resources/js/vendors/tinymce.js",
     "isDynamicEntry": true,
