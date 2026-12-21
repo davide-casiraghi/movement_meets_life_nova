@@ -208,11 +208,11 @@ class FormTemplateEditor extends Page
         abort_unless(in_array($extension, ['jpg', 'png', 'gif', 'webp'], true), 422);
 
         $name = Str::uuid().'.'.$extension;
-        $this->imageUpload->storeAs(TemplateImageController::DIRECTORY, $name, 'local');
+        $this->imageUpload->storeAs(TemplateImageController::DIRECTORY, $name, TemplateImageController::DISK);
         $this->imageUpload = null;
 
         // Not saved (e.g. folder not writable): no address of an image that does not exist.
-        if (! Storage::disk('local')->exists(TemplateImageController::DIRECTORY.'/'.$name)) {
+        if (! Storage::disk(TemplateImageController::DISK)->exists(TemplateImageController::DIRECTORY.'/'.$name)) {
             return null;
         }
 

@@ -48,6 +48,17 @@ return [
             'root' => storage_path('app'),
         ],
 
+        // The private files of the gestionale (patients' attachments, signed documents, fatture passive,
+        // images of the editor, logo): here the same folder as "local". On Laravel Cloud a bucket attached
+        // with disk name "private" takes its place (Illuminate\Foundation\CloudBootstrapper::configureDisks).
+        'private' => [
+            'driver' => 'local',
+            'root' => storage_path('app'),
+            'throw' => false,
+        ],
+
+        // On Laravel Cloud a public bucket attached with disk name "public" takes its place: the images
+        // of the website (media library, uploads of TinyMCE, static_pages…). Old "/storage/…" addresses: routes/web.php.
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

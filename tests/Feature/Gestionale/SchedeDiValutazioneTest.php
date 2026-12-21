@@ -294,7 +294,7 @@ class SchedeDiValutazioneTest extends TestCase
     #[Test]
     public function imagesAreUploadedAndKeptSafely(): void
     {
-        Storage::fake('local');
+        Storage::fake('private');
 
         Livewire::test(EvaluationTemplateEditor::class)
             ->assertSeeHtml('title="Inserisci/modifica immagine"')
@@ -303,7 +303,7 @@ class SchedeDiValutazioneTest extends TestCase
             ->call('storeImage')
             ->assertHasNoErrors();
 
-        $files = Storage::disk('local')->files('template-images');
+        $files = Storage::disk('private')->files('template-images');
         $this->assertCount(1, $files);
         $name = basename($files[0]);
         $this->assertMatchesRegularExpression('/^[a-f0-9-]{36}\.png$/', $name);
@@ -343,7 +343,7 @@ class SchedeDiValutazioneTest extends TestCase
             ->set('imageUpload', UploadedFile::fake()->create('disegno.svg', 10, 'image/svg+xml'))
             ->call('storeImage')
             ->assertHasErrors(['imageUpload' => 'mimes']);
-        $this->assertCount(1, Storage::disk('local')->files('template-images'));
+        $this->assertCount(1, Storage::disk('private')->files('template-images'));
 
         // The Modulistica editor has no image button.
         Livewire::test(\App\Filament\Resources\FormTemplates\Pages\FormTemplateEditor::class)

@@ -17,7 +17,8 @@ return [
                 /*
                  * The list of directories and files that will be included in the backup.
                  */
-                'include' => [
+                // On Laravel Cloud (buckets attached) the files are in the buckets, not on the server: none here.
+                'include' => env('LARAVEL_CLOUD_DISK_CONFIG') ? [] : [
                     // The attachments of the patients (already encrypted files), see App\Models\PatientAttachment.
                     storage_path('app/patient-attachments'),
                     // The PDFs of the fatture passive (already encrypted files), see App\Models\SupplierInvoice.

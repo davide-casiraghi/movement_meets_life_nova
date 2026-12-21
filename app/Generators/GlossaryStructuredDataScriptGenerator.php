@@ -42,6 +42,6 @@ class GlossaryStructuredDataScriptGenerator implements StructuredDataScriptGener
             ->if($this->glossary->hasMedia('introimage'), function (DefinedTerm $schema) {
                 $schema->image($this->glossary->getMedia('introimage')->first()->getUrl());
             })
-            ->url(env('APP_URL').'/glossaries/'.$this->glossary->slug);
+            ->url(config('app.url').'/glossaries/'.$this->glossary->slug);
     }
 }

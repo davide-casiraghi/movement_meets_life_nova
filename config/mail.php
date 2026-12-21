@@ -85,6 +85,9 @@ return [
 
     // Gets the output of the nightly scheduled commands (app/Console/Kernel.php). Read here, not with env()
     // in the Kernel: with php artisan config:cache env() gives null there (email without a recipient).
+    // Sender of the automatic answers of the website (contattami, prenota un trattamento, eventi).
+    'admin' => env('ADMIN_MAIL'),
+
     'webmaster' => env('WEBMASTER_MAIL'),
 
     'from' => [

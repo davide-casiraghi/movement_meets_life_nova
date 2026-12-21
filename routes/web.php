@@ -23,6 +23,7 @@ use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\GlossaryController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImageUploadController;
+use App\Http\Controllers\PublicStorageController;
 use App\Http\Controllers\InsightController;
 use App\Http\Controllers\OrganizerController;
 use App\Http\Controllers\PermissionController;
@@ -45,6 +46,9 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\DashboardController;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 use Spatie\Honeypot\ProtectAgainstSpam;
+
+// Images of the website at "/storage/…" when they are in the public bucket (Laravel Cloud).
+Route::get('/storage/{path}', PublicStorageController::class)->where('path', '.*')->name('publicStorage');
 
 /**
  *    Dashboard Routes

@@ -31,7 +31,7 @@ class GetATreatmentAutoResponse extends Mailable
     public function build()
     {
         return $this
-                    ->from(env('ADMIN_MAIL'))
+                    ->from(config('mail.admin'))
                     ->subject('Thank you for your bodywork request')
                     ->markdown('mail.getATreatmentAutoResponse', ['data' => $this->data]);
 

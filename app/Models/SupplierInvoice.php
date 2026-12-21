@@ -21,7 +21,7 @@ use Illuminate\Support\Str;
  */
 class SupplierInvoice extends Model
 {
-    public const DISK = 'local';
+    public const DISK = 'private';
 
     public const FOLDER = 'supplier-invoices';
 

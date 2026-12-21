@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class Studio
 {
-    public const LOGO_DISK = 'local';
+    public const LOGO_DISK = 'private';
 
     public const DEFAULT_FOOTER = 'Ai sensi del D.Lgs. 196/2003 Vi informiamo che i vostri dati saranno utilizzati esclusivamente per i fini connessi ai rapporti commerciali tra di noi in essere. Vi preghiamo di controllare i vostri dati anagrafici, la P. IVA e il Cod. Fiscale. Non ci riteniamo responsabili di eventuali errori.';
 

@@ -21,7 +21,7 @@ class PatientAttachment extends Model implements ContainsHealthData
 {
     use LogsDataAccess;
 
-    public const DISK = 'local';
+    public const DISK = 'private';
 
     public const FOLDER = 'patient-attachments';
 

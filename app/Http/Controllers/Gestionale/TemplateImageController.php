@@ -21,6 +21,9 @@ class TemplateImageController extends Controller
 {
     public const DIRECTORY = 'template-images';
 
+    /** Private files of the gestionale (see config/filesystems.php). */
+    public const DISK = 'private';
+
     public const EXTENSIONS = ['jpg', 'png', 'gif', 'webp'];
 
     /** The address of an uploaded image ("<uuid>.<ext>" or "<uuid>"), without the extension. */
@@ -43,10 +46,10 @@ class TemplateImageController extends Controller
         $uuid = pathinfo($image, PATHINFO_FILENAME);
         $path = collect(self::EXTENSIONS)
             ->map(fn (string $extension) => self::DIRECTORY.'/'.$uuid.'.'.$extension)
-            ->first(fn (string $path) => Storage::disk('local')->exists($path));
+            ->first(fn (string $path) => Storage::disk(self::DISK)->exists($path));
         abort_unless($path !== null, 404);
 
-        return Storage::disk('local')->response($path, null, [
+        return Storage::disk(self::DISK)->response($path, null, [
             'Cache-Control' => 'private, max-age=86400',
             'X-Content-Type-Options' => 'nosniff',
         ]);

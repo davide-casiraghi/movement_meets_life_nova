@@ -36,7 +36,7 @@ class TeacherStructuredDataScriptGenerator implements StructuredDataScriptGenera
                 $schema->image($this->teacher->getMedia('profile_picture')->first()->getUrl());
             })
             ->jobTitle('Teacher')
-            ->url(env('APP_URL').'/teachers/'.$this->teacher->slug)
+            ->url(config('app.url').'/teachers/'.$this->teacher->slug)
             ->sameAs([
                 $this->teacher->facebook,
                 $this->teacher->website

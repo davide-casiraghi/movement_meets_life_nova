@@ -444,7 +444,7 @@ class EventService
     public function sendEmailToExpiringEventsOrganizers(): string
     {
         $data = [];
-        $data['emailFrom'] = env('ADMIN_MAIL');
+        $data['emailFrom'] = config('mail.admin');
         $data['senderName'] = 'CI Global Calendar Administrator';
 
         $expiringRepetitiveEvents = self::getRepetitiveEventsExpiringInOneWeek(true);

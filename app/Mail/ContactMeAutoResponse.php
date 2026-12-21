@@ -31,7 +31,7 @@ class ContactMeAutoResponse extends Mailable
     public function build()
     {
         return $this
-                    ->from(env('ADMIN_MAIL'))
+                    ->from(config('mail.admin'))
                     ->subject('Thank you for your contact request')
                     ->markdown('mail.contactMeAutoResponse', ['data' => $this->data]);
     }

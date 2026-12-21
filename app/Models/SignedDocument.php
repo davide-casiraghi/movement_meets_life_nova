@@ -23,7 +23,7 @@ class SignedDocument extends Model implements ContainsHealthData
 {
     use LogsDataAccess;
 
-    public const DISK = 'local';
+    public const DISK = 'private';
 
     public const FOLDER = 'signed-documents';
 

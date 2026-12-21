@@ -36,7 +36,7 @@ class CartellaEdEliminazioneTest extends TestCase
 
         $this->seed();
         Filament::setCurrentPanel(Filament::getPanel('gestionale'));
-        Storage::fake('local');
+        Storage::fake('private');
 
         $this->user = User::factory()->create();
         $this->user->assignRole(User::PHYSIOTHERAPIST_ROLE);
@@ -117,8 +117,8 @@ class CartellaEdEliminazioneTest extends TestCase
         }
         $this->assertDatabaseMissing('appointments', ['id' => $appointment->id]);
         $this->assertSame(0, $patient->consents()->count());
-        Storage::disk('local')->assertMissing($attachment->path);
-        Storage::disk('local')->assertMissing($signed->pdf_path);
+        Storage::disk('private')->assertMissing($attachment->path);
+        Storage::disk('private')->assertMissing($signed->pdf_path);
         $this->assertModelExists($other);
 
         // The invoice stays, with the customer of when it was issued.
