@@ -58,7 +58,7 @@
                 </ul>
             </div>
 
-            {{-- Latest insights --}}
+            {{-- Inspiration and ideas to develop --}}
             <div class="md:col-span-4">
                 {{-- No published quote for the backend: no box. --}}
                 @if ($quote)
@@ -75,16 +75,7 @@
                 </div>
                 @endif
 
-                <div>
-                    <h2 class="mb-4">Latest insights</h2>
-                    <ul class="bg-white overflow-hidden shadow rounded-lg p-6">
-                        @forelse($latestInsights as $insight)
-                            <li><a class="textLink" href="{{route('insights.edit', $insight->slug)}}">{{$insight->title}}</a></li>
-                        @empty
-                            <li>There are no insights</li>
-                        @endforelse
-                    </ul>
-                </div>
+                <livewire:dashboard-ideas />
             </div>
         </div>
     </div>

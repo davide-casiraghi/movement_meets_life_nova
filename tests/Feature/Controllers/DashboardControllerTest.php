@@ -63,7 +63,7 @@ class DashboardControllerTest extends TestCase
         Quote::factory()->create(['is_published' => 0, 'show_where' => 'backend']);
         Quote::factory()->create(['is_published' => 1, 'show_where' => 'frontend']);
 
-        $this->get(route('dashboard.index'))->assertOk()->assertDontSee('Inspiration')->assertSee('Latest insights');
+        $this->get(route('dashboard.index'))->assertOk()->assertDontSee(['Inspiration', 'Latest insights'])->assertSee(['Idee da sviluppare', 'Nuova idea']);
         $this->assertNull(app(QuoteService::class)->getQuoteOfTheDay('backend'));
     }
 

@@ -54,7 +54,6 @@ class DashboardController extends Controller
         $searchParameters['is_published'] = 0;
 
         $unpublishedGlossaryTerms = $this->glossaryService->getGlossaries(100, $searchParameters)->all();
-        $latestInsights = $this->insightService->getLatestInsights(5);
         $quote = $this->quoteService->getQuoteOfTheDay('backend');
 
         $totalPublishedEventsNumber = $this->eventService->getPublishedEventsNumber();
@@ -63,7 +62,6 @@ class DashboardController extends Controller
 
         return view('dashboard.index', [
             'unpublishedGlossaryTerms' => $unpublishedGlossaryTerms,
-            'latestInsights' => $latestInsights,
             'quote' => $quote,
             'totalPosts' => $totalPublishedPostsNumber,
             'totalEvents' => $totalPublishedEventsNumber,
