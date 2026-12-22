@@ -64,7 +64,9 @@ return [
     */
 
     'temporary_file_upload' => [
-        'disk' => null,        // Example: 'local', 's3'              | Default: 'default'
+        // Always the local disk of the server: on Laravel Cloud the default disk is a bucket (S3), where
+        // Livewire takes only one file at a time ("Allegati" chooses several) and uploads from the browser.
+        'disk' => 'local',
         'rules' => null,       // Example: ['file', 'mimes:png,jpg']  | Default: ['required', 'file', 'max:12288'] (12MB)
         'directory' => null,   // Example: 'tmp'                      | Default: 'livewire-tmp'
         'middleware' => null,  // Example: 'throttle:5,1'             | Default: 'throttle:60,1'
