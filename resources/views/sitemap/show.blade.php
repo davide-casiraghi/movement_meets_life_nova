@@ -11,7 +11,7 @@
 @endsection
 
 @section('buttons')
-    {{-- Regenerates public/sitemap.xml (POST), then comes back here. --}}
+    {{-- Builds /sitemap.xml again (POST), then comes back here. --}}
     <form action="{{ route('sitemap.generate') }}" method="POST">
         @csrf
         <button type="submit"

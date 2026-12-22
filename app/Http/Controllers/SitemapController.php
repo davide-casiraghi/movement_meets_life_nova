@@ -2,52 +2,54 @@
 
 namespace App\Http\Controllers;
 
-use Carbon\Carbon;
+use App\Support\SitemapBuilder;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\View\View;
 use Throwable;
 
 class SitemapController extends Controller
 {
+    /** /sitemap.xml, for the search engines. */
+    public function xml(SitemapBuilder $builder): Response
+    {
+        return response($builder->xml(), 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+    }
+
     /**
      * Show the URLs of the current sitemap as a tree.
      */
-    public function show(): View
+    public function show(SitemapBuilder $builder): View
     {
-        $path = public_path('sitemap.xml');
         $tree = ['children' => [], 'url' => null];
         $total = 0;
-        $updatedAt = null;
 
-        if (is_file($path)) {
-            $updatedAt = Carbon::createFromTimestamp(filemtime($path));
+        libxml_use_internal_errors(true);
+        $xml = simplexml_load_string($builder->xml());
+        libxml_clear_errors();
+        $updatedAt = $builder->updatedAt();
 
-            libxml_use_internal_errors(true);
-            $xml = simplexml_load_file($path);
-            libxml_clear_errors();
+        if ($xml !== false) {
+            foreach ($xml->url as $url) {
+                $location = (string) $url->loc;
+                $total++;
 
-            if ($xml !== false) {
-                foreach ($xml->url as $url) {
-                    $location = (string) $url->loc;
-                    $total++;
+                $urlPath = trim((string) parse_url($location, PHP_URL_PATH), '/');
+                $segments = $urlPath === '' ? [] : explode('/', $urlPath);
 
-                    $urlPath = trim((string) parse_url($location, PHP_URL_PATH), '/');
-                    $segments = $urlPath === '' ? [] : explode('/', $urlPath);
-
-                    $node = &$tree;
-                    foreach ($segments as $segment) {
-                        if (!isset($node['children'][$segment])) {
-                            $node['children'][$segment] = ['children' => [], 'url' => null];
-                        }
-                        $node = &$node['children'][$segment];
+                $node = &$tree;
+                foreach ($segments as $segment) {
+                    if (!isset($node['children'][$segment])) {
+                        $node['children'][$segment] = ['children' => [], 'url' => null];
                     }
-                    $node['url'] = $location;
-                    unset($node);
+                    $node = &$node['children'][$segment];
                 }
-
-                $this->sortTree($tree);
+                $node['url'] = $location;
+                unset($node);
             }
+
+            $this->sortTree($tree);
         }
 
         return view('sitemap.show', [

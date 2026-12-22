@@ -10,6 +10,8 @@ use App\Models\PostCategory;
 use App\Models\User;
 use App\Models\Venue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Support\SitemapBuilder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -24,7 +26,7 @@ class GenerateSitemapTest extends TestCase
     {
         parent::setUp();
 
-        // The sitemap is written to a temporary public folder, never to the real public/sitemap.xml.
+        // Nothing is written in public/ any more: checked in an empty temporary public folder.
         $this->publicPath = sys_get_temp_dir().'/sitemap-test-'.uniqid();
         File::ensureDirectoryExists($this->publicPath);
         $this->app->usePublicPath($this->publicPath);
@@ -59,7 +61,31 @@ class GenerateSitemapTest extends TestCase
     {
         $this->artisan(GenerateSitemap::class)->assertExitCode(0);
 
-        return File::get($this->publicPath.'/sitemap.xml');
+        return Cache::get(SitemapBuilder::CACHE_KEY);
+    }
+
+    #[Test]
+    public function itShouldKeepTheSitemapInTheCacheAndNotWriteAFile(): void
+    {
+        $this->sitemap();
+
+        $this->assertFileDoesNotExist($this->publicPath.'/sitemap.xml');
+        $this->assertNotNull(app(SitemapBuilder::class)->updatedAt());
+    }
+
+    #[Test]
+    public function theSitemapIsServedAtSitemapXmlAlsoWhenNotInTheCache(): void
+    {
+        Cache::forget(SitemapBuilder::CACHE_KEY);
+
+        $response = $this->get('/sitemap.xml');
+
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'application/xml; charset=UTF-8');
+        $this->assertStringStartsWith('<?xml', $response->getContent());
+        $this->assertStringContainsString('/it/posts/spalla-congelata', $response->getContent());
+        // Built once, then kept for the next requests.
+        $this->assertSame($response->getContent(), Cache::get(SitemapBuilder::CACHE_KEY));
     }
 
     #[Test]

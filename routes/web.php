@@ -49,6 +49,8 @@ use Spatie\Honeypot\ProtectAgainstSpam;
 
 // Images of the website at "/storage/…" when they are in the public bucket (Laravel Cloud).
 Route::get('/storage/{path}', PublicStorageController::class)->where('path', '.*')->name('publicStorage');
+// The sitemap, built by the app (not a file in public/, emptied at every deploy on Laravel Cloud).
+Route::get('/sitemap.xml', [SitemapController::class, 'xml'])->name('sitemap.xml');
 
 /**
  *    Dashboard Routes
@@ -225,7 +227,7 @@ Route::group(['middleware' => ['auth:sanctum', 'verified', 'role:Super Admin|Adm
         Route::post('/databaseBackups/run', [DatabaseBackupsController::class, 'run'])->name('run');
     });
 
-    // Sitemap (regenerates public/sitemap.xml)
+    // Sitemap (the URLs of /sitemap.xml; "Update sitemap" builds it again)
     Route::get('/sitemap', [SitemapController::class, 'show'])->name('sitemap.show');
     Route::post('/sitemap/generate', [SitemapController::class, 'generate'])->name('sitemap.generate');
 
