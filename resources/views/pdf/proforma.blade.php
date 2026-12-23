@@ -38,6 +38,9 @@
                 <table style="width: 250px">
                     <tr><td>{{ $title }}</td><td style="text-align: right">{{ $proforma->display_number }}</td></tr>
                     <tr><td>Data</td><td style="text-align: right">{{ $proforma->issued_on->format('d-m-Y') }}</td></tr>
+                    @if ($proforma->reference_number || $proforma->reference_date)
+                        <tr><td>Rif. fattura</td><td style="text-align: right">{{ $proforma->reference_number }}{{ $proforma->reference_number && $proforma->reference_date ? ' del ' : '' }}{{ $proforma->reference_date?->format('d-m-Y') }}</td></tr>
+                    @endif
                 </table>
             </td>
             <td style="width: 50%; text-align: right; padding-top: 15px">

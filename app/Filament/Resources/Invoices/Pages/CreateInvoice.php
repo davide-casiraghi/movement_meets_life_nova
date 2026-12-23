@@ -54,7 +54,7 @@ class CreateInvoice extends CreateRecord
     {
         // "Crea Fattura" of a patient with "Fattura elettronica" as default type: their recipient.
         $patient = Patient::find($this->data['patient_id'] ?? null);
-        if ($patient && ($this->data['type'] ?? null) === InvoiceType::Electronic->value) {
+        if ($patient && in_array($this->data['type'] ?? null, [InvoiceType::Electronic->value, InvoiceType::CreditNote->value], true)) {
             $this->data['recipient_code'] = $patient->recipient_code;
             $this->data['recipient_pec'] = $patient->pec;
         }
@@ -69,7 +69,7 @@ class CreateInvoice extends CreateRecord
             'patient_id', 'type', 'payment_method', 'tax_regime', 'pension_fund',
             'contribution_enabled', 'contribution_included', 'stamp_enabled', 'stamp_charged_to_issuer', 'stamp_virtual',
             'withholding_enabled', 'withholding_type', 'withholding_reason',
-            'bank_name', 'bank_holder', 'iban', 'bic', 'central_text', 'notes',
+            'bank_name', 'bank_holder', 'iban', 'bic', 'central_text', 'notes', 'reference_number',
         ]);
         $decimal = fn ($value) => rtrim(rtrim(number_format((float) $value, 2, ',', ''), '0'), ',') ?: '0';
 
@@ -84,6 +84,7 @@ class CreateInvoice extends CreateRecord
             'paid' => false,
             'paid_on' => null,
             'due_on' => null,
+            'reference_date' => $source->reference_date?->format('Y-m-d'),
             'client_type' => $source->customer['client_type'] ?? 'private',
             'recipient_code' => $source->customer['recipient_code'] ?? null,
             'recipient_pec' => $source->customer['pec'] ?? null,
@@ -118,11 +119,14 @@ class CreateInvoice extends CreateRecord
         }
 
         // "Fattura elettronica": the recipient written in the form (not columns: in the customer).
-        $electronic = ($data['type'] ?? null) === InvoiceType::Electronic->value || ($data['type'] ?? null) === InvoiceType::Electronic;
-        $recipient = $electronic
+        $type = ($data['type'] ?? null) instanceof InvoiceType ? $data['type'] : InvoiceType::tryFrom((string) ($data['type'] ?? ''));
+        $recipient = in_array($type, [InvoiceType::Electronic, InvoiceType::CreditNote], true)
             ? ['client_type' => $data['client_type'] ?? 'private', 'recipient_code' => $data['recipient_code'] ?? null, 'pec' => $data['recipient_pec'] ?? null]
             : ['recipient_code' => $patient->recipient_code, 'pec' => $patient->pec];
         unset($data['client_type'], $data['recipient_code'], $data['recipient_pec']);
+        if ($type !== InvoiceType::CreditNote) {
+            $data['reference_number'] = $data['reference_date'] = null;
+        }
 
         return [
             ...$data,

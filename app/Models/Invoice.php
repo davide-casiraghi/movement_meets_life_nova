@@ -52,6 +52,7 @@ class Invoice extends Model implements ContainsHealthData
             'issued_on' => 'date',
             'paid_on' => 'date',
             'due_on' => 'date',
+            'reference_date' => 'date',
             'paid' => 'boolean',
             'accepted' => 'boolean',
             'sent_at' => 'datetime',

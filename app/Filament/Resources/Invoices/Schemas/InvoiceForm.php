@@ -111,11 +111,17 @@ class InvoiceForm
 
     public const CLIENT_TYPES = ['private' => 'Privato', 'public_administration' => 'Pubblica amministrazione'];
 
-    private static function isElectronic(Get $get): bool
+    private static function type(Get $get): ?InvoiceType
     {
         $type = $get('type');
 
-        return ($type instanceof InvoiceType ? $type : InvoiceType::tryFrom((string) $type)) === InvoiceType::Electronic;
+        return $type instanceof InvoiceType ? $type : InvoiceType::tryFrom((string) $type);
+    }
+
+    /** "Fattura elettronica" and "Nota di credito" go through the SdI: they need the recipient. */
+    private static function isSentToSdi(Get $get): bool
+    {
+        return in_array(self::type($get), [InvoiceType::Electronic, InvoiceType::CreditNote], true);
     }
 
     /**
@@ -127,7 +133,7 @@ class InvoiceForm
         return Grid::make(3)
             ->columnSpanFull()
             ->extraAttributes(['class' => 'gest-einvoice-fields'])
-            ->visible(fn (Get $get) => self::isElectronic($get))
+            ->visible(fn (Get $get) => self::isSentToSdi($get))
             ->schema([
                 Select::make('client_type')
                     ->label('Tipo cliente')
@@ -136,12 +142,12 @@ class InvoiceForm
                     ->selectablePlaceholder(false)
                     ->live()
                     ->hintIcon(Heroicon::QuestionMarkCircle, tooltip: 'Specifica la tipologia di cliente.')
-                    ->required(fn (Get $get) => self::isElectronic($get)),
+                    ->required(fn (Get $get) => self::isSentToSdi($get)),
                 TextInput::make('recipient_code')
                     ->label('Codice destinatario')
                     ->placeholder(fn (Get $get) => $get('client_type') === 'public_administration' ? 'Es. UFXXXX' : 'Es. 0000000')
                     ->hintIcon(Heroicon::QuestionMarkCircle, tooltip: 'Il codice destinatario contiene 6 caratteri per la PA e 7 per i privati.')
-                    ->required(fn (Get $get) => self::isElectronic($get))
+                    ->required(fn (Get $get) => self::isSentToSdi($get))
                     ->rule(fn (Get $get) => $get('client_type') === 'public_administration' ? 'regex:/^[A-Za-z0-9]{6}$/' : 'regex:/^[A-Za-z0-9]{7}$/')
                     ->validationMessages(['regex' => fn () => 'Il codice destinatario ha 7 caratteri (6 per la pubblica amministrazione).'])
                     ->dehydrateStateUsing(fn (?string $state) => filled($state) ? strtoupper(trim($state)) : null),
@@ -151,13 +157,27 @@ class InvoiceForm
                     ->email()
                     ->maxLength(255)
                     ->hintIcon(Heroicon::QuestionMarkCircle, tooltip: 'Indirizzo di posta elettronica certificata del destinatario.'),
+
+                // "Nota di credito": the invoice it corrects.
+                TextInput::make('reference_number')
+                    ->label(FormHelpers::optional('Num ft. riferimento'))
+                    ->placeholder('Es. 01/2022')
+                    ->maxLength(30)
+                    ->hintIcon(Heroicon::QuestionMarkCircle, tooltip: 'Indicare il numero della fattura di riferimento')
+                    ->visible(fn (Get $get) => self::type($get) === InvoiceType::CreditNote),
+                self::date('reference_date', 'Data ft. riferimento')
+                    ->label(FormHelpers::optional('Data ft. riferimento'))
+                    ->hintIcon(Heroicon::QuestionMarkCircle, tooltip: 'Indicare la data della fattura di riferimento.')
+                    ->beforeOrEqual('issued_on')
+                    ->validationMessages(['before_or_equal' => 'La fattura di riferimento non può essere successiva alla nota di credito.'])
+                    ->visible(fn (Get $get) => self::type($get) === InvoiceType::CreditNote),
             ]);
     }
 
     /** The recipient of the patient, when the invoice becomes electronic or the patient changes (empty fields only). */
     private static function fillRecipient(Get $get, Set $set, bool $patientChanged = false): void
     {
-        if (! self::isElectronic($get) || ! ($patient = Patient::find($get('patient_id')))) {
+        if (! self::isSentToSdi($get) || ! ($patient = Patient::find($get('patient_id')))) {
             return;
         }
 

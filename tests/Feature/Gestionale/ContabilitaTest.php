@@ -276,6 +276,37 @@ class ContabilitaTest extends TestCase
     }
 
     #[Test]
+    public function aCreditNoteAlsoAsksForTheInvoiceItRefersTo(): void
+    {
+        $this->patient->update(['recipient_code' => 'ABC1234']);
+
+        $page = Livewire::test(CreateInvoice::class)
+            ->fillForm(['patient_id' => $this->patient->id, 'type' => 'electronic'])
+            ->assertDontSee('Num ft. riferimento')
+            ->fillForm(['type' => 'credit_note'])
+            ->assertSee(['Tipo cliente', 'Codice destinatario', 'PEC destinatario', 'Num ft. riferimento', 'Es. 01/2022', 'Data ft. riferimento', 'Indicare il numero della fattura di riferimento', 'Indicare la data della fattura di riferimento.'])
+            ->assertSchemaStateSet(['recipient_code' => 'ABC1234'])
+            ->fillForm(fn (array $state) => ['items' => array_map(fn () => ['description' => 'Terapia manuale', 'quantity' => '1', 'discount' => '0'], $state['items'])]);
+
+        // Optional; not after the credit note.
+        $page->fillForm(['reference_number' => '3/2026', 'reference_date' => '2026-12-01'])->call('create')->assertHasFormErrors(['reference_date']);
+        $page->fillForm(['reference_date' => '2026-11-02'])->call('create')->assertHasNoFormErrors();
+
+        $note = Invoice::invoices()->sole();
+        $this->assertSame(['3/2026', '2026-11-02', 'ABC1234'], [$note->reference_number, $note->reference_date->format('Y-m-d'), $note->customer['recipient_code']]);
+        // On the PDF.
+        $data = null;
+        \Illuminate\Support\Facades\View::composer('pdf.proforma', function ($view) use (&$data) { $data ??= $view->getData(); });
+        \App\Services\Gestionale\ProformaPdf::render($note);
+        $html = view('pdf.proforma', $data)->render();
+        $this->assertStringContainsString('Nota di credito', $html);
+        $this->assertStringContainsString('3/2026 del 02-11-2026', $html);
+
+        // Not on a fattura sanitaria.
+        Livewire::test(CreateInvoice::class)->fillForm(['type' => 'health'])->assertDontSee(['Num ft. riferimento', 'Codice destinatario']);
+    }
+
+    #[Test]
     public function numbersAreUniquePerYearAndRequiredFieldsAreChecked(): void
     {
         $this->invoice(['number' => 1]);
