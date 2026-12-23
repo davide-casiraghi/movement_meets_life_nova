@@ -4,10 +4,12 @@ namespace App\Filament\Resources\Invoices\Pages;
 
 use App\Filament\Pages\Contabilita;
 use App\Filament\Resources\Invoices\InvoiceResource;
+use App\Models\Invoice;
 use App\Models\Patient;
 use App\Services\Gestionale\InvoiceCalculator;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Support\Icons\Heroicon;
 
@@ -41,6 +43,53 @@ class CreateInvoice extends CreateRecord
     protected function getFormActions(): array
     {
         return [];
+    }
+
+    /**
+     * "Duplica" of Contabilità (?duplica=id): the form filled as that invoice, with the number and
+     * the date of a new one, not paid. Nothing is saved until "Crea documento".
+     */
+    protected function afterFill(): void
+    {
+        $source = Invoice::query()->invoices()->with('items')->find(request()->integer('duplica'));
+
+        if (! $source || ! auth()->user()->can('view', $source)) {
+            return;
+        }
+
+        $copy = $source->only([
+            'patient_id', 'type', 'payment_method', 'tax_regime', 'pension_fund',
+            'contribution_enabled', 'contribution_included', 'stamp_enabled', 'stamp_charged_to_issuer', 'stamp_virtual',
+            'withholding_enabled', 'withholding_type', 'withholding_reason',
+            'bank_name', 'bank_holder', 'iban', 'bic', 'central_text', 'notes',
+        ]);
+        $decimal = fn ($value) => rtrim(rtrim(number_format((float) $value, 2, ',', ''), '0'), ',') ?: '0';
+
+        $this->form->fill([
+            ...$this->form->getRawState(),
+            ...array_map(fn ($value) => $value instanceof \BackedEnum ? $value->value : $value, $copy),
+            'contribution_rate' => $decimal($source->contribution_rate),
+            'stamp_amount' => number_format((float) $source->stamp_amount, 2, ',', ''),
+            'withholding_rate' => $decimal($source->withholding_rate),
+            'withholding_base' => $source->withholding_base !== null ? number_format((float) $source->withholding_base, 2, ',', '') : null,
+            'causals' => array_values($source->causals ?? []) ?: [''],
+            'paid' => false,
+            'paid_on' => null,
+            'due_on' => null,
+        ]);
+
+        // The lines after fill(): a repeater with a relationship fills itself from it (none on a new invoice).
+        $this->data['items'] = $source->items->sortBy('position')->values()->mapWithKeys(fn ($item) => [(string) \Illuminate\Support\Str::uuid() => [
+                'service_id' => $item->service_id,
+                'description' => $item->description,
+                'unit_price' => number_format((float) $item->unit_price, 2, ',', ''),
+                'quantity' => $decimal($item->quantity),
+                'discount' => $decimal($item->discount),
+                'vat_code' => $item->vat_code instanceof \BackedEnum ? $item->vat_code->value : $item->vat_code,
+                'total' => null,
+            ]])->all();
+
+        Notification::make()->title('Copia della fattura '.$source->display_number)->body('Controlla i dati e clicca "Crea documento" per salvarla.')->info()->send();
     }
 
     protected function mutateFormDataBeforeCreate(array $data): array

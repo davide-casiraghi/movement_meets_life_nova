@@ -11,8 +11,10 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Str;
 
 /**
- * The PDF of a proforma: header with number and date, practice and patient,
- * the lines, the totals, the "dicitura centrale", payment and bank details.
+ * The PDF of a proforma or of an invoice ("Apri PDF", "Invia fattura"; for an electronic invoice
+ * a courtesy copy, the invoice being the XML of the SdI): header with the name of the document,
+ * number and date, practice and patient, the lines, the totals, the "dicitura centrale",
+ * payment and bank details.
  */
 class ProformaPdf
 {
@@ -36,6 +38,7 @@ class ProformaPdf
 
         return Pdf::loadView('pdf.proforma', [
             'proforma' => $proforma,
+            'title' => self::title($proforma),
             'practitioner' => trim($studio['title'].' '.($studio['practitioner'] ?: auth()->user()?->getFilamentName())),
             'studio' => $studio,
             'email' => $studio['email'] ?: auth()->user()?->email,
@@ -53,15 +56,21 @@ class ProformaPdf
             'withholding' => (float) $proforma->withholding_amount > 0 ? self::money($proforma->withholding_amount) : null,
             'netDue' => self::money($proforma->net_due),
             'logo' => Studio::logoDataUri(),
-            'footer' => Studio::footerOnProforma() ? Studio::footerText() : null,
+            'footer' => ! $proforma->isProforma() || Studio::footerOnProforma() ? Studio::footerText() : null,
             'tsOpposition' => $proforma->patient && ! $proforma->patient->ts_transmission,
         ])->setPaper('a4')->output();
     }
 
-    /** "proforma-1-2026-casiraghi-fiorenzo.pdf" */
+    /** "Proforma", "Fattura sanitaria", "Fattura elettronica", "Nota di credito" */
+    public static function title(Invoice $document): string
+    {
+        return $document->isProforma() ? 'Proforma' : $document->type->getLabel();
+    }
+
+    /** "proforma-1-2026-casiraghi-fiorenzo.pdf", "fattura-sanitaria-3-2026-rossi-mario.pdf" */
     public static function filename(Invoice $proforma): string
     {
-        return Str::slug("proforma {$proforma->number} {$proforma->year} ".($proforma->customer['name'] ?? '')).'.pdf';
+        return Str::slug(self::title($proforma)." {$proforma->number} {$proforma->year} ".($proforma->customer['name'] ?? '')).'.pdf';
     }
 
     public static function money(mixed $amount): string

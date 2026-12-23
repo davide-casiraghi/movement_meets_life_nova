@@ -118,6 +118,9 @@ class GestionalePanelProvider extends PanelProvider
                 Route::get('/contabilita/proforma/{invoice}/pdf', ProformaPdfController::class)
                     ->whereNumber('invoice')
                     ->name('proforma.pdf');
+                Route::get('/contabilita/fatture/{invoice}/pdf', \App\Http\Controllers\Gestionale\InvoicePdfController::class)
+                    ->whereNumber('invoice')
+                    ->name('invoice.pdf');
                 Route::get('/pazienti/{patient}/appuntamenti/stampa', PatientAppointmentsPrintController::class)
                     ->whereNumber('patient')
                     ->name('patient-appointments.print');

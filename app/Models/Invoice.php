@@ -120,6 +120,12 @@ class Invoice extends Model implements ContainsHealthData
         return (int) static::query()->where('kind', $kind)->where('year', $year)->max('number') + 1;
     }
 
+    /** The last number of its year (and kind): the only invoice that can be deleted. */
+    public function isLastOfItsYear(): bool
+    {
+        return (int) $this->number === (int) static::query()->where('kind', $this->kind)->where('year', $this->year)->max('number');
+    }
+
     public static function numberTaken(int $year, int $number, string $kind = self::KIND_INVOICE): bool
     {
         return static::query()->where('kind', $kind)->where('year', $year)->where('number', $number)->exists();

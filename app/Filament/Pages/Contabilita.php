@@ -474,6 +474,35 @@ class Contabilita extends Page implements HasTable
                     ->weight('bold')
                     ->sortable(),
             ])
+            ->recordActions([
+                ActionGroup::make([
+                    Action::make('openInvoicePdf')
+                        ->label('Apri PDF')
+                        ->icon(Heroicon::DocumentText)
+                        ->url(fn (Invoice $record) => ProformaActions::invoicePdfUrl($record))
+                        ->openUrlInNewTab(),
+                    ProformaActions::sendInvoice('sendInvoice'),
+                    // "Nuova fattura" filled as this one (number and date of today): saved only with "Crea documento".
+                    Action::make('duplicateInvoice')
+                        ->label('Duplica')
+                        ->icon(Heroicon::DocumentDuplicate)
+                        ->visible(fn () => auth()->user()->can('create', Invoice::class))
+                        ->url(fn (Invoice $record) => InvoiceResource::getUrl('create', ['duplica' => $record->getKey()])),
+                    // Only the last invoice of its year: the others are cancelled with a credit note.
+                    DeleteAction::make('deleteInvoice')
+                        ->label('Elimina')
+                        ->authorize(fn () => true)
+                        ->disabled(fn (Invoice $record) => ! auth()->user()->can('delete', $record))
+                        ->tooltip(fn (Invoice $record) => auth()->user()->can('delete', $record) ? null : "Puoi eliminare solo l'ultima fattura dell'anno: per le altre emetti una nota di credito.")
+                        ->modalHeading(fn (Invoice $record) => "Eliminare la fattura {$record->display_number}?")
+                        ->modalDescription("L'eliminazione è definitiva. Il numero tornerà libero per la prossima fattura.")
+                        ->action(function (Invoice $record): void {
+                            abort_unless(auth()->user()->can('delete', $record), 403);
+                            $record->delete();
+                            Notification::make()->title("Fattura {$record->display_number} eliminata")->success()->send();
+                        }),
+                ])->icon(Heroicon::EllipsisVertical)->color('gray'),
+            ])
             ->defaultSort('issued_on', 'desc')
             ->searchPlaceholder('Cerca cliente...')
             ->paginated([10, 25, 50, 100])

@@ -101,6 +101,7 @@ class InvoiceForm
                     ->visible(fn (Get $get) => (bool) $get('paid')),
                 self::date('due_on', 'Termine ultimo pagamento')
                     ->label(FormHelpers::optional('Termine ultimo pagamento'))
+                    ->hintIcon(Heroicon::InformationCircle, tooltip: 'Per i pagamenti che vengono fatti dopo la fattura come bonifico o assegno.')
                     ->afterOrEqual('issued_on'),
             ]);
     }
@@ -117,6 +118,7 @@ class InvoiceForm
                 self::issuedOn(Invoice::KIND_PROFORMA),
                 self::date('due_on', 'Termine ultimo pagamento')
                     ->label(FormHelpers::optional('Termine ultimo pagamento'))
+                    ->hintIcon(Heroicon::InformationCircle, tooltip: 'Per i pagamenti che vengono fatti dopo la fattura come bonifico o assegno.')
                     ->afterOrEqual('issued_on'),
                 Select::make('payment_method')
                     ->label('Metodo pagamento')
@@ -376,7 +378,7 @@ class InvoiceForm
 
     private static function bank()
     {
-        return PatientForm::darkSection('Coordinate bancarie', "Riferimenti bancarie dell'attività", Heroicon::BuildingLibrary)
+        return PatientForm::darkSection('Coordinate bancarie', "Riferimenti bancarie dell'attività (se paga con bonifico)", Heroicon::BuildingLibrary)
             ->collapsed()
             ->columns(4)
             ->schema([

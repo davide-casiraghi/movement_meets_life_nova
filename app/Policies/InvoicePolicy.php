@@ -28,9 +28,12 @@ class InvoicePolicy
         return $user->canAccessAccounting();
     }
 
-    /** Issued invoices are never deleted (a credit note cancels them); a proforma can be. */
+    /**
+     * A proforma can be deleted; an invoice only when it is the last of its year (the numbering
+     * stays without gaps): the others are cancelled with a credit note.
+     */
     public function delete(User $user, Invoice $invoice): bool
     {
-        return $user->canAccessAccounting() && $invoice->isProforma();
+        return $user->canAccessAccounting() && ($invoice->isProforma() || $invoice->isLastOfItsYear());
     }
 }

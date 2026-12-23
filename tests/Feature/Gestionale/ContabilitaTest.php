@@ -8,6 +8,7 @@ use App\Enums\VatCode;
 use App\Enums\WithholdingReason;
 use App\Enums\WithholdingType;
 use App\Filament\Pages\Contabilita;
+use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Filament\Resources\Invoices\Pages\CreateInvoice;
 use App\Filament\Resources\Invoices\Pages\CreateProforma;
 use App\Filament\Support\ProformaActions;
@@ -204,8 +205,9 @@ class ContabilitaTest extends TestCase
             ->callTableAction('delete', $copy);
         $this->assertModelMissing($copy);
 
-        // An invoice is never deleted, and has no proforma PDF.
+        // An invoice that is not the last of its year is never deleted, and has no proforma PDF.
         $invoice = $this->invoice(['number' => 1]);
+        $this->invoice(['number' => 2]);
         $this->assertFalse(auth()->user()->can('delete', $invoice));
         $this->get(ProformaActions::pdfUrl($invoice))->assertNotFound();
     }
@@ -490,6 +492,78 @@ class ContabilitaTest extends TestCase
         $this->actingAs(User::factory()->create());
 
         $this->get(Contabilita::getUrl())->assertForbidden();
+    }
+
+    #[Test]
+    public function theNewInvoiceExplainsTheDueDateAndTheBankDetails(): void
+    {
+        Livewire::test(CreateInvoice::class)
+            ->assertSee(['Termine ultimo pagamento', 'Per i pagamenti che vengono fatti dopo la fattura come bonifico o assegno.', "Riferimenti bancarie dell'attività (se paga con bonifico)"]);
+    }
+
+    #[Test]
+    public function anInvoiceHasTheMenuWithPdfSendDuplicateAndDelete(): void
+    {
+        Mail::fake();
+        $first = $this->invoice(['number' => 1, 'total' => 50, 'paid' => true, 'paid_on' => '2026-11-10', 'customer' => ['name' => 'Rossi Mario', 'email' => 'mario@example.test']]);
+        $first->items()->create(['description' => 'Terapia manuale', 'unit_price' => 48.08, 'quantity' => 1.5, 'vat_code' => 'N2.2', 'total' => 72.12]);
+        $last = $this->invoice(['number' => 2, 'total' => 50]);
+
+        $page = Livewire::test(Contabilita::class)
+            ->assertTableActionVisible('openInvoicePdf', $first)
+            ->assertTableActionVisible('sendInvoice', $first)
+            ->assertTableActionVisible('duplicateInvoice', $first)
+            ->assertTableActionHasUrl('duplicateInvoice', InvoiceResource::getUrl('create', ['duplica' => $first->id]), $first)
+            // Only the last invoice of the year can be deleted.
+            ->assertTableActionDisabled('deleteInvoice', $first)
+            ->assertTableActionEnabled('deleteInvoice', $last);
+
+        // "Apri PDF": the PDF of the invoice, with its name.
+        $this->get(ProformaActions::invoicePdfUrl($first))->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('Content-Disposition', 'inline; filename="fattura-sanitaria-1-2026-rossi-mario.pdf"');
+        $this->assertSame('Fattura sanitaria', \App\Services\Gestionale\ProformaPdf::title($first));
+        $this->get(ProformaActions::invoicePdfUrl($this->invoice(['kind' => 'proforma', 'number' => 1])))->assertNotFound();
+
+        // "Invia fattura": by email with the PDF.
+        $page->mountTableAction('sendInvoice', $first)
+            ->assertTableActionDataSet(['email' => 'mario@example.test'])
+            ->setTableActionData(['email' => 'altro@example.test'])
+            ->callMountedTableAction()
+            ->assertHasNoTableActionErrors()
+            ->assertNotified('Fattura 1/2026 inviata');
+        Mail::assertSent(\App\Mail\InvoiceMail::class, fn ($mail) => $mail->hasTo('altro@example.test') && $mail->number === '1/2026' && $mail->title === 'Fattura sanitaria');
+        $this->assertNotNull($first->fresh()->sent_at);
+        $this->assertDatabaseHas('access_logs', ['event' => 'invoice_sent', 'subject_id' => $this->patient->id]);
+
+        // "Duplica": "Nuova fattura" filled as the invoice, with the next number, today, not paid; nothing saved.
+        Livewire::withQueryParams(['duplica' => $first->id])->test(CreateInvoice::class)
+            ->assertNotified('Copia della fattura 1/2026')
+            ->assertSchemaStateSet([
+                'patient_id' => $this->patient->id,
+                'number' => 3,
+                'paid' => false,
+                'paid_on' => null,
+            ])
+            ->tap(function ($test) {
+                $this->assertSame([['service_id' => null, 'description' => 'Terapia manuale', 'unit_price' => '48,08', 'quantity' => '1,5', 'discount' => '0', 'vat_code' => 'N2.2', 'total' => null]], array_values($test->instance()->data['items']));
+                // Not saved until "Crea documento".
+                $this->assertSame(2, Invoice::invoices()->count());
+            })
+            ->call('create')
+            ->assertHasNoFormErrors();
+        $copy = Invoice::invoices()->where('number', 3)->firstOrFail();
+        $this->assertFalse($copy->paid);
+        $this->assertSame(1, $copy->items()->count());
+        $this->assertSame('1.50', $copy->items()->first()->quantity);
+        $copy->delete();
+
+        // "Elimina": the last one; the others are refused.
+        $page->callTableAction('deleteInvoice', $last)->assertNotified('Fattura 2/2026 eliminata');
+        $this->assertModelMissing($last);
+        $this->assertSame(2, Invoice::nextNumber(2026));
+        // After the deletion, 1/2026 is the last: it can be deleted now.
+        $this->assertTrue(auth()->user()->can('delete', $first->fresh()));
     }
 
     private function invoice(array $attributes): Invoice

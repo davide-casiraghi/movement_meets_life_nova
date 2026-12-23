@@ -1,9 +1,9 @@
-{{-- PDF of a proforma (dompdf): see App\Services\Gestionale\ProformaPdf. --}}
+{{-- PDF of a proforma or an invoice (dompdf): see App\Services\Gestionale\ProformaPdf. --}}
 <!doctype html>
 <html lang="it">
 <head>
     <meta charset="utf-8">
-    <title>Proforma {{ $proforma->display_number }}</title>
+    <title>{{ $title }} {{ $proforma->display_number }}</title>
     <style>
         @page { margin: 48px 46px 40px 46px; }
         body { font-family: Helvetica, Arial, sans-serif; font-size: 11.5px; line-height: 1.3; color: #111; }
@@ -36,7 +36,7 @@
         <tr>
             <td style="width: 50%">
                 <table style="width: 250px">
-                    <tr><td>Proforma</td><td style="text-align: right">{{ $proforma->display_number }}</td></tr>
+                    <tr><td>{{ $title }}</td><td style="text-align: right">{{ $proforma->display_number }}</td></tr>
                     <tr><td>Data</td><td style="text-align: right">{{ $proforma->issued_on->format('d-m-Y') }}</td></tr>
                 </table>
             </td>

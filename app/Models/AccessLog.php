@@ -31,6 +31,7 @@ class AccessLog extends Model
         'two_factor_reset' => 'Due fattori azzerati',
         'form_generated' => 'Modulo generato',
         'proforma_sent' => 'Proforma inviato',
+        'invoice_sent' => 'Fattura inviata',
         'consent_granted' => 'Consenso concesso',
         'consent_revoked' => 'Consenso revocato',
         'unpaid_sessions_viewed' => 'Sedute da saldare aperte',
