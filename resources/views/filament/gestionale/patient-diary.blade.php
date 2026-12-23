@@ -47,6 +47,9 @@
                                     </div>
                                     <div class="gest-dy-actions" x-data="{ open: false }" x-on:click.outside="open = false">
                                         @can('update', $note)
+                                            <button type="button" class="gest-dy-btn" x-on:click="note = {{ $note->id }}; number = {{ $note->number }}; dialog = 'reasoning'">
+                                                <x-filament::icon icon="heroicon-o-light-bulb" class="gest-icon-xs" /> Ragionamento clinico
+                                            </button>
                                             <button type="button" class="gest-dy-btn" wire:click="editNote({{ $note->id }})">
                                                 <x-filament::icon icon="heroicon-s-pencil" class="gest-icon-xs" /> Modifica
                                             </button>
@@ -73,6 +76,24 @@
                                     </div>
                                 </header>
                                 <div class="gest-dy-body">{!! \App\Support\TemplateHtml::sanitize($note->body) !!}</div>
+                                @if ($note->hasReasoning())
+                                    {{-- "Ragionamento clinico": only the texts written. --}}
+                                    <section class="gest-dy-reasoning" aria-label="Ragionamento clinico">
+                                        <h4><x-filament::icon icon="heroicon-o-light-bulb" class="gest-icon-xs" /> Ragionamento clinico</h4>
+                                        <dl>
+                                            @foreach (\App\Models\TreatmentNote::REASONING as $field => [$label])
+                                                @if (filled($note->{$field}))
+                                                    <dt>{{ $label }}</dt>
+                                                    @if ($field === \App\Models\TreatmentNote::REASONING_EDITOR)
+                                                        <dd class="gest-dy-body">{!! \App\Support\TemplateHtml::sanitize($note->{$field}) !!}</dd>
+                                                    @else
+                                                        <dd>{{ $note->{$field} }}</dd>
+                                                    @endif
+                                                @endif
+                                            @endforeach
+                                        </dl>
+                                    </section>
+                                @endif
                             </article>
                         @endif
                     </li>
@@ -89,6 +110,62 @@
             <div class="gest-dy-confirm-buttons">
                 <button type="button" class="gest-dy-confirm-cancel" x-on:click="dialog = null">Annulla</button>
                 <button type="button" class="gest-dy-confirm-ok" x-on:click="dialog = null; $wire.deleteNote(note)">Sì, elimina</button>
+            </div>
+        </div>
+    </div>
+
+    {{-- "Ragionamento clinico": three texts of the treatment, to plan the next session. --}}
+    <div class="gest-pa-dialog-backdrop" x-show="dialog === 'reasoning'" x-cloak>
+        <div class="gest-dy-confirm gest-dy-send gest-dy-reasoning-dialog" role="dialog" aria-modal="true" aria-labelledby="gest-dy-reasoning-title" x-on:click.outside="if (! saving) dialog = null"
+             x-data="{
+                texts: {}, loading: false, saving: false,
+                init() { $watch('dialog', async (value) => {
+                    if (value !== 'reasoning') { return; }
+                    this.texts = {};
+                    this.loading = true;
+                    this.texts = await $wire.clinicalReasoning(note);
+                    Alpine.$data(this.$refs.next.firstElementChild).load(this.texts.reasoning_next);
+                    this.loading = false;
+                    this.$nextTick(() => this.$refs.first.focus());
+                }); },
+                async save() {
+                    if (this.saving || this.loading) { return; }
+                    this.saving = true;
+                    const saved = await $wire.saveClinicalReasoning(note, { ...this.texts, reasoning_next: Alpine.$data(this.$refs.next.firstElementChild).html() });
+                    this.saving = false;
+                    if (saved) { dialog = null; }
+                },
+             }">
+            <h2 id="gest-dy-reasoning-title">Ragionamento clinico · trattamento n° <span x-text="number"></span></h2>
+            <p class="gest-dy-send-loading" x-show="loading" x-cloak><x-filament::loading-indicator class="gest-icon-sm" /> Carico…</p>
+            <div class="gest-dy-send-message" x-show="! loading">
+                @foreach (\App\Models\TreatmentNote::REASONING as $field => [$label, $hint])
+                    @if ($field === \App\Models\TreatmentNote::REASONING_EDITOR)
+                        {{-- "Prossima seduta": the editor of the diary, with its buttons. --}}
+                        <div class="gest-dy-send-field">
+                            <span id="gest-dy-reasoning-next">{{ $label }}</span>
+                            <small>{{ $hint }}</small>
+                            <div x-ref="next"><div class="gest-dy-reasoning-editor" x-data="gestNoteEditor(null, null, '', false)" x-on:click.outside="menu = null">
+                                <div class="gest-dy-frame">
+                                    @include('filament.gestionale.patient-diary-toolbar')
+                                    <div x-ref="area" wire:ignore class="gest-dy-area gest-dy-body" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="gest-dy-reasoning-next" spellcheck="true" x-on:input="changed()"></div>
+                                </div>
+                            </div></div>
+                        </div>
+                    @else
+                        <label class="gest-dy-send-field">{{ $label }}
+                            <small>{{ $hint }}</small>
+                            <textarea rows="3" x-model="texts.{{ $field }}" maxlength="{{ \App\Models\TreatmentNote::REASONING_MAX }}" @if ($loop->first) x-ref="first" @endif></textarea>
+                        </label>
+                    @endif
+                @endforeach
+            </div>
+            <div class="gest-dy-confirm-buttons">
+                <button type="button" class="gest-dy-confirm-cancel" x-on:click="dialog = null" x-bind:disabled="saving">Annulla</button>
+                <button type="button" class="gest-dy-send-btn" x-on:click="save()" x-bind:disabled="saving || loading">
+                    <x-filament::loading-indicator class="gest-icon-sm" x-show="saving" x-cloak />
+                    <span x-text="saving ? 'Salvataggio…' : 'Salva'"></span>
+                </button>
             </div>
         </div>
     </div>

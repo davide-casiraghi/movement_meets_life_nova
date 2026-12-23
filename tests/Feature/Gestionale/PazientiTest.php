@@ -666,6 +666,57 @@ class PazientiTest extends TestCase
     }
 
     #[Test]
+    public function ragionamentoClinicoKeepsThreeEncryptedTextsOfATreatment(): void
+    {
+        $patient = Patient::factory()->create();
+        $note = \App\Models\TreatmentNote::create(['patient_id' => $patient->id, 'number' => 1, 'treated_on' => '2026-12-01', 'body' => '<p>seduta</p>']);
+
+        $page = Livewire::withQueryParams(['tab' => 'diario'])
+            ->test(ViewPatient::class, ['record' => $patient->getRouteKey()])
+            ->assertSee(['Ragionamento clinico', 'Ipotesi attuale', 'Cosa penso stia succedendo.', 'Risposta al trattamento', 'Cosa è cambiato dopo la seduta.', 'Prossima seduta', 'Cosa rivalutare, proseguire o modificare.'])
+            // Nothing written yet: no box under the treatment.
+            ->assertDontSeeHtml('class="gest-dy-reasoning"');
+
+        $this->assertSame(['reasoning_hypothesis' => '', 'reasoning_response' => '', 'reasoning_next' => ''], $page->instance()->clinicalReasoning($note->id));
+
+        $page->call('saveClinicalReasoning', $note->id, [
+            'reasoning_hypothesis' => "  Lombalgia meccanica\r\nda carico  ",
+            'reasoning_response' => '',
+            'reasoning_next' => '<p>Rivalutare flessione <b>anca</b><script>alert(1)</script></p>',
+        ])
+            ->assertNotified('Ragionamento clinico salvato')
+            ->assertSeeHtml('class="gest-dy-reasoning"')
+            ->assertSeeInOrder(['seduta', 'Ipotesi attuale', 'Lombalgia meccanica', 'da carico', 'Prossima seduta', 'Rivalutare flessione'], false)
+            // "Prossima seduta" is written with the editor of the diary: formatted, sanitized.
+            ->assertSeeHtml('<b>anca</b>')
+            ->assertDontSeeHtml('<script>alert(1)')
+            ->assertSee(['Grassetto', 'Elenco puntato', 'Evidenziatore']);
+
+        $note->refresh();
+        $this->assertSame("Lombalgia meccanica\nda carico", $note->reasoning_hypothesis);
+        $this->assertNull($note->reasoning_response);
+        $this->assertSame('<p>Rivalutare flessione <b>anca</b></p>', $note->reasoning_next);
+        // The editor left empty ("<p><br></p>"): removed.
+        $page->call('saveClinicalReasoning', $note->id, ['reasoning_hypothesis' => "Lombalgia meccanica\nda carico", 'reasoning_next' => '<p><br></p>']);
+        $this->assertNull($note->fresh()->reasoning_next);
+        // Encrypted in the database, never in JSON, and the change is in the access log (names only).
+        $row = \Illuminate\Support\Facades\DB::table('treatment_notes')->where('id', $note->id)->first();
+        $this->assertStringNotContainsString('Lombalgia', $row->reasoning_hypothesis);
+        $this->assertStringNotContainsString('Lombalgia', $note->toJson());
+        $this->assertTrue(AccessLog::where('event', 'updated')->where('subject_id', $note->id)->exists());
+
+        // Too long: refused, nothing changed.
+        $page->call('saveClinicalReasoning', $note->id, ['reasoning_next' => str_repeat('x', \App\Models\TreatmentNote::REASONING_MAX + 1)])
+            ->assertNotified('Prossima seduta: al massimo 5.000 caratteri');
+        $this->assertSame("Lombalgia meccanica\nda carico", $note->fresh()->reasoning_hypothesis);
+
+        // A treatment of another patient cannot be reached from this page.
+        $other = \App\Models\TreatmentNote::create(['patient_id' => Patient::factory()->create()->id, 'number' => 1, 'treated_on' => '2026-12-01', 'body' => '<p>altro</p>']);
+        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+        $page->call('saveClinicalReasoning', $other->id, ['reasoning_hypothesis' => 'x']);
+    }
+
+    #[Test]
     public function cancellaValutazioneDeletesAnEvaluationOrAScaleFromTheList(): void
     {
         $patient = Patient::factory()->create();

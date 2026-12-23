@@ -97,6 +97,46 @@ trait ManagesTreatmentDiary
         Notification::make()->title('Trattamento n° '.$note->number.' eliminato')->success()->send();
     }
 
+    /** "Ragionamento clinico": the three texts of a treatment, for its popup. */
+    public function clinicalReasoning(int $id): array
+    {
+        $note = $this->ownNote($id);
+        abort_unless(auth()->user()->can('view', $note), 403);
+
+        return collect(array_keys(TreatmentNote::REASONING))->mapWithKeys(fn (string $field) => [$field => (string) $note->{$field}])->all();
+    }
+
+    /** "Salva" of "Ragionamento clinico": the texts left empty are removed. True when saved. */
+    public function saveClinicalReasoning(int $id, array $texts): bool
+    {
+        $note = $this->ownNote($id);
+        abort_unless(auth()->user()->can('update', $note), 403);
+
+        $values = [];
+        foreach (TreatmentNote::REASONING as $field => [$label]) {
+            $text = trim(str_replace("\r\n", "\n", (string) ($texts[$field] ?? '')));
+            if ($field === TreatmentNote::REASONING_EDITOR) {
+                // HTML of the editor: sanitized; empty when there is no text; the limit counts the text only.
+                $text = TemplateHtml::sanitize(mb_substr($text, 0, 200_000));
+                $plain = trim(html_entity_decode(strip_tags($text)));
+                $text = $plain === '' ? '' : $text;
+            } else {
+                $plain = $text;
+            }
+            if (mb_strlen($plain) > TreatmentNote::REASONING_MAX) {
+                Notification::make()->title($label.': al massimo '.number_format(TreatmentNote::REASONING_MAX, 0, ',', '.').' caratteri')->danger()->send();
+
+                return false;
+            }
+            $values[$field] = $text === '' ? null : $text;
+        }
+
+        $note->update($values);
+        Notification::make()->title('Ragionamento clinico salvato')->success()->send();
+
+        return true;
+    }
+
     /** "Invia al paziente": the message and the email subject proposed, to be changed before sending. */
     public function noteMessage(int $id): array
     {

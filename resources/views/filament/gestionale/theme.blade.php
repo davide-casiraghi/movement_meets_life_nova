@@ -742,6 +742,15 @@
     .gest-dy-body ol { list-style: decimal; padding-left: 1.5rem; }
     .gest-dy-body a { color: var(--gest-accent); text-decoration: underline; }
     .gest-dy-body blockquote { margin-left: 2rem; }
+    .gest-dy-reasoning { margin-top: 0.75rem; padding: 0.6rem 0.8rem; border-left: 3px solid var(--gest-accent); border-radius: 0.35rem; background: #f5f3ff; }
+    .gest-dy-reasoning h4 { display: flex; align-items: center; gap: 0.3rem; margin-bottom: 0.35rem; font-size: 0.8rem; font-weight: 700; color: #4c1d95; }
+    .gest-dy-reasoning dt { margin-top: 0.35rem; font-size: 0.75rem; font-weight: 600; color: #4b5563; }
+    .gest-dy-reasoning dd { font-size: 0.9rem; line-height: 1.4; color: #374151; white-space: pre-line; overflow-wrap: anywhere; }
+    .gest-dy-reasoning-editor { font-weight: 400; }
+    .gest-dy-reasoning-editor .gest-dy-area { min-height: 8rem; max-height: 40vh; overflow-y: auto; }
+    .gest-dy-reasoning dd.gest-dy-body { white-space: normal; font-size: 0.9rem; }
+    .gest-dy-reasoning-dialog { max-height: calc(100vh - 2rem); overflow-y: auto; }
+    .gest-dy-send-field small { font-size: 0.75rem; font-weight: 400; color: #6b7280; }
     .gest-dy-editor { padding: 0.6rem; border: 1px solid #e5e7eb; border-radius: 0.6rem; background: #f9fafb; }
     .gest-dy-timeline + .gest-dy-editor, .gest-dy-editor + .gest-dy-timeline { margin-top: 1rem; }
     .gest-dy-editor-head { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.5rem; }

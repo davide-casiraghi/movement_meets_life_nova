@@ -5,7 +5,8 @@
 --}}
 <script>
     document.addEventListener('alpine:init', () => {
-        window.Alpine.data('gestNoteEditor', (id, date, html) => ({
+        /* autofocus false: an editor inside a popup ("Prossima seduta"), filled with load(). */
+        window.Alpine.data('gestNoteEditor', (id, date, html, autofocus = true) => ({
             id, date, range: null, dirty: false, empty: true, saving: false,
             block: 'p', size: '16px', menu: null, error: '',
 
@@ -24,8 +25,18 @@
                     }
                 };
                 document.addEventListener('selectionchange', this.onSelection);
-                this.$nextTick(() => this.$refs.area.focus());
+                if (autofocus) { this.$nextTick(() => this.$refs.area.focus()); }
             },
+
+            load(html) {
+                this.$refs.area.innerHTML = html || '<p><br></p>';
+                this.range = null;
+                this.menu = null;
+                this.dirty = false;
+                this.refreshEmpty();
+            },
+
+            html() { return this.empty ? '' : this.$refs.area.innerHTML; },
 
             destroy() { document.removeEventListener('selectionchange', this.onSelection); },
 
