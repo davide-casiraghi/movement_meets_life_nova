@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Invoices\Pages;
 
+use App\Enums\InvoiceType;
 use App\Filament\Pages\Contabilita;
 use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Models\Invoice;
@@ -51,6 +52,13 @@ class CreateInvoice extends CreateRecord
      */
     protected function afterFill(): void
     {
+        // "Crea Fattura" of a patient with "Fattura elettronica" as default type: their recipient.
+        $patient = Patient::find($this->data['patient_id'] ?? null);
+        if ($patient && ($this->data['type'] ?? null) === InvoiceType::Electronic->value) {
+            $this->data['recipient_code'] = $patient->recipient_code;
+            $this->data['recipient_pec'] = $patient->pec;
+        }
+
         $source = Invoice::query()->invoices()->with('items')->find(request()->integer('duplica'));
 
         if (! $source || ! auth()->user()->can('view', $source)) {
@@ -76,6 +84,9 @@ class CreateInvoice extends CreateRecord
             'paid' => false,
             'paid_on' => null,
             'due_on' => null,
+            'client_type' => $source->customer['client_type'] ?? 'private',
+            'recipient_code' => $source->customer['recipient_code'] ?? null,
+            'recipient_pec' => $source->customer['pec'] ?? null,
         ]);
 
         // The lines after fill(): a repeater with a relationship fills itself from it (none on a new invoice).
@@ -106,6 +117,13 @@ class CreateInvoice extends CreateRecord
             $data['withholding_base'] = InvoiceCalculator::number($data['withholding_base'] ?? 0);
         }
 
+        // "Fattura elettronica": the recipient written in the form (not columns: in the customer).
+        $electronic = ($data['type'] ?? null) === InvoiceType::Electronic->value || ($data['type'] ?? null) === InvoiceType::Electronic;
+        $recipient = $electronic
+            ? ['client_type' => $data['client_type'] ?? 'private', 'recipient_code' => $data['recipient_code'] ?? null, 'pec' => $data['recipient_pec'] ?? null]
+            : ['recipient_code' => $patient->recipient_code, 'pec' => $patient->pec];
+        unset($data['client_type'], $data['recipient_code'], $data['recipient_pec']);
+
         return [
             ...$data,
             'year' => CarbonImmutable::parse($data['issued_on'])->year,
@@ -117,8 +135,7 @@ class CreateInvoice extends CreateRecord
                 'name' => $patient->full_name,
                 'fiscal_code' => $patient->fiscal_code,
                 'vat_number' => $patient->vat_number,
-                'recipient_code' => $patient->recipient_code,
-                'pec' => $patient->pec,
+                ...$recipient,
                 'email' => $patient->email,
                 'address' => $patient->address,
                 'postal_code' => $patient->postal_code,

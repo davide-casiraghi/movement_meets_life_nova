@@ -377,6 +377,8 @@
     .gest-accounting-more-btn .fi-icon { color: #fff !important; }
     /* Its menu above the summary boxes ("Statistiche"). */
     .fi-header:has(.gest-accounting-more-btn) { position: relative; z-index: 30; }
+    /* "Fattura elettronica": the recipient below the general fields of Nuova fattura */
+    .gest-einvoice-fields { border-top: 1px solid #e5e7eb; padding-top: 1.5rem; margin-top: 0.5rem; }
     /* "Esporta documenti contabili" (accounting-export-modal) */
     .gest-export-modal .fi-modal-window { overflow: hidden; }
     .gest-export-modal .fi-modal-window:not(.fi-align-center) > .fi-modal-header { background: #1f2937; padding-block: 1.25rem; }

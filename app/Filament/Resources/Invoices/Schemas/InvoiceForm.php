@@ -76,6 +76,8 @@ class InvoiceForm
                     ->options(InvoiceType::class)
                     ->default(Studio::invoice('type'))
                     ->selectablePlaceholder(false)
+                    ->live()
+                    ->afterStateUpdated(fn (Get $get, Set $set) => self::fillRecipient($get, $set))
                     ->required(),
                 self::number(Invoice::KIND_INVOICE),
 
@@ -103,7 +105,67 @@ class InvoiceForm
                     ->label(FormHelpers::optional('Termine ultimo pagamento'))
                     ->hintIcon(Heroicon::InformationCircle, tooltip: 'Per i pagamenti che vengono fatti dopo la fattura come bonifico o assegno.')
                     ->afterOrEqual('issued_on'),
+                self::recipient(),
             ]);
+    }
+
+    public const CLIENT_TYPES = ['private' => 'Privato', 'public_administration' => 'Pubblica amministrazione'];
+
+    private static function isElectronic(Get $get): bool
+    {
+        $type = $get('type');
+
+        return ($type instanceof InvoiceType ? $type : InvoiceType::tryFrom((string) $type)) === InvoiceType::Electronic;
+    }
+
+    /**
+     * "Fattura elettronica": where the SdI delivers it. Filled from the patient (Cod. Destinatario, PEC);
+     * saved in the customer of the invoice (CreateInvoice), not in the patient.
+     */
+    private static function recipient(): Grid
+    {
+        return Grid::make(3)
+            ->columnSpanFull()
+            ->extraAttributes(['class' => 'gest-einvoice-fields'])
+            ->visible(fn (Get $get) => self::isElectronic($get))
+            ->schema([
+                Select::make('client_type')
+                    ->label('Tipo cliente')
+                    ->options(self::CLIENT_TYPES)
+                    ->default('private')
+                    ->selectablePlaceholder(false)
+                    ->live()
+                    ->hintIcon(Heroicon::QuestionMarkCircle, tooltip: 'Specifica la tipologia di cliente.')
+                    ->required(fn (Get $get) => self::isElectronic($get)),
+                TextInput::make('recipient_code')
+                    ->label('Codice destinatario')
+                    ->placeholder(fn (Get $get) => $get('client_type') === 'public_administration' ? 'Es. UFXXXX' : 'Es. 0000000')
+                    ->hintIcon(Heroicon::QuestionMarkCircle, tooltip: 'Il codice destinatario contiene 6 caratteri per la PA e 7 per i privati.')
+                    ->required(fn (Get $get) => self::isElectronic($get))
+                    ->rule(fn (Get $get) => $get('client_type') === 'public_administration' ? 'regex:/^[A-Za-z0-9]{6}$/' : 'regex:/^[A-Za-z0-9]{7}$/')
+                    ->validationMessages(['regex' => fn () => 'Il codice destinatario ha 7 caratteri (6 per la pubblica amministrazione).'])
+                    ->dehydrateStateUsing(fn (?string $state) => filled($state) ? strtoupper(trim($state)) : null),
+                TextInput::make('recipient_pec')
+                    ->label(FormHelpers::optional('PEC destinatario'))
+                    ->placeholder('destinatario@pec.it')
+                    ->email()
+                    ->maxLength(255)
+                    ->hintIcon(Heroicon::QuestionMarkCircle, tooltip: 'Indirizzo di posta elettronica certificata del destinatario.'),
+            ]);
+    }
+
+    /** The recipient of the patient, when the invoice becomes electronic or the patient changes (empty fields only). */
+    private static function fillRecipient(Get $get, Set $set, bool $patientChanged = false): void
+    {
+        if (! self::isElectronic($get) || ! ($patient = Patient::find($get('patient_id')))) {
+            return;
+        }
+
+        foreach (['recipient_code' => $patient->recipient_code, 'recipient_pec' => $patient->pec] as $field => $value) {
+            if ($patientChanged || blank($get($field))) {
+                $set($field, $value);
+            }
+        }
     }
 
     /** "Generali" of a proforma: no document type nor payment, "Accettato" instead. */
@@ -149,6 +211,8 @@ class InvoiceForm
             // "Crea Fattura" / "Crea proforma" of the patient page: ?patient=<id>.
             ->default(fn () => Patient::whereKey(request()->integer('patient'))->value('id'))
             ->searchable()
+            ->live()
+            ->afterStateUpdated(fn (Get $get, Set $set) => self::fillRecipient($get, $set, patientChanged: true))
             ->required();
     }
 

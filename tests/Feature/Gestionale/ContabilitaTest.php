@@ -246,6 +246,36 @@ class ContabilitaTest extends TestCase
     }
 
     #[Test]
+    public function anElectronicInvoiceAsksWhereTheSdiDeliversIt(): void
+    {
+        $this->patient->update(['recipient_code' => 'ABC1234', 'pec' => 'rossi@pec.it']);
+
+        $page = Livewire::test(CreateInvoice::class)
+            ->assertDontSee('Codice destinatario')
+            ->fillForm(['patient_id' => $this->patient->id])
+            ->fillForm(['type' => 'electronic'])
+            ->assertSee(['Tipo cliente', 'Privato', 'Codice destinatario', 'PEC destinatario', 'destinatario@pec.it', 'Specifica la tipologia di cliente.', 'Il codice destinatario contiene 6 caratteri per la PA e 7 per i privati.', 'Indirizzo di posta elettronica certificata del destinatario.'])
+            // From the patient.
+            ->assertSchemaStateSet(['client_type' => 'private', 'recipient_code' => 'ABC1234', 'recipient_pec' => 'rossi@pec.it'])
+            ->fillForm(fn (array $state) => ['items' => array_map(fn () => ['description' => 'Terapia manuale', 'quantity' => '1', 'discount' => '0'], $state['items'])]);
+
+        // Required, 7 characters; 6 for the pubblica amministrazione.
+        $page->fillForm(['recipient_code' => ''])->call('create')->assertHasFormErrors(['recipient_code' => 'required']);
+        $page->fillForm(['recipient_code' => 'ABC12'])->call('create')->assertHasFormErrors(['recipient_code']);
+        $page->fillForm(['client_type' => 'public_administration', 'recipient_code' => 'ABC1234'])->call('create')->assertHasFormErrors(['recipient_code']);
+        $page->fillForm(['recipient_code' => 'uf3k2m', 'recipient_pec' => 'ente@pec.it'])->call('create')->assertHasNoFormErrors();
+
+        $invoice = Invoice::invoices()->sole();
+        $this->assertSame(['public_administration', 'UF3K2M', 'ente@pec.it'], [$invoice->customer['client_type'], $invoice->customer['recipient_code'], $invoice->customer['pec']]);
+        // The patient is not changed.
+        $this->assertSame('ABC1234', $this->patient->fresh()->recipient_code);
+
+        // Duplica: the same recipient.
+        Livewire::withQueryParams(['duplica' => $invoice->id])->test(CreateInvoice::class)
+            ->assertSchemaStateSet(['client_type' => 'public_administration', 'recipient_code' => 'UF3K2M', 'recipient_pec' => 'ente@pec.it']);
+    }
+
+    #[Test]
     public function numbersAreUniquePerYearAndRequiredFieldsAreChecked(): void
     {
         $this->invoice(['number' => 1]);
