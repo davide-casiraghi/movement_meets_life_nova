@@ -371,6 +371,59 @@
     .fi-resource-pazienti.fi-resource-view-record-page .gest-patient-invoice-btn .fi-icon,
     .fi-resource-pazienti.fi-resource-view-record-page .gest-patient-more-btn .fi-icon { color: #fff !important; }
     .fi-resource-pazienti.fi-resource-view-record-page .gest-patient-more-btn { padding-inline: 0.5rem; }
+    /* Contabilità: the dark ⋮ next to "Nuova fattura" */
+    .gest-accounting-more-btn { background: #1f2937 !important; color: #fff !important; box-shadow: none; padding-inline: 0.5rem; }
+    .gest-accounting-more-btn:hover { background: #374151 !important; }
+    .gest-accounting-more-btn .fi-icon { color: #fff !important; }
+    /* Its menu above the summary boxes ("Statistiche"). */
+    .fi-header:has(.gest-accounting-more-btn) { position: relative; z-index: 30; }
+    /* "Esporta documenti contabili" (accounting-export-modal) */
+    .gest-export-modal .fi-modal-window { overflow: hidden; }
+    .gest-export-modal .fi-modal-window:not(.fi-align-center) > .fi-modal-header { background: #1f2937; padding-block: 1.25rem; }
+    .gest-export-modal .fi-modal-heading { color: #fff; font-size: 1.25rem; }
+    .gest-export-modal .fi-modal-close-btn, .gest-export-modal .fi-modal-close-btn .fi-icon { color: #fff !important; }
+    .gest-export-modal .fi-modal-window:not(.fi-align-center) > .fi-modal-header + .fi-modal-content, .gest-export-modal .fi-modal-content { padding: 0; }
+    .gest-export-modal .fi-modal-footer { background: #f9fafb; border-top: 1px solid #f3f4f6; padding-block: 1rem; }
+    .gest-export-tabs { display: flex; gap: 0.5rem; border-bottom: 1px solid #e5e7eb; padding-inline: 1.5rem; }
+    .gest-export-tabs button { padding: 0.9rem 1.25rem 0.75rem; font-weight: 500; color: #6b7280; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+    .gest-export-tabs button.is-active { color: var(--primary-600); border-bottom-color: var(--primary-600); }
+    .gest-export-body { display: flex; flex-direction: column; gap: 1.5rem; padding: 1.5rem; }
+    .gest-export-label { display: block; font-size: 0.875rem; font-weight: 500; color: #111827; margin-bottom: 0.5rem; }
+    .gest-export-required { color: #dc2626; }
+    .gest-export-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .gest-export-choice { display: flex; align-items: center; gap: 0.85rem; padding: 1rem 1.25rem; border: 1px solid #e5e7eb; border-radius: 0.75rem; cursor: pointer; }
+    .gest-export-choice.is-selected { border: 2px solid var(--primary-600); background: #f5f5ff; padding: calc(1rem - 1px) calc(1.25rem - 1px); }
+    .gest-export-choice input, .gest-export-format input { accent-color: var(--primary-600); width: 1.1rem; height: 1.1rem; flex: none; }
+    .gest-export-choice-title { display: block; font-weight: 600; color: #111827; }
+    .gest-export-choice-text { display: block; font-size: 0.875rem; color: #6b7280; }
+    .gest-export-section { display: flex; align-items: center; gap: 1rem; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #6b7280; margin-bottom: 0.75rem; }
+    .gest-export-line { flex: 1; height: 1px; background: #e5e7eb; }
+    .gest-export-presets { display: flex; gap: 0.5rem; text-transform: none; letter-spacing: 0; }
+    .gest-export-presets button { padding: 0.4rem 0.85rem; border-radius: 0.5rem; background: #eef0ff; color: var(--primary-600); font-size: 0.9rem; font-weight: 500; }
+    .gest-export-presets button.is-active { background: var(--primary-600); color: #fff; }
+    .gest-export-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .gest-export-input { width: 100%; border: 1px solid #d1d5db; border-radius: 0.5rem; padding: 0.6rem 0.85rem; font-size: 0.95rem; color: #111827; background: #fff; }
+    .gest-export-input:focus { outline: 2px solid var(--primary-600); outline-offset: -1px; }
+    .gest-export-error { display: block; color: #dc2626; font-size: 0.8rem; margin-top: 0.35rem; }
+    .gest-export-formats { display: flex; flex-direction: column; gap: 0.75rem; }
+    .gest-export-format { display: flex; align-items: center; gap: 0.85rem; padding: 0.85rem 1.1rem; border: 1px solid #e5e7eb; border-radius: 0.6rem; cursor: pointer; }
+    .gest-export-format.is-selected { border-color: var(--primary-600); background: #f7f7ff; }
+    .gest-export-format.is-disabled { opacity: 0.5; cursor: not-allowed; }
+    .gest-export-format-name { font-weight: 600; color: #111827; min-width: 3rem; }
+    .gest-export-format-text { flex: 1; color: #4b5563; font-size: 0.9rem; }
+    .gest-export-format-ext { font-size: 0.8rem; color: #4b5563; background: #f3f4f6; border-radius: 0.35rem; padding: 0.15rem 0.5rem; }
+    .gest-export-footer { display: flex; justify-content: space-between; align-items: center; }
+    .gest-export-request { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.85rem 1.1rem; border: 1px solid #e5e7eb; border-radius: 0.6rem; }
+    .gest-export-request-title { font-weight: 600; color: #111827; }
+    .gest-export-request-text { font-size: 0.85rem; color: #6b7280; }
+    .gest-export-request-status { display: flex; align-items: center; gap: 0.75rem; flex: none; }
+    .gest-export-request-count { font-size: 0.85rem; color: #4b5563; }
+    .gest-export-badge { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; padding: 0.2rem 0.6rem; border-radius: 999px; background: #f3f4f6; color: #4b5563; }
+    .gest-export-badge.is-pending { background: #eef0ff; color: var(--primary-600); }
+    .gest-export-badge.is-failed { background: #fef2f2; color: #b91c1c; }
+    .gest-export-empty { text-align: center; color: #6b7280; padding: 1.5rem 0; }
+    .gest-export-note { font-size: 0.8rem; color: #9ca3af; }
+    @media (max-width: 640px) { .gest-export-choices, .gest-export-dates { grid-template-columns: 1fr; } .gest-export-section { flex-wrap: wrap; } }
     /* "Appuntamenti" tab of the patient page */
     .gest-pa { display: flex; flex-direction: column; gap: 0.9rem; max-width: 58rem; margin: 0 auto; width: 100%; }
     .gest-pa-bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }

@@ -32,6 +32,8 @@ class AccessLog extends Model
         'form_generated' => 'Modulo generato',
         'proforma_sent' => 'Proforma inviato',
         'invoice_sent' => 'Fattura inviata',
+        'accounting_export_requested' => 'Esportazione contabile richiesta',
+        'accounting_export_downloaded' => 'Esportazione contabile scaricata',
         'consent_granted' => 'Consenso concesso',
         'consent_revoked' => 'Consenso revocato',
         'unpaid_sessions_viewed' => 'Sedute da saldare aperte',

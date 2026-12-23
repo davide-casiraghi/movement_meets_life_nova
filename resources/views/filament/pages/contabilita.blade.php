@@ -75,4 +75,6 @@
             </div>
         @endif
     </div>
+
+    @include('filament.gestionale.accounting-export-modal')
 </x-filament-panels::page>

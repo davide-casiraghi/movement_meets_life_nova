@@ -55,6 +55,8 @@ class Kernel extends ConsoleKernel
 
         // Removes access log entries older than AccessLog::RETENTION_MONTHS.
         $schedule->command('model:prune', ['--model' => [AccessLog::class]])->monthly();
+        // Removes the files of "Esporta documenti contabili" after AccountingExport::DAYS days.
+        $schedule->command('model:prune', ['--model' => [\App\Models\AccountingExport::class]])->dailyAt('04:00')->evenInMaintenanceMode();
     }
 
     /**

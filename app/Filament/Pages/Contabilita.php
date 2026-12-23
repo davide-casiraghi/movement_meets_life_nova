@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Enums\ExpenseCategory;
+use App\Filament\Pages\Concerns\ManagesAccountingExports;
 use App\Enums\InvoiceType;
 use App\Filament\Pages\Schemas\ExpenseForm;
 use App\Filament\Pages\Schemas\SupplierInvoiceForm;
@@ -43,6 +44,7 @@ use Livewire\Attributes\Url;
 class Contabilita extends Page implements HasTable
 {
     use InteractsWithTable;
+    use ManagesAccountingExports;
 
     protected static ?string $slug = 'contabilita';
 
@@ -295,6 +297,23 @@ class Contabilita extends Page implements HasTable
             Action::make('newInvoice')
                 ->label('Nuova fattura')
                 ->url(InvoiceResource::getUrl('create')),
+            // What "Impostazioni fatturazione" does is still to be decided.
+            ActionGroup::make([
+                Action::make('newProforma')
+                    ->label('Nuovo proforma')
+                    ->url(InvoiceResource::getUrl('create-proforma')),
+                Action::make('exportDocuments')
+                    ->label('Esporta documenti contabili')
+                    ->action(fn () => $this->openExport()),
+                Action::make('invoiceSettings')
+                    ->label('Impostazioni fatturazione')
+                    ->action(fn () => Notification::make()->title('Impostazioni fatturazione: in arrivo')->info()->send()),
+            ])
+                ->icon(Heroicon::EllipsisVertical)
+                ->button()
+                ->hiddenLabel()
+                ->label('Altre azioni')
+                ->extraAttributes(['class' => 'gest-accounting-more-btn']),
         ];
     }
 

@@ -495,6 +495,19 @@ class ContabilitaTest extends TestCase
     }
 
     #[Test]
+    public function theMenuNextToNuovaFatturaHasItsThreeItems(): void
+    {
+        Livewire::test(Contabilita::class)
+            ->assertSee(['Nuovo proforma', 'Esporta documenti contabili', 'Impostazioni fatturazione'])
+            ->assertSeeHtml('gest-accounting-more-btn')
+            ->assertActionHasUrl('newProforma', InvoiceResource::getUrl('create-proforma'))
+            ->callAction('exportDocuments')
+            ->assertDispatched('open-modal', id: 'export-documents')
+            ->callAction('invoiceSettings')
+            ->assertNotified('Impostazioni fatturazione: in arrivo');
+    }
+
+    #[Test]
     public function theNewInvoiceExplainsTheDueDateAndTheBankDetails(): void
     {
         Livewire::test(CreateInvoice::class)
