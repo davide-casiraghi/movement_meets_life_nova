@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Mail;
 use InvalidArgumentException;
 
 /**
- * "Invia al paziente" of the Diario trattamenti: the treatment as a text message, proposed by
+ * "Invia esercizi al paziente" of the Diario trattamenti: the "Esercizi per casa" as a text message, proposed by
  * defaultMessage() and changed by the physiotherapist before sending. By email it is sent right
  * away; on WhatsApp the chat opens with the text ready (sent from WhatsApp). Every sending goes
  * to the access log.
@@ -27,16 +27,17 @@ class TreatmentNoteSender
 
     public static function defaultSubject(TreatmentNote $note): string
     {
-        return 'Il tuo trattamento del '.self::date($note);
+        return 'I tuoi esercizi per casa del '.self::date($note);
     }
 
     public static function defaultMessage(TreatmentNote $note): string
     {
         $sender = Studio::senderName();
 
+        // Only the "Esercizi per casa" of the treatment.
         return 'Ciao '.trim((string) $note->patient->first_name).",\n\n"
-            .'ti invio il trattamento del '.self::date($note).":\n\n"
-            .self::plainText($note->body)."\n\n"
+            .'ecco gli esercizi da fare a casa dopo il trattamento del '.self::date($note).":\n\n"
+            .self::exercises($note)."\n\n"
             .'A presto'.($sender !== '' ? ",\n{$sender}" : '!');
     }
 
@@ -47,6 +48,7 @@ class TreatmentNoteSender
 
         return match (true) {
             ! in_array($channel, ['email', 'whatsapp'], true) => 'Canale non valido',
+            self::exercises($note) === '' => 'Questo trattamento non ha esercizi per casa',
             $channel === 'email' && blank($patient->email) => 'Il paziente non ha un indirizzo email',
             $channel === 'whatsapp' && $patient->whatsappNumber() === null => 'Il paziente non ha un cellulare valido',
             trim($message) === '' => 'Scrivi il messaggio',
@@ -74,6 +76,12 @@ class TreatmentNoteSender
         return $channel === 'whatsapp'
             ? 'https://wa.me/'.$note->patient->whatsappNumber().'?text='.rawurlencode($message)
             : null;
+    }
+
+    /** The "Esercizi per casa" of the treatment as text ('' when there are none). */
+    public static function exercises(TreatmentNote $note): string
+    {
+        return self::plainText($note->fieldHtml('home_exercises'));
     }
 
     /** The HTML of the editor as text: paragraphs and lines kept, list items with a bullet. */

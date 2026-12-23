@@ -666,54 +666,57 @@ class PazientiTest extends TestCase
     }
 
     #[Test]
-    public function ragionamentoClinicoKeepsThreeEncryptedTextsOfATreatment(): void
+    public function aTreatmentHasItsSectionsEncryptedAndTheOldTextIsTrattamentoSvolto(): void
     {
         $patient = Patient::factory()->create();
-        $note = \App\Models\TreatmentNote::create(['patient_id' => $patient->id, 'number' => 1, 'treated_on' => '2026-12-01', 'body' => '<p>seduta</p>']);
+        // Written before the sections: only its text, and the plain "Ragionamento clinico" of the first version.
+        $old = \App\Models\TreatmentNote::create(['patient_id' => $patient->id, 'number' => 1, 'treated_on' => '2026-12-01', 'body' => '<p>Mobilizzazione lombare</p>', 'reasoning_hypothesis' => "Lombalgia\nda carico"]);
 
         $page = Livewire::withQueryParams(['tab' => 'diario'])
             ->test(ViewPatient::class, ['record' => $patient->getRouteKey()])
-            ->assertSee(['Ragionamento clinico', 'Ipotesi attuale', 'Cosa penso stia succedendo.', 'Risposta al trattamento', 'Cosa è cambiato dopo la seduta.', 'Prossima seduta', 'Cosa rivalutare, proseguire o modificare.'])
-            // Nothing written yet: no box under the treatment.
-            ->assertDontSeeHtml('class="gest-dy-reasoning"');
+            ->assertDontSee('Ragionamento clinico')
+            ->assertSeeInOrder(['Ipotesi attuale', 'Lombalgia', 'da carico', 'Trattamento svolto', 'Mobilizzazione lombare'])
+            ->assertSeeHtml('<p>Lombalgia<br />')
+            // The editor: the five sections in order, with one toolbar.
+            ->call('editNote', $old->id)
+            ->assertSeeInOrder(['Grassetto', 'Ipotesi attuale', 'Cosa penso stia succedendo.', 'Trattamento svolto', 'Risposta al trattamento', 'dopo la seduta.', 'Esercizi per casa', 'Prossima seduta', 'Cosa rivalutare, proseguire o modificare.'])
+            ->assertSeeHtml('data-note-field="home_exercises"')
+            ->assertSee('Mobilizzazione lombare');
 
-        $this->assertSame(['reasoning_hypothesis' => '', 'reasoning_response' => '', 'reasoning_next' => ''], $page->instance()->clinicalReasoning($note->id));
-
-        $page->call('saveClinicalReasoning', $note->id, [
-            'reasoning_hypothesis' => "  Lombalgia meccanica\r\nda carico  ",
-            'reasoning_response' => '',
-            'reasoning_next' => '<p>Rivalutare flessione <b>anca</b><script>alert(1)</script></p>',
+        $page->call('saveNote', $old->id, '2026-12-01', [
+            'reasoning_hypothesis' => '<p>Lombalgia meccanica</p>',
+            'body' => '<p>Mobilizzazione lombare</p>',
+            'reasoning_response' => '<p><br></p>',
+            'home_exercises' => '<ul><li>Ponte</li><li>Gatto <b>cammello</b><script>alert(1)</script></li></ul>',
+            'reasoning_next' => '<p>Rivalutare flessione</p>',
         ])
-            ->assertNotified('Ragionamento clinico salvato')
-            ->assertSeeHtml('class="gest-dy-reasoning"')
-            ->assertSeeInOrder(['seduta', 'Ipotesi attuale', 'Lombalgia meccanica', 'da carico', 'Prossima seduta', 'Rivalutare flessione'], false)
-            // "Prossima seduta" is written with the editor of the diary: formatted, sanitized.
-            ->assertSeeHtml('<b>anca</b>')
-            ->assertDontSeeHtml('<script>alert(1)')
-            ->assertSee(['Grassetto', 'Elenco puntato', 'Evidenziatore']);
+            ->assertNotified('Trattamento aggiornato')
+            ->assertSeeInOrder(['Ipotesi attuale', 'Lombalgia meccanica', 'Trattamento svolto', 'Mobilizzazione lombare', 'Esercizi per casa', 'Ponte', 'Prossima seduta', 'Rivalutare flessione'])
+            ->assertSeeHtml('<b>cammello</b>')
+            ->assertDontSeeHtml('<script>alert(1)');
 
-        $note->refresh();
-        $this->assertSame("Lombalgia meccanica\nda carico", $note->reasoning_hypothesis);
-        $this->assertNull($note->reasoning_response);
-        $this->assertSame('<p>Rivalutare flessione <b>anca</b></p>', $note->reasoning_next);
-        // The editor left empty ("<p><br></p>"): removed.
-        $page->call('saveClinicalReasoning', $note->id, ['reasoning_hypothesis' => "Lombalgia meccanica\nda carico", 'reasoning_next' => '<p><br></p>']);
-        $this->assertNull($note->fresh()->reasoning_next);
-        // Encrypted in the database, never in JSON, and the change is in the access log (names only).
-        $row = \Illuminate\Support\Facades\DB::table('treatment_notes')->where('id', $note->id)->first();
-        $this->assertStringNotContainsString('Lombalgia', $row->reasoning_hypothesis);
-        $this->assertStringNotContainsString('Lombalgia', $note->toJson());
-        $this->assertTrue(AccessLog::where('event', 'updated')->where('subject_id', $note->id)->exists());
+        $old->refresh();
+        $this->assertSame('<p>Mobilizzazione lombare</p>', $old->body);
+        $this->assertNull($old->reasoning_response);
+        $row = \Illuminate\Support\Facades\DB::table('treatment_notes')->where('id', $old->id)->first();
+        foreach (['body' => 'Mobilizzazione', 'reasoning_hypothesis' => 'Lombalgia', 'home_exercises' => 'Ponte', 'reasoning_next' => 'Rivalutare'] as $column => $text) {
+            $this->assertStringNotContainsString($text, $row->{$column});
+        }
+        $this->assertStringNotContainsString('Ponte', $old->toJson());
 
-        // Too long: refused, nothing changed.
-        $page->call('saveClinicalReasoning', $note->id, ['reasoning_next' => str_repeat('x', \App\Models\TreatmentNote::REASONING_MAX + 1)])
-            ->assertNotified('Prossima seduta: al massimo 5.000 caratteri');
-        $this->assertSame("Lombalgia meccanica\nda carico", $note->fresh()->reasoning_hypothesis);
+        // A new treatment with only "Esercizi per casa"; all empty is refused.
+        $page->call('saveNote', null, '2026-12-02', ['home_exercises' => '<p>Camminare</p>'])->assertHasNoErrors();
+        $new = \App\Models\TreatmentNote::where('number', 2)->sole();
+        $this->assertSame('', $new->body);
+        $this->assertSame('<p>Camminare</p>', $new->home_exercises);
+        $page->call('saveNote', null, '2026-12-02', ['body' => '<p> </p>', 'reasoning_next' => '<p><br></p>'])->assertHasErrors('noteBody');
 
-        // A treatment of another patient cannot be reached from this page.
-        $other = \App\Models\TreatmentNote::create(['patient_id' => Patient::factory()->create()->id, 'number' => 1, 'treated_on' => '2026-12-01', 'body' => '<p>altro</p>']);
-        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
-        $page->call('saveClinicalReasoning', $other->id, ['reasoning_hypothesis' => 'x']);
+        // The message to the patient: only the exercises for home.
+        $message = \App\Services\Gestionale\TreatmentNoteSender::defaultMessage($old->fresh());
+        $this->assertStringContainsString(":\n\n• Ponte\n• Gatto cammello\n\nA presto", $message);
+        $this->assertStringNotContainsString('Mobilizzazione', $message);
+        $this->assertStringNotContainsString('Lombalgia', $message);
+        $this->assertStringNotContainsString('Rivalutare', $message);
     }
 
     #[Test]

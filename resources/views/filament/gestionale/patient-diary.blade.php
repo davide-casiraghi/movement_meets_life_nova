@@ -47,9 +47,6 @@
                                     </div>
                                     <div class="gest-dy-actions" x-data="{ open: false }" x-on:click.outside="open = false">
                                         @can('update', $note)
-                                            <button type="button" class="gest-dy-btn" x-on:click="note = {{ $note->id }}; number = {{ $note->number }}; dialog = 'reasoning'">
-                                                <x-filament::icon icon="heroicon-o-light-bulb" class="gest-icon-xs" /> Ragionamento clinico
-                                            </button>
                                             <button type="button" class="gest-dy-btn" wire:click="editNote({{ $note->id }})">
                                                 <x-filament::icon icon="heroicon-s-pencil" class="gest-icon-xs" /> Modifica
                                             </button>
@@ -61,8 +58,10 @@
                                             <button type="button" x-on:click="open = false; note = {{ $note->id }}; number = {{ $note->number }}; dialog = 'fse'">
                                                 <x-filament::icon icon="heroicon-o-clock" class="gest-icon" /> Storico invii FSE
                                             </button>
-                                            <button type="button" x-on:click="open = false; note = {{ $note->id }}; number = {{ $note->number }}; dialog = 'send'">
-                                                <x-filament::icon icon="heroicon-o-paper-airplane" class="gest-icon" /> Invia al paziente
+                                            {{-- Only the "Esercizi per casa": not available without them. --}}
+                                            @php($hasExercises = \App\Services\Gestionale\TreatmentNoteSender::exercises($note) !== '')
+                                            <button type="button" x-on:click="open = false; note = {{ $note->id }}; number = {{ $note->number }}; dialog = 'send'" @disabled(! $hasExercises) @if (! $hasExercises) title="Scrivi prima gli esercizi per casa del trattamento" @endif>
+                                                <x-filament::icon icon="heroicon-o-paper-airplane" class="gest-icon" /> Invia esercizi al paziente
                                             </button>
                                             <button type="button" x-on:click="open = false; side = 'diario'; dialog = 'share'">
                                                 <x-filament::icon icon="heroicon-o-share" class="gest-icon" /> Condividi
@@ -75,24 +74,20 @@
                                         </div>
                                     </div>
                                 </header>
-                                <div class="gest-dy-body">{!! \App\Support\TemplateHtml::sanitize($note->body) !!}</div>
-                                @if ($note->hasReasoning())
-                                    {{-- "Ragionamento clinico": only the texts written. --}}
-                                    <section class="gest-dy-reasoning" aria-label="Ragionamento clinico">
-                                        <h4><x-filament::icon icon="heroicon-o-light-bulb" class="gest-icon-xs" /> Ragionamento clinico</h4>
-                                        <dl>
-                                            @foreach (\App\Models\TreatmentNote::REASONING as $field => [$label])
-                                                @if (filled($note->{$field}))
-                                                    <dt>{{ $label }}</dt>
-                                                    @if ($field === \App\Models\TreatmentNote::REASONING_EDITOR)
-                                                        <dd class="gest-dy-body">{!! \App\Support\TemplateHtml::sanitize($note->{$field}) !!}</dd>
-                                                    @else
-                                                        <dd>{{ $note->{$field} }}</dd>
-                                                    @endif
-                                                @endif
-                                            @endforeach
-                                        </dl>
-                                    </section>
+                                {{-- The sections written, in order (a treatment written before the sections: its text only). --}}
+                                @php($written = $note->writtenFields())
+                                @if (array_keys($written) === ['body'])
+                                    <div class="gest-dy-body">{!! $written['body'] !!}</div>
+                                @else
+                                    <div class="gest-dy-fields">
+                                        @foreach ($written as $field => $html)
+                                            @php([$label, , $icon] = \App\Models\TreatmentNote::FIELDS[$field])
+                                            <section class="gest-dy-field" data-section="{{ $field }}">
+                                                <h4>@include('filament.gestionale.patient-diary-section-icon', ['icon' => $icon]) {{ $label }}</h4>
+                                                <div class="gest-dy-body">{!! $html !!}</div>
+                                            </section>
+                                        @endforeach
+                                    </div>
                                 @endif
                             </article>
                         @endif
@@ -114,63 +109,7 @@
         </div>
     </div>
 
-    {{-- "Ragionamento clinico": three texts of the treatment, to plan the next session. --}}
-    <div class="gest-pa-dialog-backdrop" x-show="dialog === 'reasoning'" x-cloak>
-        <div class="gest-dy-confirm gest-dy-send gest-dy-reasoning-dialog" role="dialog" aria-modal="true" aria-labelledby="gest-dy-reasoning-title" x-on:click.outside="if (! saving) dialog = null"
-             x-data="{
-                texts: {}, loading: false, saving: false,
-                init() { $watch('dialog', async (value) => {
-                    if (value !== 'reasoning') { return; }
-                    this.texts = {};
-                    this.loading = true;
-                    this.texts = await $wire.clinicalReasoning(note);
-                    Alpine.$data(this.$refs.next.firstElementChild).load(this.texts.reasoning_next);
-                    this.loading = false;
-                    this.$nextTick(() => this.$refs.first.focus());
-                }); },
-                async save() {
-                    if (this.saving || this.loading) { return; }
-                    this.saving = true;
-                    const saved = await $wire.saveClinicalReasoning(note, { ...this.texts, reasoning_next: Alpine.$data(this.$refs.next.firstElementChild).html() });
-                    this.saving = false;
-                    if (saved) { dialog = null; }
-                },
-             }">
-            <h2 id="gest-dy-reasoning-title">Ragionamento clinico · trattamento n° <span x-text="number"></span></h2>
-            <p class="gest-dy-send-loading" x-show="loading" x-cloak><x-filament::loading-indicator class="gest-icon-sm" /> Carico…</p>
-            <div class="gest-dy-send-message" x-show="! loading">
-                @foreach (\App\Models\TreatmentNote::REASONING as $field => [$label, $hint])
-                    @if ($field === \App\Models\TreatmentNote::REASONING_EDITOR)
-                        {{-- "Prossima seduta": the editor of the diary, with its buttons. --}}
-                        <div class="gest-dy-send-field">
-                            <span id="gest-dy-reasoning-next">{{ $label }}</span>
-                            <small>{{ $hint }}</small>
-                            <div x-ref="next"><div class="gest-dy-reasoning-editor" x-data="gestNoteEditor(null, null, '', false)" x-on:click.outside="menu = null">
-                                <div class="gest-dy-frame">
-                                    @include('filament.gestionale.patient-diary-toolbar')
-                                    <div x-ref="area" wire:ignore class="gest-dy-area gest-dy-body" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="gest-dy-reasoning-next" spellcheck="true" x-on:input="changed()"></div>
-                                </div>
-                            </div></div>
-                        </div>
-                    @else
-                        <label class="gest-dy-send-field">{{ $label }}
-                            <small>{{ $hint }}</small>
-                            <textarea rows="3" x-model="texts.{{ $field }}" maxlength="{{ \App\Models\TreatmentNote::REASONING_MAX }}" @if ($loop->first) x-ref="first" @endif></textarea>
-                        </label>
-                    @endif
-                @endforeach
-            </div>
-            <div class="gest-dy-confirm-buttons">
-                <button type="button" class="gest-dy-confirm-cancel" x-on:click="dialog = null" x-bind:disabled="saving">Annulla</button>
-                <button type="button" class="gest-dy-send-btn" x-on:click="save()" x-bind:disabled="saving || loading">
-                    <x-filament::loading-indicator class="gest-icon-sm" x-show="saving" x-cloak />
-                    <span x-text="saving ? 'Salvataggio…' : 'Salva'"></span>
-                </button>
-            </div>
-        </div>
-    </div>
-
-    {{-- "Invia al paziente": by email (PDF attached) or WhatsApp (the text in the chat). --}}
+    {{-- "Invia esercizi al paziente": the "Esercizi per casa", by email or WhatsApp (the text in the chat). --}}
     @php($patient = $this->getRecord())
     <div class="gest-pa-dialog-backdrop" x-show="dialog === 'send'" x-cloak>
         <div class="gest-dy-confirm gest-dy-send" role="dialog" aria-modal="true" aria-labelledby="gest-dy-send-title" x-on:click.outside="if (! sending && ! loading) dialog = null"
@@ -200,7 +139,7 @@
                     if (url !== null) { dialog = null; }
                 },
              }">
-            <h2 id="gest-dy-send-title" x-text="channel ? 'Anteprima del messaggio' : 'Invia il trattamento n° ' + number + ' al paziente'"></h2>
+            <h2 id="gest-dy-send-title" x-text="channel ? 'Anteprima del messaggio' : 'Invia gli esercizi per casa del trattamento n° ' + number"></h2>
 
             {{-- Step 1: the channel. --}}
             <template x-if="! channel">

@@ -1,22 +1,30 @@
 {{--
-    Small text editor of the "Diario trattamenti" (patient page): a contenteditable area with
-    a toolbar based on the browser's editing commands. The HTML is sanitized on the server
-    (App\Support\TemplateHtml) when saved.
+    Small text editor of the "Diario trattamenti" (patient page): the sections of a treatment
+    (Ipotesi attuale, Trattamento svolto…), each a contenteditable area, with one toolbar based on
+    the browser's editing commands, acting on the section being written. The HTML is sanitized on
+    the server (App\Support\TemplateHtml) when saved.
 --}}
 <script>
     document.addEventListener('alpine:init', () => {
-        /* autofocus false: an editor inside a popup ("Prossima seduta"), filled with load(). */
-        window.Alpine.data('gestNoteEditor', (id, date, html, autofocus = true) => ({
-            id, date, range: null, dirty: false, empty: true, saving: false,
+        /* fields: the HTML of each section, by name (the data-note-field of its area). */
+        window.Alpine.data('gestNoteEditor', (id, date, fields) => ({
+            id, date, range: null, current: null, dirty: false, empty: true, saving: false,
             block: 'p', size: '16px', menu: null, error: '',
 
+            areas() { return [...this.$root.querySelectorAll('[data-note-field]')]; },
+
+            /* The section being written: the one of the cursor, or the first. */
+            area() { return this.current && this.$root.contains(this.current) ? this.current : this.areas()[0]; },
+
             init() {
-                this.$refs.area.innerHTML = html || '<p><br></p>';
+                this.areas().forEach((area) => { area.innerHTML = (fields || {})[area.dataset.noteField] || '<p><br></p>'; });
                 this.refreshEmpty();
                 document.execCommand('defaultParagraphSeparator', false, 'p');
                 this.onSelection = () => {
                     const selection = window.getSelection();
-                    if (selection.rangeCount && this.$refs.area && this.$refs.area.contains(selection.anchorNode)) {
+                    const area = selection.rangeCount && this.areas().find((a) => a.contains(selection.anchorNode));
+                    if (area) {
+                        this.current = area;
                         this.range = selection.getRangeAt(0).cloneRange();
                         const element = selection.anchorNode.nodeType === 1 ? selection.anchorNode : selection.anchorNode.parentElement;
                         const blockElement = element.closest('p, h1, h2, h3, li');
@@ -25,27 +33,18 @@
                     }
                 };
                 document.addEventListener('selectionchange', this.onSelection);
-                if (autofocus) { this.$nextTick(() => this.$refs.area.focus()); }
+                this.$nextTick(() => this.area().focus());
             },
-
-            load(html) {
-                this.$refs.area.innerHTML = html || '<p><br></p>';
-                this.range = null;
-                this.menu = null;
-                this.dirty = false;
-                this.refreshEmpty();
-            },
-
-            html() { return this.empty ? '' : this.$refs.area.innerHTML; },
 
             destroy() { document.removeEventListener('selectionchange', this.onSelection); },
 
-            refreshEmpty() { this.empty = this.$refs.area.innerText.trim() === ''; },
+            refreshEmpty() { this.empty = this.areas().every((area) => area.innerText.trim() === ''); },
             changed() { this.dirty = true; this.error = ''; this.refreshEmpty(); },
 
             restore() {
-                this.$refs.area.focus();
-                if (this.range) {
+                const area = this.area();
+                area.focus();
+                if (this.range && area.contains(this.range.startContainer)) {
                     const selection = window.getSelection();
                     selection.removeAllRanges();
                     selection.addRange(this.range);
@@ -68,7 +67,7 @@
                 this.restore();
                 document.execCommand('styleWithCSS', false, false);
                 document.execCommand('fontSize', false, '7');
-                this.$refs.area.querySelectorAll('font[size="7"]').forEach((font) => {
+                this.area().querySelectorAll('font[size="7"]').forEach((font) => {
                     const span = document.createElement('span');
                     span.style.fontSize = this.size;
                     span.innerHTML = font.innerHTML;
@@ -80,9 +79,10 @@
             /* Line spacing applies to the paragraphs touched by the selection. */
             setLineHeight(value) {
                 this.restore();
+                const area = this.area();
                 const range = window.getSelection().getRangeAt(0);
-                const blocks = [...this.$refs.area.querySelectorAll('p, h1, h2, h3, li')].filter((block) => range.intersectsNode(block));
-                (blocks.length ? blocks : [this.$refs.area.querySelector('p, h1, h2, h3, li')]).forEach((block) => { if (block) { block.style.lineHeight = value; } });
+                const blocks = [...area.querySelectorAll('p, h1, h2, h3, li')].filter((block) => range.intersectsNode(block));
+                (blocks.length ? blocks : [area.querySelector('p, h1, h2, h3, li')]).forEach((block) => { if (block) { block.style.lineHeight = value; } });
                 this.menu = null;
                 this.changed();
             },
@@ -92,11 +92,16 @@
                 this.exec('formatBlock', '<p>');
             },
 
+            /* The sections left empty are sent empty (removed on the server). */
+            values() {
+                return Object.fromEntries(this.areas().map((area) => [area.dataset.noteField, area.innerText.trim() === '' ? '' : area.innerHTML]));
+            },
+
             async save() {
                 if (this.empty || this.saving) { return; }
                 this.saving = true;
                 try {
-                    await this.$wire.saveNote(this.id, this.date, this.$refs.area.innerHTML);
+                    await this.$wire.saveNote(this.id, this.date, this.values());
                 } catch (e) {
                     this.error = 'Salvataggio non riuscito. Riprova.';
                 }

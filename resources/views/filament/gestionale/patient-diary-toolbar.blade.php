@@ -1,4 +1,4 @@
-{{-- Toolbar of the small text editor (gestNoteEditor): the diary and "Prossima seduta" of "Ragionamento clinico". --}}
+{{-- Toolbar of the small text editor of the diary (gestNoteEditor): acts on the section being written. --}}
 <div class="gest-dy-toolbar" role="toolbar" aria-label="Formattazione" x-on:mousedown="if ($event.target.closest('button')) $event.preventDefault()">
     <span class="gest-dy-group">
         <button type="button" title="Annulla" x-on:click="exec('undo')"><x-filament::icon icon="heroicon-m-arrow-uturn-left" class="gest-icon" /></button>

@@ -732,7 +732,8 @@
     .gest-dy-btn .gest-icon { width: 16px; height: 16px; color: #4b5563; }
     .gest-dy-menu { position: absolute; top: calc(100% + 0.3rem); right: 0; z-index: 20; min-width: 12rem; padding: 0.3rem 0; border-radius: 0.4rem; background: #fff; box-shadow: 0 10px 25px #00000029; }
     .gest-dy-menu button { display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.55rem 1rem; font-size: 0.85rem; color: #111827; }
-    .gest-dy-menu button:hover { background: #f3f4f6; }
+    .gest-dy-menu button:hover:not(:disabled) { background: #f3f4f6; }
+    .gest-dy-menu button:disabled { opacity: 0.45; cursor: not-allowed; }
     .gest-dy-menu .gest-icon { width: 20px; height: 20px; color: #374151; }
     .gest-dy-body { font-size: 1rem; line-height: 1.35; color: #374151; overflow-wrap: anywhere; }
     .gest-dy-body h1 { font-size: 1.5rem; font-weight: 700; margin: 0.4rem 0; }
@@ -742,15 +743,26 @@
     .gest-dy-body ol { list-style: decimal; padding-left: 1.5rem; }
     .gest-dy-body a { color: var(--gest-accent); text-decoration: underline; }
     .gest-dy-body blockquote { margin-left: 2rem; }
-    .gest-dy-reasoning { margin-top: 0.75rem; padding: 0.6rem 0.8rem; border-left: 3px solid var(--gest-accent); border-radius: 0.35rem; background: #f5f3ff; }
-    .gest-dy-reasoning h4 { display: flex; align-items: center; gap: 0.3rem; margin-bottom: 0.35rem; font-size: 0.8rem; font-weight: 700; color: #4c1d95; }
-    .gest-dy-reasoning dt { margin-top: 0.35rem; font-size: 0.75rem; font-weight: 600; color: #4b5563; }
-    .gest-dy-reasoning dd { font-size: 0.9rem; line-height: 1.4; color: #374151; white-space: pre-line; overflow-wrap: anywhere; }
-    .gest-dy-reasoning-editor { font-weight: 400; }
-    .gest-dy-reasoning-editor .gest-dy-area { min-height: 8rem; max-height: 40vh; overflow-y: auto; }
-    .gest-dy-reasoning dd.gest-dy-body { white-space: normal; font-size: 0.9rem; }
-    .gest-dy-reasoning-dialog { max-height: calc(100vh - 2rem); overflow-y: auto; }
-    .gest-dy-send-field small { font-size: 0.75rem; font-weight: 400; color: #6b7280; }
+    /* Sections of a treatment: a colored bar and icon each (as in the editor). */
+    [data-section="reasoning_hypothesis"] { --gest-section: #7c3aed; }
+    [data-section="body"] { --gest-section: #2563eb; }
+    [data-section="reasoning_response"] { --gest-section: #0d9488; }
+    [data-section="home_exercises"] { --gest-section: #d97706; }
+    [data-section="reasoning_next"] { --gest-section: #9333ea; }
+    .gest-dy-fields { display: flex; flex-direction: column; gap: 0.6rem; }
+    .gest-dy-field { padding: 0.6rem 0.9rem 0.7rem; border-left: 3px solid var(--gest-section); border-radius: 0.4rem; background: #f9fafb; }
+    .gest-dy-field h4 { display: flex; align-items: center; gap: 0.45rem; margin-bottom: 0.2rem; font-size: 0.95rem; font-weight: 700; color: #111827; }
+    .gest-dy-field h4 .gest-icon, .gest-dy-section-label .gest-icon { width: 18px; height: 18px; flex-shrink: 0; color: var(--gest-section); }
+    .gest-dy-field .gest-dy-body { padding-left: 1.6rem; font-size: 0.95rem; }
+    .gest-dy-sections { display: flex; flex-direction: column; }
+    .gest-dy-section { border-left: 3px solid var(--gest-section); }
+    .gest-dy-section + .gest-dy-section { border-top: 1px solid #e5e7eb; }
+    .gest-dy-section-label { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.45rem; padding: 0.6rem 0.9rem 0; font-size: 0.95rem; font-weight: 700; color: #111827; }
+    .gest-dy-section-label .gest-icon { align-self: center; }
+    .gest-dy-section-label small { font-size: 0.75rem; font-weight: 400; color: #9ca3af; }
+    .gest-dy-sections .gest-dy-area { padding-left: 2.5rem; }
+    .gest-dy-sections .gest-dy-area { min-height: 4.5rem; padding-top: 0.35rem; }
+    .gest-dy-sections [data-note-field="body"] { min-height: 9rem; }
     .gest-dy-editor { padding: 0.6rem; border: 1px solid #e5e7eb; border-radius: 0.6rem; background: #f9fafb; }
     .gest-dy-timeline + .gest-dy-editor, .gest-dy-editor + .gest-dy-timeline { margin-top: 1rem; }
     .gest-dy-editor-head { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.5rem; }

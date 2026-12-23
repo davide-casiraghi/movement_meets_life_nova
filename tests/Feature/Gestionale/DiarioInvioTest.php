@@ -39,7 +39,9 @@ class DiarioInvioTest extends TestCase
         $this->patient = Patient::factory()->create(['first_name' => 'Mario', 'last_name' => 'Rossi', 'email' => 'mario@example.test', 'mobile' => '+39 333 1234567']);
         $this->note = TreatmentNote::create([
             'patient_id' => $this->patient->id, 'number' => 1, 'treated_on' => '2026-12-09', 'created_by' => $user->id,
-            'body' => '<p>Mobilizzazione <strong>lombare</strong></p><ul><li>Esercizio 1</li><li>Esercizio 2</li></ul>',
+            'body' => '<p>Mobilizzazione <strong>lombare</strong></p>',
+            'reasoning_hypothesis' => '<p>Lombalgia</p>',
+            'home_exercises' => '<ul><li>Esercizio 1</li><li>Esercizio 2</li></ul>',
         ]);
     }
 
@@ -51,11 +53,14 @@ class DiarioInvioTest extends TestCase
     #[Test]
     public function theMessageIsProposedAndSentByEmailAsChanged(): void
     {
-        $page = $this->page()->assertSee(['Invia al paziente', 'A mario@example.test']);
+        $page = $this->page()->assertSee(['Invia esercizi al paziente', 'Invia gli esercizi per casa del trattamento n° ', 'A mario@example.test']);
 
         $proposed = $page->call('noteMessage', $this->note->id)->effects['returns'][0];
-        $this->assertSame('Il tuo trattamento del 09/12/2026', $proposed['subject']);
-        $this->assertStringStartsWith("Ciao Mario,\n\nti invio il trattamento del 09/12/2026:\n\nMobilizzazione lombare\n• Esercizio 1\n• Esercizio 2", $proposed['message']);
+        $this->assertSame('I tuoi esercizi per casa del 09/12/2026', $proposed['subject']);
+        $this->assertStringStartsWith("Ciao Mario,\n\necco gli esercizi da fare a casa dopo il trattamento del 09/12/2026:\n\n• Esercizio 1\n• Esercizio 2\n\nA presto", $proposed['message']);
+        // Only the exercises: not the treatment nor the clinical reasoning.
+        $this->assertStringNotContainsString('Mobilizzazione', $proposed['message']);
+        $this->assertStringNotContainsString('Lombalgia', $proposed['message']);
 
         $page->call('sendNote', $this->note->id, 'email', '   ', 'Oggetto')->assertReturned(null)->assertNotified('Scrivi il messaggio')
             ->call('sendNote', $this->note->id, 'email', 'Ciao', ' ')->assertReturned(null)->assertNotified('Scrivi l’oggetto dell’email');
@@ -63,7 +68,7 @@ class DiarioInvioTest extends TestCase
 
         $page->call('sendNote', $this->note->id, 'email', "Ciao Mario,\n\nesercizi cambiati da me.", 'Il trattamento di oggi')
             ->assertReturned('')
-            ->assertNotified('Trattamento inviato per email a mario@example.test');
+            ->assertNotified('Esercizi inviati per email a mario@example.test');
 
         Mail::assertSent(TreatmentNoteMail::class, fn (TreatmentNoteMail $mail) => $mail->hasTo('mario@example.test')
             && $mail->hasSubject('Il trattamento di oggi')
@@ -82,6 +87,17 @@ class DiarioInvioTest extends TestCase
 
         $this->page()->call('sendNote', $this->note->id, 'whatsapp', str_repeat('a', TreatmentNoteSender::WHATSAPP_MAX + 1))
             ->assertReturned(null)->assertNotified('Il messaggio è troppo lungo per WhatsApp (al massimo '.TreatmentNoteSender::WHATSAPP_MAX.' caratteri): accorcialo o invialo per email');
+    }
+
+    #[Test]
+    public function withoutExercisesForHomeItIsNotSent(): void
+    {
+        $this->note->update(['home_exercises' => null]);
+
+        $this->page()
+            ->assertSeeHtml('title="Scrivi prima gli esercizi per casa del trattamento"')
+            ->call('sendNote', $this->note->id, 'email', 'Ciao', 'Oggetto')->assertReturned(null)->assertNotified('Questo trattamento non ha esercizi per casa');
+        Mail::assertNothingSent();
     }
 
     #[Test]

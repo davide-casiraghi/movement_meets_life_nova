@@ -1,7 +1,7 @@
 {{-- Writing a treatment of the diary (new or "Modifica"): Alpine component gestNoteEditor. --}}
 @php($date = $note?->treated_on?->format('Y-m-d') ?? now(config('gestionale.timezone'))->format('Y-m-d'))
 <div class="gest-dy-editor" wire:key="note-editor-{{ $note?->id ?? 'new' }}"
-     x-data="gestNoteEditor(@js($note?->id), @js($date), @js($note ? \App\Support\TemplateHtml::sanitize($note->body) : ''))"
+     x-data="gestNoteEditor(@js($note?->id), @js($date), @js(collect(array_keys(\App\Models\TreatmentNote::FIELDS))->mapWithKeys(fn ($field) => [$field => $note?->fieldHtml($field) ?? ''])))"
      x-on:click.outside="menu = null">
     <div class="gest-dy-editor-head">
         <span class="gest-dy-editor-title">
@@ -38,6 +38,14 @@
 
     <div class="gest-dy-frame">
         @include('filament.gestionale.patient-diary-toolbar')
-        <div x-ref="area" wire:ignore class="gest-dy-area gest-dy-body" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Testo del trattamento" spellcheck="true" x-on:input="changed()" x-on:keydown.ctrl.s.prevent="save()" x-on:keydown.meta.s.prevent="save()"></div>
+        {{-- The sections of the treatment; the toolbar acts on the one being written. --}}
+        <div class="gest-dy-sections" wire:ignore>
+            @foreach (\App\Models\TreatmentNote::FIELDS as $field => [$label, $hint, $icon])
+                <div class="gest-dy-section" data-section="{{ $field }}">
+                    <span class="gest-dy-section-label" id="gest-dy-{{ $note?->id ?? 'new' }}-{{ $field }}">@include('filament.gestionale.patient-diary-section-icon', ['icon' => $icon]) {{ $label }}@if ($hint) <small>{{ $hint }}</small>@endif</span>
+                    <div data-note-field="{{ $field }}" class="gest-dy-area gest-dy-body" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="gest-dy-{{ $note?->id ?? 'new' }}-{{ $field }}" spellcheck="true" x-on:input="changed()" x-on:keydown.ctrl.s.prevent="save()" x-on:keydown.meta.s.prevent="save()"></div>
+                </div>
+            @endforeach
+        </div>
     </div>
 </div>
