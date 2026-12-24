@@ -125,6 +125,12 @@ class RsaFacilityResource extends Resource
                             ->label(FormHelpers::optional('Ore di una mezza giornata'))
                             ->numeric()->minValue(0.5)->maxValue(24)->step(0.25)
                             ->hintIcon(Heroicon::QuestionMarkCircle, tooltip: 'Se la compili, nelle Giornate RSA puoi scegliere "Mezza giornata" invece di scrivere le ore. Puoi decidere più avanti.'),
+                        TextInput::make('default_break_minutes')
+                            ->label('Pausa predefinita (minuti)')
+                            ->integer()->minValue(0)->maxValue(600)->step(5)
+                            ->default(0)
+                            ->required()
+                            ->hintIcon(Heroicon::QuestionMarkCircle, tooltip: 'La pausa pranzo che di solito fai in questa RSA, non pagata: compila da sola la "Pausa" delle nuove giornate. Es. 60 se lavori 9-13 e 14-18.'),
                         TextInput::make('invoice_description')
                             ->label('Descrizione in fattura')
                             ->default(RsaFacility::DEFAULT_DESCRIPTION)

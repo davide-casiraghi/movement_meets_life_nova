@@ -22,7 +22,7 @@ class RsaFacility extends Model
     protected $fillable = [
         'name', 'vat_number', 'fiscal_code', 'address', 'postal_code', 'city', 'province', 'country',
         'client_type', 'recipient_code', 'pec', 'cig', 'email', 'phone',
-        'hourly_rate', 'full_day_hours', 'half_day_hours', 'invoice_description', 'inps_contribution',
+        'hourly_rate', 'full_day_hours', 'half_day_hours', 'default_break_minutes', 'invoice_description', 'inps_contribution',
         'color', 'notes', 'is_active',
     ];
 
@@ -31,6 +31,7 @@ class RsaFacility extends Model
         'client_type' => 'private',
         'color' => self::DEFAULT_COLOR,
         'invoice_description' => self::DEFAULT_DESCRIPTION,
+        'default_break_minutes' => 0,
         'is_active' => true,
     ];
 
@@ -40,6 +41,7 @@ class RsaFacility extends Model
             'hourly_rate' => 'decimal:2',
             'full_day_hours' => 'decimal:2',
             'half_day_hours' => 'decimal:2',
+            'default_break_minutes' => 'integer',
             'inps_contribution' => 'boolean',
             'is_active' => 'boolean',
         ];

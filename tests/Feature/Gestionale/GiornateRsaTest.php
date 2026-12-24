@@ -72,6 +72,41 @@ class GiornateRsaTest extends TestCase
     }
 
     #[Test]
+    public function theLunchBreakIsTakenOffTheHours(): void
+    {
+        $this->rsa->update(['default_break_minutes' => 60]);
+
+        // The usual break of the RSA is proposed.
+        Livewire::test(GiornateRsa::class)
+            ->mountAction('addDay')
+            ->assertSchemaStateSet(['break_minutes' => 60])
+            ->setActionData(['date' => '2026-12-03', 'starts_at' => '09:00', 'ends_at' => '18:00'])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+
+        $day = RsaDay::sole();
+        $this->assertSame(['8.00', 60, '09:00-18:00 (pausa 1 h)', 240.0], [$day->hours, $day->break_minutes, $day->timeLabel(), $day->amount()]);
+        $this->assertSame('1 h 30 min', RsaDay::breakText(90));
+        $this->assertSame('30 min', RsaDay::breakText(30));
+
+        // A break longer than the hours is refused.
+        Livewire::test(GiornateRsa::class)
+            ->mountAction('addDay')
+            ->setActionData(['starts_at' => '09:00', 'ends_at' => '10:00', 'break_minutes' => 60])
+            ->callMountedAction()
+            ->assertHasActionErrors(['break_minutes']);
+
+        // A full day has its own hours: no break.
+        $this->rsa->update(['full_day_hours' => 8]);
+        Livewire::test(GiornateRsa::class)
+            ->mountAction('addDay')
+            ->setActionData(['date' => '2026-12-04', 'duration' => 'full_day', 'starts_at' => null, 'ends_at' => null, 'break_minutes' => 60])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+        $this->assertSame(['8.00', 0], [RsaDay::latest('id')->first()->hours, RsaDay::latest('id')->first()->break_minutes]);
+    }
+
+    #[Test]
     public function theTimesAreRequiredForHoursAndTheEndAfterTheStart(): void
     {
         Livewire::test(GiornateRsa::class)

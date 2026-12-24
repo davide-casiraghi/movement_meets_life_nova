@@ -16,15 +16,16 @@ class RsaDay extends Model
     /** duration => label */
     public const DURATIONS = ['hours' => 'Ore', 'full_day' => 'Giornata intera', 'half_day' => 'Mezza giornata'];
 
-    protected $fillable = ['rsa_facility_id', 'date', 'duration', 'starts_at', 'ends_at', 'hours', 'note', 'invoice_id'];
+    protected $fillable = ['rsa_facility_id', 'date', 'duration', 'starts_at', 'ends_at', 'break_minutes', 'hours', 'note', 'invoice_id'];
 
-    protected $attributes = ['duration' => 'hours'];
+    protected $attributes = ['duration' => 'hours', 'break_minutes' => 0];
 
     protected function casts(): array
     {
         return [
             'date' => 'date',
             'hours' => 'decimal:2',
+            'break_minutes' => 'integer',
         ];
     }
 
@@ -61,22 +62,34 @@ class RsaDay extends Model
         return $query->whereBetween('date', [$start->toDateString(), $start->copy()->endOfMonth()->toDateString()]);
     }
 
-    /** Hours between two "H:i" times (0 when missing or not after). */
-    public static function hoursBetween(?string $start, ?string $end): float
+    /** Hours between two "H:i" times, less the break (0 when missing or not after). */
+    public static function hoursBetween(?string $start, ?string $end, int $breakMinutes = 0): float
     {
         if (blank($start) || blank($end)) {
             return 0;
         }
 
-        $minutes = Carbon::parse($start)->diffInMinutes(Carbon::parse($end), false);
+        $minutes = Carbon::parse($start)->diffInMinutes(Carbon::parse($end), false) - max(0, $breakMinutes);
 
         return $minutes > 0 ? round($minutes / 60, 2) : 0;
     }
 
-    /** "09:00-13:00", or the duration ("Giornata intera"). */
+    /** "1 h", "30 min", "1 h 30 min" */
+    public static function breakText(int $minutes): string
+    {
+        $hours = intdiv($minutes, 60);
+        $rest = $minutes % 60;
+
+        return trim(($hours ? "{$hours} h" : '').($rest ? " {$rest} min" : ''));
+    }
+
+    /** "09:00-18:00 (pausa 1 h)", "09:00-13:00", or the duration ("Giornata intera"). */
     public function timeLabel(): string
     {
         $times = $this->starts_at && $this->ends_at ? substr($this->starts_at, 0, 5).'-'.substr($this->ends_at, 0, 5) : null;
+        if ($times && $this->duration === 'hours' && $this->break_minutes > 0) {
+            $times .= ' (pausa '.self::breakText($this->break_minutes).')';
+        }
 
         return match ($this->duration) {
             'hours' => (string) $times,

@@ -15,6 +15,7 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Grid;
@@ -203,7 +204,12 @@ class GiornateRsa extends Page implements HasTable
                         ->default(fn () => RsaFacility::active()->count() === 1 ? RsaFacility::active()->value('id') : null)
                         ->required()
                         ->live()
-                        ->afterStateUpdated(fn (Get $get, Set $set) => array_key_exists((string) $get('duration'), self::durationsOf($get('rsa_facility_id'))) ? null : $set('duration', 'hours')),
+                        ->afterStateUpdated(function (Get $get, Set $set) {
+                            if (! array_key_exists((string) $get('duration'), self::durationsOf($get('rsa_facility_id')))) {
+                                $set('duration', 'hours');
+                            }
+                            $set('break_minutes', (int) RsaFacility::find($get('rsa_facility_id'))?->default_break_minutes);
+                        }),
                     DatePicker::make('date')
                         ->label('Data')
                         ->native(false)
@@ -232,6 +238,16 @@ class GiornateRsa extends Page implements HasTable
                         ->required(fn (Get $get) => $get('duration') === 'hours' || filled($get('starts_at')))
                         ->after('starts_at')
                         ->validationMessages(['after' => "L'ora di fine deve essere dopo l'ora di inizio."]),
+                    TextInput::make('break_minutes')
+                        ->label('Pausa (minuti)')
+                        ->integer()
+                        ->minValue(0)
+                        ->maxValue(600)
+                        ->step(5)
+                        ->default(fn () => (int) (RsaFacility::active()->count() === 1 ? RsaFacility::active()->value('default_break_minutes') : 0))
+                        ->live(onBlur: true)
+                        ->hintIcon(Heroicon::QuestionMarkCircle, tooltip: 'La pausa pranzo, non pagata: si toglie dalle ore. Es. dalle 9 alle 18 con 60 minuti di pausa = 8 ore. La pausa predefinita si imposta nella scheda della RSA.')
+                        ->visible(fn (Get $get) => $get('duration') === 'hours'),
                     Textarea::make('note')
                         ->label(FormHelpers::optional('Nota'))
                         ->placeholder('Es. riunione di équipe')
@@ -254,13 +270,13 @@ class GiornateRsa extends Page implements HasTable
         return match ($data['duration'] ?? 'hours') {
             'full_day' => (float) RsaFacility::find($data['rsa_facility_id'] ?? null)?->full_day_hours,
             'half_day' => (float) RsaFacility::find($data['rsa_facility_id'] ?? null)?->half_day_hours,
-            default => RsaDay::hoursBetween($data['starts_at'] ?? null, $data['ends_at'] ?? null),
+            default => RsaDay::hoursBetween($data['starts_at'] ?? null, $data['ends_at'] ?? null, (int) ($data['break_minutes'] ?? 0)),
         };
     }
 
     private static function hoursPreview(Get $get): string
     {
-        $hours = self::hoursFor(['duration' => $get('duration'), 'rsa_facility_id' => $get('rsa_facility_id'), 'starts_at' => $get('starts_at'), 'ends_at' => $get('ends_at')]);
+        $hours = self::hoursFor(['duration' => $get('duration'), 'rsa_facility_id' => $get('rsa_facility_id'), 'starts_at' => $get('starts_at'), 'ends_at' => $get('ends_at'), 'break_minutes' => $get('break_minutes')]);
 
         return $hours > 0 ? 'Ore: '.RsaDay::hoursText($hours) : '';
     }
@@ -271,10 +287,14 @@ class GiornateRsa extends Page implements HasTable
             $data['duration'] = 'hours';
         }
 
+        // The break counts only for "Ore" (a full or half day has its own hours).
+        $data['break_minutes'] = $data['duration'] === 'hours' ? (int) ($data['break_minutes'] ?? 0) : 0;
         $data['hours'] = self::hoursFor($data);
 
         if ($data['hours'] <= 0) {
-            throw ValidationException::withMessages(['mountedActions.0.data.ends_at' => "L'ora di fine deve essere dopo l'ora di inizio."]);
+            throw ValidationException::withMessages($data['break_minutes'] > 0
+                ? ['mountedActions.0.data.break_minutes' => 'La pausa è più lunga delle ore lavorate.']
+                : ['mountedActions.0.data.ends_at' => "L'ora di fine deve essere dopo l'ora di inizio."]);
         }
 
         return $data;
