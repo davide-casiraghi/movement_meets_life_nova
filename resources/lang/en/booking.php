@@ -33,11 +33,12 @@ return [
     ],
     'consent_title' => 'Personal data consent',
     'consent' => 'I consent to the processing of my health data for the evaluation of my treatment request',
+    'cancellation' => 'Cancellations: let me know at least 24 hours in advance. With shorter notice, half of the session will be charged.',
     'privacy_before' => 'By continuing, you confirm that you have read and accept',
     'privacy_link' => 'the Privacy Policy',
     'submit' => 'Schedule event',
     'done_title' => 'Booking confirmed',
-    'done_text' => 'Thank you :name! Your appointment: <strong>:when</strong>.<br>If you need to reschedule or cancel, please let me know at least 24 hours in advance.',
+    'done_text' => 'Thank you :name! Your appointment: <strong>:when</strong>.<br>If you need to reschedule or cancel, please let me know at least 24 hours in advance: otherwise half of the session will be charged.',
     'errors' => [
         'required' => 'This field is required.',
         'email' => 'Please enter a valid email address.',

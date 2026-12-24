@@ -103,6 +103,10 @@ class ModulisticaTest extends TestCase
 
         $form = FormDocuments::find('lib:informed_consent');
         $this->assertStringContainsString('dichiara di prestare il proprio consenso al trattamento', $form['html']);
+        // The cancellation policy (24 hours, half of the session), in both consents.
+        foreach (['lib:informed_consent', 'lib:bodywork_consent'] as $key) {
+            $this->assertStringContainsString('disdetti con almeno 24 ore di preavviso e che, in caso contrario, verrà addebitata metà del costo della seduta', FormDocuments::find($key)['html']);
+        }
 
         $html = FormDocuments::fill($form['html'], FormDocuments::values($patient));
         $this->assertStringContainsString('Signor/a <strong>Casiraghi Fiorenzo</strong>', $html);
@@ -214,7 +218,7 @@ class ModulisticaTest extends TestCase
         Livewire::test(Modulistica::class)
             ->set('tab', 'library')
             ->mountTableAction('preview', 'informed_consent')
-            ->assertMountedActionModalSee(['Libreria Standard', 'Ultima modifica 8 dic 2026', 'Genera PDF'])
+            ->assertMountedActionModalSee(['Libreria Standard', 'Ultima modifica 24 dic 2026', 'Genera PDF'])
             ->assertMountedActionModalDontSee('Duplica')
             ->unmountTableAction()
             // No "Duplica" in the menu of the forms of the Libreria Standard.

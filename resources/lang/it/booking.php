@@ -33,11 +33,12 @@ return [
     ],
     'consent_title' => 'Consenso dati personali',
     'consent' => 'Acconsento al trattamento dei dati relativi alla mia salute per la valutazione della mia richiesta di trattamento',
+    'cancellation' => 'Disdette: avvisa almeno 24 ore prima. Con meno preavviso verrà addebitata metà della seduta.',
     'privacy_before' => 'Proseguendo, confermi di aver letto e di accettare',
     'privacy_link' => "l'Informativa sulla privacy",
     'submit' => "Programma l'evento",
     'done_title' => 'Prenotazione registrata',
-    'done_text' => 'Grazie :name! Il tuo appuntamento: <strong>:when</strong>.<br>Se hai bisogno di spostare o annullare l\'appuntamento, avvisami con almeno 24 ore di anticipo.',
+    'done_text' => 'Grazie :name! Il tuo appuntamento: <strong>:when</strong>.<br>Se hai bisogno di spostare o annullare l\'appuntamento, avvisami con almeno 24 ore di anticipo: altrimenti verrà addebitata metà della seduta.',
     'errors' => [
         'required' => 'Campo obbligatorio.',
         'email' => 'Inserisci un indirizzo email valido.',

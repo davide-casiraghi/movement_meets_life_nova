@@ -92,7 +92,7 @@ return [
     'form_library' => [
         'informed_consent' => [
             'name' => 'Consenso informato al trattamento fisioterapico e al preventivo',
-            'updated_on' => '2026-12-08',
+            'updated_on' => '2026-12-24',
             'file' => 'informed_consent.html',
         ],
         'gdpr' => [
@@ -104,7 +104,7 @@ return [
         // apply to health professions), so a specific informed consent like the clinical one.
         'bodywork_consent' => [
             'name' => 'Consenso informato al trattamento di bodywork e massaggio',
-            'updated_on' => '2026-12-08',
+            'updated_on' => '2026-12-24',
             'file' => 'bodywork_consent.html',
         ],
     ],

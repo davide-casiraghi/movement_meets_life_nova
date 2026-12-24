@@ -200,7 +200,11 @@
                         @error('consent')<span class="booking-error">{{ $message }}</span>@enderror
                     </fieldset>
 
-                    <p class="mt-6 text-[13px] text-gray-700">
+                    <p class="mt-6 rounded-lg bg-amber-50 px-4 py-3 text-[13px] leading-snug text-amber-900">
+                        {{ __('booking.cancellation') }}
+                    </p>
+
+                    <p class="mt-4 text-[13px] text-gray-700">
                         {{ __('booking.privacy_before') }}
                         <a href="/posts/privacy-policy" target="_blank" class="font-semibold text-primary-600 hover:underline">{{ __('booking.privacy_link') }}</a>.
                     </p>

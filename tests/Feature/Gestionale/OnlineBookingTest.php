@@ -125,6 +125,7 @@ class OnlineBookingTest extends TestCase
             ->call('next')
             ->assertSee('Enter your details')
             ->assertSee('Any of these options is fine for me')
+            ->assertSee('Cancellations: let me know at least 24 hours in advance. With shorter notice, half of the session will be charged.')
             ->call('submit')
             ->assertSee('This field is required.')
             ->assertSee('To book, your consent to the processing of health data is required.');
