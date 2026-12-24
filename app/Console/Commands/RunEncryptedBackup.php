@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\PatientAttachment;
+use App\Services\Gestionale\BucketBackupFiles;
 use Illuminate\Console\Command;
 
 /**
@@ -14,7 +15,7 @@ class RunEncryptedBackup extends Command
 {
     protected $signature = 'gestionale:backup';
 
-    protected $description = 'Backup cifrato (AES-256) del database, degli allegati dei pazienti e delle immagini del sito. Si rifiuta di partire senza BACKUP_ARCHIVE_PASSWORD.';
+    protected $description = 'Backup cifrato (AES-256) del database, degli allegati dei pazienti e delle immagini del sito (su Laravel Cloud copiati dai bucket). Si rifiuta di partire senza BACKUP_ARCHIVE_PASSWORD.';
 
     public function handle(): int
     {
@@ -39,6 +40,29 @@ class RunEncryptedBackup extends Command
         \App\Models\SupplierInvoice::disk()->makeDirectory(\App\Models\SupplierInvoice::FOLDER);
         \App\Models\SignedDocument::disk()->makeDirectory(\App\Models\SignedDocument::FOLDER);
 
-        return $this->call('backup:run');
+        if (! BucketBackupFiles::enabled()) {
+            return $this->call('backup:run');
+        }
+
+        // Laravel Cloud: the files of the buckets, copied to the server for the zip.
+        try {
+            $copied = BucketBackupFiles::copy();
+            $this->info("File dei bucket copiati per il backup: {$copied['files']}.");
+            $folders = array_map(fn (string $disk) => BucketBackupFiles::folder().'/'.$disk, BucketBackupFiles::DISKS);
+            config([
+                'backup.backup.source.files.include' => $folders,
+                'backup.backup.source.files.relative_path' => BucketBackupFiles::folder(),
+            ]);
+
+            // --config: read the configuration again (the command got it when the console started).
+            return $this->call('backup:run', ['--config' => 'backup']);
+        } catch (\Throwable $e) {
+            $this->error('Backup non eseguito: '.$e->getMessage());
+            report($e);
+
+            return self::FAILURE;
+        } finally {
+            BucketBackupFiles::clean();
+        }
     }
 }

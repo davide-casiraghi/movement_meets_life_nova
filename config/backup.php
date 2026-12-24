@@ -17,7 +17,8 @@ return [
                 /*
                  * The list of directories and files that will be included in the backup.
                  */
-                // On Laravel Cloud (buckets attached) the files are in the buckets, not on the server: none here.
+                // On Laravel Cloud (buckets attached) the files are in the buckets, not on the server: none here,
+                // they are copied before the backup (backup.backup.bucket_files, App\Services\Gestionale\BucketBackupFiles).
                 'include' => env('LARAVEL_CLOUD_DISK_CONFIG') ? [] : [
                     // The attachments of the patients (already encrypted files), see App\Models\PatientAttachment.
                     storage_path('app/patient-attachments'),
@@ -139,6 +140,9 @@ return [
          * Set to `null` to disable encryption.
          */
         'password' => env('BACKUP_ARCHIVE_PASSWORD'),
+
+        // Laravel Cloud: the files of the buckets "private" and "public" go in the backup too.
+        'bucket_files' => (bool) env('LARAVEL_CLOUD_DISK_CONFIG'),
 
         /*
          * The encryption algorithm to be used for archive encryption.

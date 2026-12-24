@@ -58,6 +58,10 @@ class DatabaseBackupService
      */
     public function largestBackedUpFiles(int $limit = 20): array
     {
+        if (\App\Services\Gestionale\BucketBackupFiles::enabled()) {
+            return \App\Services\Gestionale\BucketBackupFiles::largest($limit);
+        }
+
         $exclude = array_map(fn (string $path) => rtrim($path, '/').'/', config('backup.backup.source.files.exclude', []));
         $files = [];
 
