@@ -53,7 +53,7 @@
 
             exec(command, value = null) {
                 this.restore();
-                document.execCommand('styleWithCSS', false, ! ['bold', 'italic', 'underline', 'strikeThrough'].includes(command));
+                document.execCommand('styleWithCSS', false, ! ['bold', 'italic', 'underline'].includes(command));
                 document.execCommand(command, false, value);
                 this.menu = null;
                 this.changed();

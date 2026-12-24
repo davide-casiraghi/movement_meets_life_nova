@@ -884,14 +884,16 @@
     .gest-dy-cancel { font-size: 0.85rem; font-weight: 600; color: #374151; }
     .gest-dy-error { font-size: 0.75rem; color: #b91c1c; }
     .gest-dy-frame { overflow: visible; border: 1px solid #d1d5db; border-radius: 0.4rem; background: #fff; }
-    .gest-dy-toolbar { display: flex; flex-wrap: wrap; align-items: center; border-bottom: 1px solid #e5e7eb; }
-    .gest-dy-group { display: flex; align-items: center; gap: 0; padding: 0.25rem 0.2rem; border-right: 1px solid #e5e7eb; }
+    /* Sticky: stays at the top of the window while writing a long treatment. */
+    .gest-dy-toolbar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; border-bottom: 1px solid #e5e7eb; border-radius: 0.4rem 0.4rem 0 0; background: #fff; }
+    .gest-dy-toolbar.gest-dy-stuck { border-radius: 0; box-shadow: 0 2px 6px #0000001f; }
+    .gest-dy-group { display: flex; align-items: center; gap: 0; padding: 0.25rem 0.1rem; border-right: 1px solid #e5e7eb; }
     .gest-dy-group:last-child { border-right: 0; }
-    .gest-dy-toolbar button { display: inline-flex; align-items: center; justify-content: center; gap: 0.1rem; min-width: 1.7rem; height: 1.8rem; padding: 0 0.25rem; border-radius: 0.3rem; color: #374151; font-size: 0.95rem; }
+    .gest-dy-toolbar button { display: inline-flex; align-items: center; justify-content: center; gap: 0.1rem; min-width: 1.6rem; height: 1.8rem; padding: 0 0.2rem; border-radius: 0.3rem; color: #374151; font-size: 0.95rem; }
     .gest-dy-toolbar button:hover, .gest-dy-toolbar .gest-dy-on { background: #eef2ff; color: var(--gest-accent); }
     .gest-dy-toolbar .gest-icon { width: 16px; height: 16px; }
     .gest-dy-toolbar .gest-icon-xs { width: 12px; height: 12px; color: #6b7280; }
-    .gest-dy-toolbar select { height: 1.8rem; padding: 0 1.4rem 0 0.4rem; background-position: right 0.2rem center; border: 0; background-color: transparent; font-size: 0.85rem; color: #374151; }
+    .gest-dy-toolbar select { height: 1.8rem; padding: 0 1.3rem 0 0.35rem; background-position: right 0.2rem center; border: 0; background-color: transparent; font-size: 0.85rem; color: #374151; }
     .gest-dy-toolbar select:focus { box-shadow: none; outline: 1px solid #c7d2fe; }
     .gest-dy-toolbar select:not(.gest-dy-size) { width: 7.6rem; }
     .gest-dy-toolbar .gest-dy-size { width: 5rem; }
@@ -904,8 +906,6 @@
     .gest-dy-swatches { flex-direction: row; flex-wrap: wrap; gap: 0.3rem; width: 9.5rem; min-width: 0; }
     .gest-dy-swatches button { width: 1.5rem; min-width: 1.5rem; height: 1.5rem; border: 1px solid #0000001a; }
     .gest-dy-swatches .gest-dy-nocolor { background: #fff; color: #6b7280; }
-    .gest-dy-more { right: 0; left: auto; flex-direction: row; min-width: 0; }
-    .gest-dy-more button { width: auto; }
     .gest-dy-area { min-height: 13rem; padding: 0.75rem 0.9rem; outline: none; }
     .gest-dy-confirm { width: 100%; max-width: 28rem; padding: 1.4rem 1.5rem 1.2rem; border-radius: 0.4rem; background: #fff; text-align: center; box-shadow: 0 20px 40px #0000004d; }
     .gest-dy-confirm h2 { margin-bottom: 0.5rem; font-size: 1.2rem; font-weight: 700; color: var(--gest-accent); }

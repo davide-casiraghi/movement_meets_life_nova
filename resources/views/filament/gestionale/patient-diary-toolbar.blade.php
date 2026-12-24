@@ -1,5 +1,6 @@
 {{-- Toolbar of the small text editor of the diary (gestNoteEditor): acts on the section being written. --}}
-<div class="gest-dy-toolbar" role="toolbar" aria-label="Formattazione" x-on:mousedown="if ($event.target.closest('button')) $event.preventDefault()">
+<div class="gest-dy-toolbar" role="toolbar" aria-label="Formattazione"
+     x-data="{ stuck: false }" x-on:scroll.window.passive="stuck = $el.getBoundingClientRect().top <= 0.5 && $el.parentElement.getBoundingClientRect().top < 0" x-bind:class="stuck && 'gest-dy-stuck'" x-on:mousedown="if ($event.target.closest('button')) $event.preventDefault()">
     <span class="gest-dy-group">
         <button type="button" title="Annulla" x-on:click="exec('undo')"><x-filament::icon icon="heroicon-m-arrow-uturn-left" class="gest-icon" /></button>
         <button type="button" title="Ripeti" x-on:click="exec('redo')"><x-filament::icon icon="heroicon-m-arrow-uturn-right" class="gest-icon" /></button>
@@ -56,15 +57,11 @@
         <button type="button" title="Elenco puntato" x-on:click="exec('insertUnorderedList')"><x-filament::icon icon="heroicon-m-list-bullet" class="gest-icon" /></button>
         <button type="button" title="Elenco numerato" x-on:click="exec('insertOrderedList')"><x-filament::icon icon="heroicon-m-numbered-list" class="gest-icon" /></button>
     </span>
-    <span class="gest-dy-group gest-dy-pop">
-        <button type="button" title="Altro" x-on:click="menu = menu === 'more' ? null : 'more'"><x-filament::icon icon="heroicon-m-ellipsis-horizontal" class="gest-icon" /></button>
-        <span class="gest-dy-popmenu gest-dy-more" x-show="menu === 'more'" x-cloak>
-            <button type="button" title="Barrato" x-on:click="exec('strikeThrough')"><s>S</s></button>
-            <button type="button" title="Allinea a sinistra" x-on:click="exec('justifyLeft')"><x-filament::icon icon="heroicon-m-bars-3-bottom-left" class="gest-icon" /></button>
-            <button type="button" title="Centra" x-on:click="exec('justifyCenter')"><x-filament::icon icon="heroicon-m-bars-3" class="gest-icon" /></button>
-            <button type="button" title="Allinea a destra" x-on:click="exec('justifyRight')"><x-filament::icon icon="heroicon-m-bars-3-bottom-right" class="gest-icon" /></button>
-            <button type="button" title="Aumenta rientro" x-on:click="exec('indent')"><x-filament::icon icon="heroicon-m-arrow-right-end-on-rectangle" class="gest-icon" /></button>
-            <button type="button" title="Riduci rientro" x-on:click="exec('outdent')"><x-filament::icon icon="heroicon-m-arrow-left-start-on-rectangle" class="gest-icon" /></button>
-        </span>
+    <span class="gest-dy-group">
+        <button type="button" title="Allinea a sinistra" x-on:click="exec('justifyLeft')"><x-filament::icon icon="heroicon-m-bars-3-bottom-left" class="gest-icon" /></button>
+        <button type="button" title="Centra" x-on:click="exec('justifyCenter')"><x-filament::icon icon="heroicon-m-bars-3" class="gest-icon" /></button>
+        <button type="button" title="Allinea a destra" x-on:click="exec('justifyRight')"><x-filament::icon icon="heroicon-m-bars-3-bottom-right" class="gest-icon" /></button>
+        <button type="button" title="Aumenta rientro" x-on:click="exec('indent')"><x-filament::icon icon="heroicon-m-arrow-right-end-on-rectangle" class="gest-icon" /></button>
+        <button type="button" title="Riduci rientro" x-on:click="exec('outdent')"><x-filament::icon icon="heroicon-m-arrow-left-start-on-rectangle" class="gest-icon" /></button>
     </span>
 </div>
