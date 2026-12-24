@@ -45,6 +45,8 @@ class Kernel extends ConsoleKernel
         $schedule->command('gestionale:backup')->dailyAt('02:30')->evenInMaintenanceMode()->appendOutputTo($logPath);
         $schedule->command('backup:clean')->dailyAt('03:15')->evenInMaintenanceMode()->appendOutputTo($logPath);
         $schedule->command('backup:monitor')->dailyAt('09:00')->evenInMaintenanceMode();
+        // "Backup now" on Laravel Cloud: run in the background (too long for a web request).
+        $schedule->command('gestionale:run-requested-backup')->everyMinute()->withoutOverlapping(240)->runInBackground()->evenInMaintenanceMode()->appendOutputTo($logPath);
 
         // Notifications of the reminders of the panel (Reminders page).
         $schedule->command('gestionale:send-reminders')->everyMinute()->withoutOverlapping()->evenInMaintenanceMode();

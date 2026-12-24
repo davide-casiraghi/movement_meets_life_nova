@@ -30,7 +30,7 @@ class BucketBackupFiles
     public static function excluded(string $disk): array
     {
         return $disk === 'private'
-            ? [(string) config('backup.backup.name'), AccountingExport::FOLDER, 'backup-temp', 'backup-bucket-files', 'livewire-tmp']
+            ? [(string) config('backup.backup.name'), AccountingExport::FOLDER, 'backup-temp', 'backup-bucket-files', 'livewire-tmp', BackupRequests::FOLDER]
             : [];
     }
 
@@ -40,6 +40,11 @@ class BucketBackupFiles
         $excluded = self::excluded($disk);
 
         foreach (Storage::disk($disk)->allFiles() as $path) {
+            $path = ltrim($path, '/');
+            // An empty "folder" of the bucket (a name ending with "/") is not a file; nor "..".
+            if ($path === '' || str_ends_with($path, '/') || in_array('..', explode('/', $path), true)) {
+                continue;
+            }
             if (! in_array(explode('/', $path)[0], $excluded, true)) {
                 yield $path;
             }
@@ -68,7 +73,10 @@ class BucketBackupFiles
                 if (! $in) {
                     throw new \RuntimeException("File non leggibile nel bucket {$disk}: {$path}");
                 }
-                $out = fopen($target, 'wb');
+                $out = @fopen($target, 'wb');
+                if (! $out) {
+                    throw new \RuntimeException("Impossibile scrivere la copia temporanea di {$disk}/{$path} in ".self::folder().': '.(error_get_last()['message'] ?? ''));
+                }
                 stream_copy_to_stream($in, $out);
                 fclose($out);
                 if (is_resource($in)) {

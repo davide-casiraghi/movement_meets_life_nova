@@ -38,6 +38,9 @@ class BucketBackupFilesTest extends TestCase
         $private->put('accounting-exports/x.zip', 'export');   // kept 7 days: no
         $private->put('Studio/vecchio-backup.zip', 'backup');  // the backups: no
         $public->put('uploads/foto.jpg', str_repeat('i', 500));
+        // An empty "folder" of the bucket and the state of "Backup now": not files to copy.
+        $public->makeDirectory('vuota');
+        $private->put('backup-requests/last.json', '{}');
 
         $this->assertSame(['path' => 'storage/app/public/uploads/foto.jpg', 'size' => 500], BucketBackupFiles::largest(1)[0]);
 
@@ -63,5 +66,31 @@ class BucketBackupFilesTest extends TestCase
         $this->assertSame('cifrato', $zip->getFromName('private/patient-attachments/1/referto.bin'));
         $zip->close();
         File::deleteDirectory(BucketBackupFiles::folder());
+    }
+
+    #[Test]
+    public function backupNowRunsInTheBackgroundOnLaravelCloud(): void
+    {
+        Storage::fake('private');
+        config(['backup.backup.bucket_files' => true]);
+        $this->seed();
+        $this->authenticateAsSuperAdmin();
+
+        // The button only asks for it: no backup in the web request.
+        $this->post(route('databaseBackups.run'))
+            ->assertRedirect(route('databaseBackups.index'))
+            ->assertSessionHas('success', 'Backup avviato: parte entro un minuto e richiede qualche minuto. Ricarica la pagina per vederlo nella lista.');
+        $this->assertTrue(\App\Services\Gestionale\BackupRequests::pending());
+        $this->post(route('databaseBackups.run'))->assertSessionHas('success', 'Un backup è già in corso: ricarica la pagina tra qualche minuto.');
+
+        // The scheduler runs it (here it fails: no password), and the page says so.
+        config(['backup.backup.password' => null]);
+        $this->artisan('gestionale:run-requested-backup')->assertFailed();
+        $this->assertFalse(\App\Services\Gestionale\BackupRequests::pending());
+        $this->assertFalse(\App\Services\Gestionale\BackupRequests::last()['ok']);
+        $this->get(route('databaseBackups.index'))->assertSee('non è riuscito');
+
+        // Nothing asked: nothing to do.
+        $this->artisan('gestionale:run-requested-backup')->assertSuccessful();
     }
 }

@@ -74,6 +74,16 @@ class DatabaseBackupsController extends Controller
     /** "Backup now": the same encrypted backup as the one of every night (gestionale:backup). */
     public function run(): RedirectResponse
     {
+        // Laravel Cloud: too long for a web request (files of the buckets), run by the scheduler.
+        if (\App\Services\Gestionale\BackupRequests::inBackground()) {
+            if (\App\Services\Gestionale\BackupRequests::pending()) {
+                return redirect()->route('databaseBackups.index')->with('success', 'Un backup è già in corso: ricarica la pagina tra qualche minuto.');
+            }
+            \App\Services\Gestionale\BackupRequests::request();
+
+            return redirect()->route('databaseBackups.index')->with('success', 'Backup avviato: parte entro un minuto e richiede qualche minuto. Ricarica la pagina per vederlo nella lista.');
+        }
+
         try {
             $ok = Artisan::call('gestionale:backup') === 0;
         } catch (Throwable $e) {

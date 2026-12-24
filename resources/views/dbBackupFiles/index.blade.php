@@ -35,6 +35,14 @@
 @section('content')
     {{-- The list with checkboxes ("seleziona tutti" = the backups of this page) and "Elimina selezionati"
          (the only way to delete); the checkboxes are tied to the bulk form by form="…". --}}
+    {{-- "Backup now" on Laravel Cloud runs in the background: its state. --}}
+    @if (\App\Services\Gestionale\BackupRequests::inBackground())
+        @if (\App\Services\Gestionale\BackupRequests::pending())
+            <div class="bg-blue-100 border border-blue-400 text-blue-800 px-4 py-3 rounded-sm mb-4" role="status">Backup in corso… Ricarica la pagina tra qualche minuto.</div>
+        @elseif (($last = \App\Services\Gestionale\BackupRequests::last()) && ! $last['ok'] && \Carbon\Carbon::parse($last['at'])->gt(now()->subDay()))
+            <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-sm mb-4" role="alert">L'ultimo backup avviato con "Backup now" non è riuscito ({{ \Carbon\Carbon::parse($last['at'])->setTimezone(config('gestionale.timezone'))->format('d-m-Y H:i') }}): {{ $last['output'] ?: 'vedi i log.' }}</div>
+        @endif
+    @endif
     @if (session('success'))
         <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-sm mb-4" role="alert">{{ session('success') }}</div>
     @endif
