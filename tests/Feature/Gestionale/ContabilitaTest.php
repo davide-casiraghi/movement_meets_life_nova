@@ -282,8 +282,10 @@ class ContabilitaTest extends TestCase
 
         $page = Livewire::test(CreateInvoice::class)
             ->fillForm(['patient_id' => $this->patient->id, 'type' => 'electronic'])
-            ->assertDontSee('Num ft. riferimento')
+            ->assertDontSee(['Num ft. riferimento', 'A cosa serve la nota di credito'])
+            ->assertSee('serve ad annullare o correggere una fattura già emessa')
             ->fillForm(['type' => 'credit_note'])
+            ->assertSee(['A cosa serve la nota di credito', 'non si può cancellare né modificare', 'Stesso cliente', 'scritto in positivo'])
             ->assertSee(['Tipo cliente', 'Codice destinatario', 'PEC destinatario', 'Num ft. riferimento', 'Es. 01/2022', 'Data ft. riferimento', 'Indicare il numero della fattura di riferimento', 'Indicare la data della fattura di riferimento.'])
             ->assertSchemaStateSet(['recipient_code' => 'ABC1234'])
             ->fillForm(fn (array $state) => ['items' => array_map(fn () => ['description' => 'Terapia manuale', 'quantity' => '1', 'discount' => '0'], $state['items'])]);

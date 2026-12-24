@@ -85,7 +85,10 @@ class InvoiceForm
                     ->visible(fn () => RsaFacility::query()->exists())
                     ->columnSpanFull(),
                 View::make('filament.gestionale.rsa-invoice-help')
-                    ->visible(fn (Get $get) => self::isRsa($get))
+                    ->visible(fn (Get $get) => self::isRsa($get) && self::type($get) !== InvoiceType::CreditNote)
+                    ->columnSpanFull(),
+                View::make('filament.gestionale.credit-note-help')
+                    ->visible(fn (Get $get) => self::type($get) === InvoiceType::CreditNote)
                     ->columnSpanFull(),
                 self::patient()
                     ->visible(fn (Get $get) => ! self::isRsa($get))
@@ -110,6 +113,7 @@ class InvoiceForm
                     ->selectablePlaceholder(false)
                     ->live()
                     ->afterStateUpdated(fn (Get $get, Set $set) => self::fillRecipient($get, $set))
+                    ->hintIcon(Heroicon::QuestionMarkCircle, tooltip: 'Nota di credito: serve ad annullare o correggere una fattura già emessa, che non si può eliminare. Sceglila per vedere come si compila.')
                     ->required(),
                 self::number(Invoice::KIND_INVOICE),
 
