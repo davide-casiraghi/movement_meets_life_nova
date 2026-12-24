@@ -16,7 +16,6 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\TimePicker;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Text;
@@ -226,26 +225,37 @@ class GiornateRsa extends Page implements HasTable
                         ->required(),
                     Text::make(fn (Get $get) => new HtmlString('<span class="gest-rsa-hours">'.e(self::hoursPreview($get)).'</span>'))
                         ->extraAttributes(['class' => 'gest-rsa-hours-wrap']),
-                    TimePicker::make('starts_at')
+                    // Every 15 minutes (00, 15, 30, 45); 9-18 proposed.
+                    Select::make('starts_at')
                         ->label(fn (Get $get) => $get('duration') === 'hours' ? 'Dalle' : FormHelpers::optional('Dalle'))
-                        ->seconds(false)
-                        ->live(onBlur: true)
+                        ->options(RsaDay::timeOptions())
+                        ->default('09:00')
+                        ->placeholder('—')
+                        ->formatStateUsing(fn (?string $state) => $state ? substr($state, 0, 5) : null)
+                        ->in(array_keys(RsaDay::timeOptions()))
+                        ->live()
                         ->required(fn (Get $get) => $get('duration') === 'hours'),
-                    TimePicker::make('ends_at')
+                    Select::make('ends_at')
                         ->label(fn (Get $get) => $get('duration') === 'hours' ? 'Alle' : FormHelpers::optional('Alle'))
-                        ->seconds(false)
-                        ->live(onBlur: true)
+                        ->options(RsaDay::timeOptions())
+                        ->default('18:00')
+                        ->placeholder('—')
+                        ->formatStateUsing(fn (?string $state) => $state ? substr($state, 0, 5) : null)
+                        ->in(array_keys(RsaDay::timeOptions()))
+                        ->live()
                         ->required(fn (Get $get) => $get('duration') === 'hours' || filled($get('starts_at')))
-                        ->after('starts_at')
-                        ->validationMessages(['after' => "L'ora di fine deve essere dopo l'ora di inizio."]),
-                    TextInput::make('break_minutes')
-                        ->label('Pausa (minuti)')
-                        ->integer()
-                        ->minValue(0)
-                        ->maxValue(600)
-                        ->step(5)
+                        ->rule(fn (Get $get) => function (string $attribute, mixed $value, \Closure $fail) use ($get) {
+                            if (filled($get('starts_at')) && filled($value) && $value <= $get('starts_at')) {
+                                $fail("L'ora di fine deve essere dopo l'ora di inizio.");
+                            }
+                        }),
+                    Select::make('break_minutes')
+                        ->label('Pausa')
+                        ->options(RsaDay::breakOptions())
+                        ->selectablePlaceholder(false)
                         ->default(fn () => (int) (RsaFacility::active()->count() === 1 ? RsaFacility::active()->value('default_break_minutes') : 0))
-                        ->live(onBlur: true)
+                        ->in(array_keys(RsaDay::breakOptions()))
+                        ->live()
                         ->hintIcon(Heroicon::QuestionMarkCircle, tooltip: 'La pausa pranzo, non pagata: si toglie dalle ore. Es. dalle 9 alle 18 con 60 minuti di pausa = 8 ore. La pausa predefinita si imposta nella scheda della RSA.')
                         ->visible(fn (Get $get) => $get('duration') === 'hours'),
                     Textarea::make('note')

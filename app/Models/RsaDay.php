@@ -74,6 +74,29 @@ class RsaDay extends Model
         return $minutes > 0 ? round($minutes / 60, 2) : 0;
     }
 
+    /** The times of the day, every 15 minutes: "06:00" … "22:00". */
+    public static function timeOptions(): array
+    {
+        $times = [];
+        for ($minutes = 6 * 60; $minutes <= 22 * 60; $minutes += 15) {
+            $time = sprintf('%02d:%02d', intdiv($minutes, 60), $minutes % 60);
+            $times[$time] = $time;
+        }
+
+        return $times;
+    }
+
+    /** The breaks, every 15 minutes up to 3 hours: 0 => "Nessuna", 60 => "1 h"… */
+    public static function breakOptions(): array
+    {
+        $options = [0 => 'Nessuna'];
+        for ($minutes = 15; $minutes <= 180; $minutes += 15) {
+            $options[$minutes] = self::breakText($minutes);
+        }
+
+        return $options;
+    }
+
     /** "1 h", "30 min", "1 h 30 min" */
     public static function breakText(int $minutes): string
     {

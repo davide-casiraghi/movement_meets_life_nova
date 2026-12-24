@@ -79,8 +79,9 @@ class GiornateRsaTest extends TestCase
         // The usual break of the RSA is proposed.
         Livewire::test(GiornateRsa::class)
             ->mountAction('addDay')
-            ->assertSchemaStateSet(['break_minutes' => 60])
-            ->setActionData(['date' => '2026-12-03', 'starts_at' => '09:00', 'ends_at' => '18:00'])
+            // 9-18 proposed, every 15 minutes.
+            ->assertSchemaStateSet(['break_minutes' => 60, 'starts_at' => '09:00', 'ends_at' => '18:00'])
+            ->setActionData(['date' => '2026-12-03'])
             ->callMountedAction()
             ->assertHasNoActionErrors();
 
@@ -88,6 +89,16 @@ class GiornateRsaTest extends TestCase
         $this->assertSame(['8.00', 60, '09:00-18:00 (pausa 1 h)', 240.0], [$day->hours, $day->break_minutes, $day->timeLabel(), $day->amount()]);
         $this->assertSame('1 h 30 min', RsaDay::breakText(90));
         $this->assertSame('30 min', RsaDay::breakText(30));
+        $this->assertSame(['06:00', '06:15', '06:30', '06:45', '07:00'], array_slice(array_keys(RsaDay::timeOptions()), 0, 5));
+        $this->assertSame('22:00', array_key_last(RsaDay::timeOptions()));
+        $this->assertSame([0 => 'Nessuna', 15 => '15 min', 30 => '30 min', 45 => '45 min', 60 => '1 h'], array_slice(RsaDay::breakOptions(), 0, 5, true));
+
+        // Only quarters of an hour.
+        Livewire::test(GiornateRsa::class)
+            ->mountAction('addDay')
+            ->setActionData(['starts_at' => '09:10', 'break_minutes' => 20])
+            ->callMountedAction()
+            ->assertHasActionErrors(['starts_at', 'break_minutes']);
 
         // A break longer than the hours is refused.
         Livewire::test(GiornateRsa::class)
