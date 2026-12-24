@@ -38,6 +38,8 @@ export function calendarSelection({ create, paste, remove, open = null, texts })
                 },
                 eventClassNames: (arg) => (arg.event.id === this.selectedEvent ? ['gest-event-selected'] : []),
                 eventDidMount: (info) => {
+                    // Read-only items (the days at an RSA): no menu, no double click.
+                    if (info.event.extendedProps.readOnly) { return; }
                     info.el.addEventListener('contextmenu', (event) => {
                         event.preventDefault();
                         event.stopPropagation();

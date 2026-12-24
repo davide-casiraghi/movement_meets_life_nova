@@ -17,7 +17,7 @@ class EditRsaFacility extends EditRecord
 
     protected function getHeaderActions(): array
     {
-        return [DeleteAction::make()];
+        return [DeleteAction::make()->hidden(fn () => $this->getRecord()->days()->exists())];
     }
 
     protected function getRedirectUrl(): string

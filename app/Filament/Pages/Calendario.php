@@ -126,6 +126,63 @@ class Calendario extends Page
             return [];
         }
 
+        return [...$this->appointmentEvents($start, $end, $tz, $professionals, $colors, $labels, $statuses, $types), ...self::rsaEvents($start, $end)];
+    }
+
+    /**
+     * The days at the RSA (Giornate RSA), as read-only blocks: a click opens the register.
+     * Only the RSA and the hours, never patients.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function rsaEvents(string $start, string $end): array
+    {
+        if (! auth()->user()?->can('viewAny', \App\Models\RsaDay::class)) {
+            return [];
+        }
+
+        $url = GiornateRsa::getUrl();
+
+        return \App\Models\RsaDay::query()
+            ->with('facility')
+            ->whereBetween('date', [CarbonImmutable::parse($start)->toDateString(), CarbonImmutable::parse($end)->toDateString()])
+            ->orderBy('date')
+            ->get()
+            ->map(function (\App\Models\RsaDay $day) use ($url) {
+                $timed = $day->starts_at && $day->ends_at;
+                $date = $day->date->format('Y-m-d');
+
+                return [
+                    'id' => 'rsa-'.$day->id,
+                    'title' => $day->facility->name,
+                    'start' => $timed ? $date.'T'.substr($day->starts_at, 0, 5) : $date,
+                    'end' => $timed ? $date.'T'.substr($day->ends_at, 0, 5) : null,
+                    'allDay' => ! $timed,
+                    'editable' => false,
+                    'backgroundColor' => $day->facility->color,
+                    'borderColor' => $day->facility->color,
+                    'textColor' => '#ffffff',
+                    'classNames' => ['gest-event-rsa'],
+                    'extendedProps' => [
+                        'readOnly' => true,
+                        'url' => $url,
+                        'tooltip' => [
+                            'heading' => $day->facility->name,
+                            'time' => $day->timeLabel() ?: \App\Models\RsaDay::DURATIONS[$day->duration],
+                            'title' => \App\Models\RsaDay::hoursText($day->hours).' ore',
+                            'calendar' => 'Giornate RSA',
+                            'professional' => null,
+                            'status' => $day->isInvoiced() ? 'fatturata' : 'da fatturare',
+                        ],
+                    ],
+                ];
+            })
+            ->all();
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function appointmentEvents(string $start, string $end, string $tz, array $professionals, array $colors, array $labels, array $statuses, array $types): array
+    {
         return Appointment::query()
             ->with(['patient:id,first_name,last_name', 'professional.gestionaleMember', 'professional.profile'])
             ->overlapping(CarbonImmutable::parse($start)->utc(), CarbonImmutable::parse($end)->utc())

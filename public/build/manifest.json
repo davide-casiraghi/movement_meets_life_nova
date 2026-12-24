@@ -1,6 +1,6 @@
 {
-  "_calendar-selection-CYmyEP1_.js": {
-    "file": "assets/calendar-selection-CYmyEP1_.js",
+  "_calendar-selection-C4F_QfGM.js": {
+    "file": "assets/calendar-selection-C4F_QfGM.js",
     "name": "calendar-selection"
   },
   "_rolldown-runtime-WkwZ5CU-.js": {
@@ -56,12 +56,12 @@
     ]
   },
   "resources/js/gestionale-calendar.js": {
-    "file": "assets/gestionale-calendar-DRuNdAoh.js",
+    "file": "assets/gestionale-calendar-D1oc2b6j.js",
     "name": "gestionale-calendar",
     "src": "resources/js/gestionale-calendar.js",
     "isEntry": true,
     "imports": [
-      "_calendar-selection-CYmyEP1_.js"
+      "_calendar-selection-C4F_QfGM.js"
     ]
   },
   "resources/js/gestionale-pdf-viewer.js": {
@@ -74,12 +74,12 @@
     ]
   },
   "resources/js/gestionale-reminders.js": {
-    "file": "assets/gestionale-reminders-7BYNUn6Y.js",
+    "file": "assets/gestionale-reminders-BDuSUIe1.js",
     "name": "gestionale-reminders",
     "src": "resources/js/gestionale-reminders.js",
     "isEntry": true,
     "imports": [
-      "_calendar-selection-CYmyEP1_.js"
+      "_calendar-selection-C4F_QfGM.js"
     ]
   },
   "resources/js/vendors/bootstrap-datepicker.js": {

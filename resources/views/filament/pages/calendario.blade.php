@@ -73,6 +73,14 @@
             @include('filament.gestionale.calendar-filters')
         </div>
 
+        @can('viewAny', \App\Models\RsaDay::class)
+            <div class="gest-calendar-below">
+                <x-filament::button tag="a" :href="\App\Filament\Pages\GiornateRsa::getUrl()" icon="heroicon-o-building-office-2" color="gray" outlined>
+                    Giornate RSA
+                </x-filament::button>
+            </div>
+        @endcan
+
         @include('filament.gestionale.calendar-event-popover')
 
         @include('filament.gestionale.calendar-context-menu')

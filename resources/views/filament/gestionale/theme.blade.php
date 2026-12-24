@@ -378,6 +378,13 @@
     .gest-accounting-more-btn .fi-icon { color: #fff !important; }
     /* Its menu above the summary boxes ("Statistiche"). */
     .fi-header:has(.gest-accounting-more-btn) { position: relative; z-index: 30; }
+    /* Calendario: "Giornate RSA" below the calendar, on the right; the days as read-only blocks. */
+    .gest-calendar-below { display: flex; justify-content: flex-end; margin-top: 1rem; }
+    .fc .gest-event-rsa { cursor: pointer; opacity: 0.9; background-image: repeating-linear-gradient(135deg, rgba(255,255,255,0.12) 0 6px, transparent 6px 12px); }
+    .fc .gest-event-rsa .fc-event-title, .fc .gest-event-rsa .fc-event-time { color: #fff; }
+    .gest-rsa-dot { display: inline-block; width: 0.65rem; height: 0.65rem; border-radius: 999px; margin-right: 0.45rem; vertical-align: middle; }
+    .gest-rsa-hours-wrap { display: flex; align-items: flex-end; height: 100%; }
+    .gest-rsa-hours { font-weight: 600; color: #374151; padding-bottom: 0.55rem; }
     /* "Fattura elettronica": the recipient below the general fields of Nuova fattura */
     .gest-einvoice-fields { border-top: 1px solid #e5e7eb; padding-top: 1.5rem; margin-top: 0.5rem; }
     /* "Esporta documenti contabili" (accounting-export-modal) */

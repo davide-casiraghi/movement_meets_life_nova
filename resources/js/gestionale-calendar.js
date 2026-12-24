@@ -90,6 +90,11 @@ window.gestionaleCalendar = ({ $wire, initialView = 'timeGridWeek', initialDate 
             eventClick: (info) => {
                 info.jsEvent.preventDefault();
                 this.hideTooltip();
+                // A day at an RSA (read only): its register.
+                if (info.event.extendedProps.readOnly) {
+                    if (info.event.extendedProps.url) { window.location.href = info.event.extendedProps.url; }
+                    return;
+                }
                 this.selectEvent(info.event.id);
                 this.openDetail(Number(info.event.id), info.el);
             },

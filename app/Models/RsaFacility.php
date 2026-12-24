@@ -45,6 +45,21 @@ class RsaFacility extends Model
         ];
     }
 
+    public function days(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(RsaDay::class);
+    }
+
+    /** The durations it allows: "Ore", and the full or half day once their hours are set. */
+    public function durations(): array
+    {
+        return array_filter(RsaDay::DURATIONS, fn (string $label, string $key) => match ($key) {
+            'full_day' => (float) $this->full_day_hours > 0,
+            'half_day' => (float) $this->half_day_hours > 0,
+            default => true,
+        }, ARRAY_FILTER_USE_BOTH);
+    }
+
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
