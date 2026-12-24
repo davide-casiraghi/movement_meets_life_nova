@@ -355,18 +355,37 @@ class Contabilita extends Page implements HasTable
                     ->sortable(),
             ])
             ->recordActions([
-                EditAction::make()
-                    ->iconButton()
-                    ->modalHeading('Modifica spesa')
-                    ->modalWidth(Width::ExtraLarge)
-                    ->modalSubmitActionLabel('Salva')
-                    ->modalCancelActionLabel('Annulla')
-                    ->schema(ExpenseForm::schema())
-                    ->fillForm(fn (Expense $record) => ExpenseForm::fill($record))
-                    ->using(fn (Expense $record, array $data) => $record->update(ExpenseForm::attributes($data))),
-                DeleteAction::make()
-                    ->iconButton()
-                    ->modalHeading('Eliminare la spesa?'),
+                ActionGroup::make([
+                    EditAction::make()
+                        ->label('Modifica')
+                        ->modalHeading('Modifica spesa')
+                        ->modalWidth(Width::ExtraLarge)
+                        ->modalSubmitActionLabel('Salva')
+                        ->modalCancelActionLabel('Annulla')
+                        ->schema(ExpenseForm::schema())
+                        ->fillForm(fn (Expense $record) => ExpenseForm::fill($record))
+                        ->using(fn (Expense $record, array $data) => $record->update(ExpenseForm::attributes($data))),
+                    // A new expense filled as this one, dated today: change what differs and save.
+                    Action::make('duplicateExpense')
+                        ->label('Duplica')
+                        ->icon(Heroicon::DocumentDuplicate)
+                        ->authorize(fn () => auth()->user()?->can('create', Expense::class))
+                        ->modalHeading('Duplica spesa')
+                        ->modalDescription('Una nuova spesa uguale a questa: controlla la data e cambia quello che serve.')
+                        ->modalWidth(Width::ExtraLarge)
+                        ->modalSubmitActionLabel('Crea Spesa')
+                        ->modalCancelActionLabel('Annulla')
+                        ->modalFooterActionsAlignment('end')
+                        ->schema(ExpenseForm::schema())
+                        ->fillForm(fn (Expense $record) => [...ExpenseForm::fill($record), 'spent_on' => today(config('gestionale.timezone'))->format('Y-m-d')])
+                        ->action(function (array $data) {
+                            Expense::create(ExpenseForm::attributes($data));
+                            Notification::make()->title('Spesa duplicata')->success()->send();
+                        }),
+                    DeleteAction::make()
+                        ->label('Elimina')
+                        ->modalHeading('Eliminare la spesa?'),
+                ])->icon(Heroicon::EllipsisVertical)->color('gray'),
             ])
             ->searchable(['description'])
             ->searchUsing(fn (Builder $query, string $search) => $query->where(function (Builder $query) use ($search) {

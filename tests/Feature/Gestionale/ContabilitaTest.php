@@ -396,6 +396,18 @@ class ContabilitaTest extends TestCase
             ->assertHasNoTableActionErrors();
         $this->assertSame('700.00', $expense->fresh()->amount);
 
+        // Duplica: the same expense, dated today (the date can be changed).
+        $page->mountTableAction('duplicateExpense', $expense)
+            ->assertSchemaStateSet(['category' => \App\Enums\ExpenseCategory::Rent, 'description' => 'Affitto novembre', 'amount' => '700,00', 'notes' => 'Bonifico', 'spent_on' => '2026-11-26'], 'mountedActionSchema0')
+            ->setTableActionData(['spent_on' => '2026-12-19', 'description' => 'Affitto dicembre'])
+            ->callMountedTableAction()
+            ->assertHasNoTableActionErrors();
+        $copy = Expense::latest('id')->first();
+        $this->assertNotSame($expense->id, $copy->id);
+        $this->assertSame(['Affitto dicembre', '2026-12-19', '700.00', 'Bonifico'], [$copy->description, $copy->spent_on->format('Y-m-d'), $copy->amount, $copy->notes]);
+        $this->assertSame('2026-11-19', $expense->fresh()->spent_on->format('Y-m-d'));
+        $copy->delete();
+
         $page->callTableAction('delete', $expense);
         $this->assertSame(0, Expense::count());
 
