@@ -50,6 +50,17 @@ class RsaFacility extends Model
         return $this->hasMany(RsaDay::class);
     }
 
+    public function invoices(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Invoice::class);
+    }
+
+    /** With days or invoices it is kept (they refer to it): it can only be made not active. */
+    public function isInUse(): bool
+    {
+        return $this->days()->exists() || $this->invoices()->exists();
+    }
+
     /** The durations it allows: "Ore", and the full or half day once their hours are set. */
     public function durations(): array
     {

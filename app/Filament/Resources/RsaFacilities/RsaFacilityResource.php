@@ -181,8 +181,8 @@ class RsaFacilityResource extends Resource
                     // With days it stays (they and their invoices refer to it): "Attiva" off instead.
                     DeleteAction::make()
                         ->modalHeading(fn (RsaFacility $record) => "Eliminare {$record->name}?")
-                        ->disabled(fn (RsaFacility $record) => $record->days()->exists())
-                        ->tooltip(fn (RsaFacility $record) => $record->days()->exists() ? 'Ha delle giornate: invece di eliminarla, togli "Attiva" nella sua scheda.' : null),
+                        ->disabled(fn (RsaFacility $record) => $record->isInUse())
+                        ->tooltip(fn (RsaFacility $record) => $record->isInUse() ? 'Ha delle giornate o delle fatture: invece di eliminarla, togli "Attiva" nella sua scheda.' : null),
                 ])->icon(Heroicon::EllipsisVertical)->color('gray'),
             ])
             ->emptyStateHeading('Nessuna RSA')

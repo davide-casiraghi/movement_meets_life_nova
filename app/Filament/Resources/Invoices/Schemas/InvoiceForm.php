@@ -17,6 +17,7 @@ use App\Models\Appointment;
 use App\Models\Invoice;
 use App\Support\Gestionale\Studio;
 use App\Models\Patient;
+use App\Models\RsaFacility;
 use App\Models\Service;
 use App\Services\Gestionale\InvoiceCalculator;
 use Carbon\CarbonImmutable;
@@ -31,6 +32,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
@@ -70,7 +72,37 @@ class InvoiceForm
         return PatientForm::darkSection('Generali', 'Informazioni relative alla fatturazione', Heroicon::UserCircle)
             ->columns(3)
             ->schema([
-                self::patient(),
+                // "Intestata a": a patient or an RSA (Clienti › Anagrafica RSA), when there are RSA.
+                ToggleButtons::make('bill_to')
+                    ->label('Intestata a')
+                    ->options(['patient' => 'Paziente', 'rsa' => 'RSA'])
+                    ->icons(['patient' => Heroicon::User, 'rsa' => Heroicon::BuildingOffice2])
+                    ->default(fn () => request()->filled('rsa') ? 'rsa' : 'patient')
+                    ->inline()
+                    ->grouped()
+                    ->live()
+                    ->afterStateUpdated(fn (Get $get, Set $set) => self::fillRecipient($get, $set, patientChanged: true))
+                    ->visible(fn () => RsaFacility::query()->exists())
+                    ->columnSpanFull(),
+                View::make('filament.gestionale.rsa-invoice-help')
+                    ->visible(fn (Get $get) => self::isRsa($get))
+                    ->columnSpanFull(),
+                self::patient()
+                    ->visible(fn (Get $get) => ! self::isRsa($get))
+                    ->required(fn (Get $get) => ! self::isRsa($get)),
+                Select::make('rsa_facility_id')
+                    ->label('RSA')
+                    ->placeholder('Scegli la RSA')
+                    ->options(fn (Get $get) => RsaFacility::query()
+                        ->where(fn ($q) => $q->where('is_active', true)->orWhere('id', $get('rsa_facility_id')))
+                        ->orderBy('name')->pluck('name', 'id'))
+                    ->default(fn () => RsaFacility::whereKey(request()->integer('rsa'))->value('id'))
+                    ->live()
+                    ->afterStateUpdated(fn (Get $get, Set $set) => self::fillRecipient($get, $set, patientChanged: true))
+                    ->visible(fn (Get $get) => self::isRsa($get))
+                    ->required(fn (Get $get) => self::isRsa($get)),
+                // "Fattura il mese": the days billed by this invoice (linked on "Crea documento").
+                Hidden::make('rsa_day_ids'),
                 Select::make('type')
                     ->label('Tipo documento')
                     ->options(InvoiceType::class)
@@ -174,10 +206,29 @@ class InvoiceForm
             ]);
     }
 
-    /** The recipient of the patient, when the invoice becomes electronic or the patient changes (empty fields only). */
+    public static function isRsa(Get $get): bool
+    {
+        return $get('bill_to') === 'rsa';
+    }
+
+    /** The recipient of the patient or of the RSA, when the invoice becomes electronic or the customer changes (empty fields only). */
     private static function fillRecipient(Get $get, Set $set, bool $patientChanged = false): void
     {
-        if (! self::isSentToSdi($get) || ! ($patient = Patient::find($get('patient_id')))) {
+        if (! self::isSentToSdi($get)) {
+            return;
+        }
+
+        if (self::isRsa($get)) {
+            if ($rsa = RsaFacility::find($get('rsa_facility_id'))) {
+                $set('client_type', $rsa->client_type);
+                $set('recipient_code', $rsa->recipient_code);
+                $set('recipient_pec', $rsa->pec);
+            }
+
+            return;
+        }
+
+        if (! ($patient = Patient::find($get('patient_id')))) {
             return;
         }
 
@@ -194,7 +245,7 @@ class InvoiceForm
         return PatientForm::darkSection('Generali', 'Informazioni relative al proforma', Heroicon::UserCircle)
             ->columns(3)
             ->schema([
-                self::patient(),
+                self::patient()->required(),
                 self::number(Invoice::KIND_PROFORMA)
                     ->hintIcon(Heroicon::QuestionMarkCircle, tooltip: 'I proforma hanno una numerazione propria, separata da quella delle fatture.'),
                 self::issuedOn(Invoice::KIND_PROFORMA),
@@ -232,8 +283,7 @@ class InvoiceForm
             ->default(fn () => Patient::whereKey(request()->integer('patient'))->value('id'))
             ->searchable()
             ->live()
-            ->afterStateUpdated(fn (Get $get, Set $set) => self::fillRecipient($get, $set, patientChanged: true))
-            ->required();
+            ->afterStateUpdated(fn (Get $get, Set $set) => self::fillRecipient($get, $set, patientChanged: true));
     }
 
     private static function number(string $kind): TextInput

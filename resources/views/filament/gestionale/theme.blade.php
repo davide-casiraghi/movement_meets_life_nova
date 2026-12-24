@@ -385,6 +385,23 @@
     .gest-rsa-dot { display: inline-block; width: 0.65rem; height: 0.65rem; border-radius: 999px; margin-right: 0.45rem; vertical-align: middle; }
     .gest-rsa-hours-wrap { display: flex; align-items: flex-end; height: 100%; }
     .gest-rsa-hours { font-weight: 600; color: #374151; padding-bottom: 0.55rem; }
+    .gest-rsa-summary h2, .gest-rsa-days-title { font-size: 1.1rem; font-weight: 700; color: #111827; margin-bottom: 0.75rem; }
+    .gest-rsa-summary-table { background: #fff; border-radius: 0.75rem; box-shadow: 0 1px 2px rgba(0,0,0,0.06); overflow-x: auto; }
+    .gest-rsa-summary-table table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    .gest-rsa-summary-table th { background: #1f2937; color: #fff; text-align: left; padding: 0.7rem 1rem; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .gest-rsa-summary-table td { padding: 0.7rem 1rem; border-top: 1px solid #f3f4f6; color: #111827; vertical-align: middle; }
+    .gest-rsa-summary-table .num { text-align: right; white-space: nowrap; }
+    .gest-rsa-summary-table .actions { text-align: right; white-space: nowrap; }
+    .gest-rsa-to-bill { font-weight: 700; color: #b45309 !important; }
+    .gest-rsa-summary-hours { margin-left: 0.35rem; font-weight: 400; color: #6b7280; font-size: 0.8rem; }
+    .gest-rsa-billed { font-size: 0.8rem; color: #15803d; background: #f0fdf4; border-radius: 999px; padding: 0.15rem 0.6rem; }
+    /* Nuova fattura made out to an RSA: "Come compilare la fattura per una RSA" */
+    .gest-rsa-help { border: 1px solid #c7d2fe; background: #eef2ff; border-radius: 0.6rem; padding: 0.75rem 1rem; color: #1e1b4b; }
+    .gest-rsa-help summary { cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 0.4rem; }
+    .gest-rsa-help-icon { width: 1.2rem; height: 1.2rem; color: var(--primary-600); }
+    .gest-rsa-help-body { margin-top: 0.75rem; font-size: 0.9rem; line-height: 1.5; display: flex; flex-direction: column; gap: 0.5rem; }
+    .gest-rsa-help-body ol { list-style: decimal; padding-left: 1.25rem; }
+    .gest-rsa-help-body ul { list-style: disc; padding-left: 1.25rem; }
     /* "Fattura elettronica": the recipient below the general fields of Nuova fattura */
     .gest-einvoice-fields { border-top: 1px solid #e5e7eb; padding-top: 1.5rem; margin-top: 0.5rem; }
     /* "Esporta documenti contabili" (accounting-export-modal) */

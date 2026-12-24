@@ -95,6 +95,17 @@ class GiornateRsa extends Page implements HasTable
         return $months->mapWithKeys(fn (string $m) => [$m => ucfirst(Carbon::createFromFormat('Y-m-d', "{$m}-01")->locale('it')->translatedFormat('F Y'))])->all();
     }
 
+    /** "Riepilogo": by RSA and month, with "Fattura il mese" where something is left to bill. */
+    public function getSummary(): \Illuminate\Support\Collection
+    {
+        return \App\Services\Gestionale\RsaBilling::summary()->take(24);
+    }
+
+    public static function billMonthUrl(RsaFacility $rsa, int $year, int $month): string
+    {
+        return \App\Filament\Resources\Invoices\InvoiceResource::getUrl('create', ['rsa' => $rsa->id, 'mese' => sprintf('%04d-%02d', $year, $month)]);
+    }
+
     public function table(Table $table): Table
     {
         return $table

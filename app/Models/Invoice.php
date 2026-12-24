@@ -83,6 +83,18 @@ class Invoice extends Model implements ContainsHealthData
         return $this->belongsTo(Patient::class)->withTrashed();
     }
 
+    /** Made out to an RSA ("Fattura il mese"): then no patient. */
+    public function rsaFacility(): BelongsTo
+    {
+        return $this->belongsTo(RsaFacility::class);
+    }
+
+    /** The days at the RSA billed by this invoice. */
+    public function rsaDays(): HasMany
+    {
+        return $this->hasMany(RsaDay::class);
+    }
+
     public function items(): HasMany
     {
         return $this->hasMany(InvoiceItem::class)->orderBy('position');
