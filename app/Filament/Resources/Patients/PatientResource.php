@@ -43,6 +43,14 @@ class PatientResource extends Resource
 
     protected static ?int $navigationSort = 2;
 
+    /** "Clienti": the patients and, in the second tab, the RSA (RsaFacilityResource). */
+    protected static ?string $navigationLabel = 'Clienti';
+
+    public static function getNavigationItemActiveRoutePattern(): string|array
+    {
+        return [static::getRouteBaseName().'.*', \App\Filament\Resources\RsaFacilities\RsaFacilityResource::getRouteBaseName().'.*'];
+    }
+
     public static function form(Schema $schema): Schema
     {
         return PatientForm::configure($schema);

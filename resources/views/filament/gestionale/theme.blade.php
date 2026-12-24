@@ -303,7 +303,8 @@
         & .fi-ta-main:has(.fi-ta-empty-state) .fi-ta-content-ctn { display: none; }
     }
     .gest-bookings .fi-ta-header-toolbar > .fi-ta-actions { display: none; }
-    .fi-resource-pazienti.fi-resource-list-records-page .fi-header-subheading { font-size: 0.8rem; margin-top: 0.15rem; }
+    .fi-resource-pazienti.fi-resource-list-records-page .fi-header-subheading,
+    .fi-resource-clienti-rsa.fi-resource-list-records-page .fi-header-subheading { font-size: 0.8rem; margin-top: 0.15rem; }
     .gest-bookings .gest-cell-link:hover { text-decoration: underline; text-underline-offset: 3px; color: var(--primary-600); }
 
     /* Patient page tabs */

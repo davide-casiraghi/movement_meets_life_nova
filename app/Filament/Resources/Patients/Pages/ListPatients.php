@@ -12,7 +12,7 @@ class ListPatients extends ListRecords
 {
     protected static string $resource = PatientResource::class;
 
-    protected static ?string $title = 'Pazienti';
+    protected static ?string $title = 'Clienti';
 
     /** "Tutti" / "Attivi" / "Archiviati": select next to the search field (patients-status-filter view). */
     #[Url]

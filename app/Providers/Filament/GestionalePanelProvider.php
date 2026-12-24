@@ -67,6 +67,8 @@ class GestionalePanelProvider extends PanelProvider
             // Clock icon right of the brand name: Reminders / Scheduled messages.
             ->renderHook(PanelsRenderHook::SIDEBAR_LOGO_AFTER, fn () => view('filament.gestionale.reminders-button'))
             ->renderHook(TablesRenderHook::TOOLBAR_SEARCH_AFTER, fn () => view('filament.gestionale.patients-status-filter'), scopes: ListPatients::class)
+            // Clienti: "Pazienti" and "Anagrafica RSA".
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_WIDGETS_BEFORE, fn (array $scopes) => view('filament.gestionale.clients-tabs', ['rsa' => in_array(\App\Filament\Resources\RsaFacilities\Pages\ListRsaFacilities::class, $scopes, true)]), scopes: [ListPatients::class, \App\Filament\Resources\RsaFacilities\Pages\ListRsaFacilities::class])
             ->renderHook(TablesRenderHook::TOOLBAR_SEARCH_AFTER, fn () => view('filament.gestionale.expenses-add-button'), scopes: Contabilita::class)
             ->renderHook(TablesRenderHook::CONTENT_AFTER, fn () => view('filament.gestionale.table-footer'), scopes: [Modulistica::class, Contabilita::class, SchedeDiValutazione::class])
             ->colors([

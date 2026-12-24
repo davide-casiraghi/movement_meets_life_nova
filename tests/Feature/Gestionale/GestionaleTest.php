@@ -275,7 +275,7 @@ class GestionaleTest extends TestCase
             ->all();
 
         $this->assertSame([
-            'Calendario', 'Pazienti', 'Contabilità', 'Sistema TS', 'Modulistica',
+            'Calendario', 'Clienti', 'Contabilità', 'Sistema TS', 'Modulistica',
             'Schede di valutazione', 'Listino prezzi', 'Prenotazioni online', 'Esercizi', 'Impostazioni',
         ], $labels);
 
