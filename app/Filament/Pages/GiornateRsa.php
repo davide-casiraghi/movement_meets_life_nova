@@ -207,7 +207,7 @@ class GiornateRsa extends Page implements HasTable
                             if (! array_key_exists((string) $get('duration'), self::durationsOf($get('rsa_facility_id')))) {
                                 $set('duration', 'hours');
                             }
-                            $set('break_minutes', (int) RsaFacility::find($get('rsa_facility_id'))?->default_break_minutes);
+                            $set('break_minutes', (int) (RsaFacility::find($get('rsa_facility_id'))?->default_break_minutes ?? RsaFacility::DEFAULT_BREAK));
                         }),
                     DatePicker::make('date')
                         ->label('Data')
@@ -253,7 +253,7 @@ class GiornateRsa extends Page implements HasTable
                         ->label('Pausa')
                         ->options(RsaDay::breakOptions())
                         ->selectablePlaceholder(false)
-                        ->default(fn () => (int) (RsaFacility::active()->count() === 1 ? RsaFacility::active()->value('default_break_minutes') : 0))
+                        ->default(fn () => (int) (RsaFacility::active()->count() === 1 ? RsaFacility::active()->value('default_break_minutes') : RsaFacility::DEFAULT_BREAK))
                         ->in(array_keys(RsaDay::breakOptions()))
                         ->live()
                         ->hintIcon(Heroicon::QuestionMarkCircle, tooltip: 'La pausa pranzo, non pagata: si toglie dalle ore. Es. dalle 9 alle 18 con 60 minuti di pausa = 8 ore. La pausa predefinita si imposta nella scheda della RSA.')

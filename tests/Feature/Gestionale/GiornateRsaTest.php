@@ -57,8 +57,9 @@ class GiornateRsaTest extends TestCase
             ->assertSee(['Giornate RSA', 'Non inserire nomi o dati dei pazienti.', 'Nessuna giornata'])
             ->mountAction('addDay')
             // One RSA: already chosen. Only "Ore" until the hours of a full day are set.
-            ->assertSchemaStateSet(['rsa_facility_id' => $this->rsa->id, 'duration' => 'hours'])
-            ->setActionData(['date' => '2026-12-03', 'starts_at' => '09:00', 'ends_at' => '13:30', 'note' => 'Riunione di équipe'])
+            // 1 hour of break by default.
+            ->assertSchemaStateSet(['rsa_facility_id' => $this->rsa->id, 'duration' => 'hours', 'break_minutes' => 60])
+            ->setActionData(['date' => '2026-12-03', 'starts_at' => '09:00', 'ends_at' => '13:30', 'break_minutes' => 0, 'note' => 'Riunione di équipe'])
             ->callMountedAction()
             ->assertHasNoActionErrors();
 

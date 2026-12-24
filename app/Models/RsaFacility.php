@@ -19,6 +19,9 @@ class RsaFacility extends Model
 
     public const DEFAULT_COLOR = '#0d9488';
 
+    /** The usual lunch break: 1 hour. */
+    public const DEFAULT_BREAK = 60;
+
     protected $fillable = [
         'name', 'vat_number', 'fiscal_code', 'address', 'postal_code', 'city', 'province', 'country',
         'client_type', 'recipient_code', 'pec', 'cig', 'email', 'phone',
@@ -31,7 +34,7 @@ class RsaFacility extends Model
         'client_type' => 'private',
         'color' => self::DEFAULT_COLOR,
         'invoice_description' => self::DEFAULT_DESCRIPTION,
-        'default_break_minutes' => 0,
+        'default_break_minutes' => self::DEFAULT_BREAK,
         'is_active' => true,
     ];
 

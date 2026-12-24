@@ -56,7 +56,7 @@ class AnagraficaRsaTest extends TestCase
         Livewire::test(CreateRsaFacility::class)
             ->assertSee(['Dati RSA', 'Fatturazione elettronica', 'Tariffa e fattura', 'Tariffa oraria', 'Ore di una giornata intera', 'Ore di una mezza giornata', 'Pausa predefinita', 'Addebita la rivalsa INPS 4%'])
             ->assertSee(['ne basta uno, quindi chiedi alla RSA quale usa.', 'Non inserire nomi o dati dei pazienti.', 'concordala prima con la RSA'])
-            ->assertSchemaStateSet(['client_type' => 'private', 'invoice_description' => RsaFacility::DEFAULT_DESCRIPTION, 'is_active' => true])
+            ->assertSchemaStateSet(['client_type' => 'private', 'invoice_description' => RsaFacility::DEFAULT_DESCRIPTION, 'is_active' => true, 'default_break_minutes' => 60])
             ->assertDontSee('Codice Identificativo di Gara')
             ->fillForm([
                 'name' => 'RSA Villa Serena',

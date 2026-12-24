@@ -129,7 +129,7 @@ class RsaFacilityResource extends Resource
                             ->label('Pausa predefinita')
                             ->options(\App\Models\RsaDay::breakOptions())
                             ->selectablePlaceholder(false)
-                            ->default(0)
+                            ->default(RsaFacility::DEFAULT_BREAK)
                             ->required()
                             ->hintIcon(Heroicon::QuestionMarkCircle, tooltip: 'La pausa pranzo che di solito fai in questa RSA, non pagata: compila da sola la "Pausa" delle nuove giornate. Es. 1 h se lavori 9-13 e 14-18.'),
                         TextInput::make('invoice_description')
