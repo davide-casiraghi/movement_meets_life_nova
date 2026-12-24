@@ -9,6 +9,8 @@ le ricordiamo il suo appuntamento di {{ $when }}{{ $address !== '' ? ', in '.$ad
 
 Se non può venire, risponda a questa email: così possiamo offrire l’orario a un altro paziente.
 
+Le disdette con meno di 24 ore di preavviso comportano l’addebito di metà della seduta.
+
 {{ $studio }}
 @if ($stopUrl !== '')
 

@@ -193,7 +193,7 @@ trait ManagesAppointmentsTab
         return '';
     }
 
-    /** "Attiva reminder automatici un giorno prima": by email (gestionale:send-appointment-reminders). */
+    /** "Attiva reminder automatici": by email (gestionale:send-appointment-reminders). */
     public function setAutoReminders(bool $active): void
     {
         $patient = $this->getRecord();
@@ -214,7 +214,7 @@ trait ManagesAppointmentsTab
 
         $patient->update(['auto_reminders' => $active]);
         Notification::make()->title($active ? 'Reminder automatici attivati' : 'Reminder automatici disattivati')
-            ->body($active ? 'Il paziente riceverà un messaggio '.($patient->reminder_channel === 'whatsapp' ? 'WhatsApp' : 'email').' il giorno prima di ogni appuntamento.' : null)->success()->send();
+            ->body($active ? 'Il paziente riceverà un messaggio '.($patient->reminder_channel === 'whatsapp' ? 'WhatsApp' : 'email').' due giorni prima di ogni appuntamento.' : null)->success()->send();
     }
 
     /** Email or WhatsApp for the automatic reminders. */

@@ -489,7 +489,7 @@ class PazientiTest extends TestCase
             ->assertSee(['Reminder appuntamenti', 'Prossimi appuntamenti', 'Tutti gli appuntamenti', 'Invia per email', 'Invia su WhatsApp'])
             // Under the three buttons, not active yet.
             ->assertDontSee('Vai al calendario')
-            ->assertSeeInOrder(['Riepilogo appuntamenti', 'Stampa', 'Attiva reminder automatici un giorno prima']);
+            ->assertSeeInOrder(['Riepilogo appuntamenti', 'Stampa', 'Attiva reminder automatici']);
 
         // The recap proposed in the window, to be changed.
         $next = $page->instance()->appointmentsReminderMessage('next');

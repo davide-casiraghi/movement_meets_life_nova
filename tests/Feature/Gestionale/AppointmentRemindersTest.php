@@ -22,7 +22,7 @@ use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/** "Attiva reminder automatici un giorno prima" (patient page, Appuntamenti) and gestionale:send-appointment-reminders. */
+/** "Attiva reminder automatici" (patient page, Appuntamenti) and gestionale:send-appointment-reminders. */
 class AppointmentRemindersTest extends TestCase
 {
     use RefreshDatabase;
@@ -95,7 +95,7 @@ class AppointmentRemindersTest extends TestCase
         $patient = $this->consenting(['email' => 'mario@example.test']);
         $patient->update(['auto_reminders' => false]);
         $page = Livewire::withQueryParams(['tab' => 'appuntamenti'])->test(ViewPatient::class, ['record' => $patient->getRouteKey()])
-            ->assertSee('Attiva reminder automatici un giorno prima')
+            ->assertSee('Attiva reminder automatici')
             ->call('setAutoReminders', true)
             ->assertNotified('Reminder automatici attivati');
         $this->assertTrue($patient->fresh()->auto_reminders);
@@ -116,10 +116,17 @@ class AppointmentRemindersTest extends TestCase
     {
         $send = fn (string $start) => SendAppointmentReminders::sendAt(CarbonImmutable::parse($start, 'Europe/Rome'))->format('D Y-m-d H:i');
 
-        $this->assertSame('Thu 2026-12-10 18:00', $send('2026-12-11 15:00'));   // the day before at 18
-        $this->assertSame('Thu 2026-12-10 12:00', $send('2026-12-11 09:30'));   // before 10: at midday
-        $this->assertSame('Sat 2026-12-12 10:00', $send('2026-12-14 09:00'));   // Monday: Saturday morning
+        // Two days before at 18: time to cancel 24 hours before.
+        $this->assertSame('Wed 2026-12-09 18:00', $send('2026-12-11 15:00'));
+        $this->assertSame('Wed 2026-12-09 18:00', $send('2026-12-11 08:00'));
+        $this->assertSame('Thu 2026-12-10 18:00', $send('2026-12-12 09:00'));   // Saturday
+        $this->assertSame('Fri 2026-12-11 18:00', $send('2026-12-13 10:00'));   // Sunday
+        $this->assertSame('Mon 2026-12-14 18:00', $send('2026-12-16 09:00'));   // Wednesday
+        // Monday and Tuesday: Saturday morning, no messages on Sunday.
+        $this->assertSame('Sat 2026-12-12 10:00', $send('2026-12-14 09:00'));
         $this->assertSame('Sat 2026-12-12 10:00', $send('2026-12-14 17:00'));
+        $this->assertSame('Sat 2026-12-12 10:00', $send('2026-12-15 08:00'));
+        $this->assertSame('Sat 2026-12-12 10:00', $send('2026-12-15 19:00'));
 
         $good = fn (string $now) => SendAppointmentReminders::goodTime(CarbonImmutable::parse($now, 'Europe/Rome'));
         $this->assertTrue($good('2026-12-10 08:00'));
@@ -133,47 +140,48 @@ class AppointmentRemindersTest extends TestCase
     {
         Mail::fake();
         $mario = $this->consenting(['first_name' => 'Mario', 'email' => 'mario@example.test']);
-        $morning = $this->appointment($mario, '2026-12-11 09:30');                      // Friday early: Thursday at 12
-        $afternoon = $this->appointment($mario, '2026-12-11 15:00');                    // Friday: Thursday at 18
+        $saturday = $this->appointment($mario, '2026-12-12 09:30');                     // Saturday: Thursday at 18
         $monday = $this->appointment($mario, '2026-12-14 15:00');                       // Monday: Saturday at 10
-        $cancelled = $this->appointment($mario, '2026-12-11 09:00', ['status' => AppointmentStatus::Cancelled->value]);
-        $holiday = $this->appointment($mario, '2026-12-11 08:00', ['type' => AppointmentType::Holiday->value]);
+        $tuesday = $this->appointment($mario, '2026-12-15 09:00');                      // Tuesday: Saturday at 10
+        $cancelled = $this->appointment($mario, '2026-12-12 09:00', ['status' => AppointmentStatus::Cancelled->value]);
+        $holiday = $this->appointment($mario, '2026-12-12 08:00', ['type' => AppointmentType::Holiday->value]);
         $anna = Patient::factory()->create(['email' => 'anna@example.test', 'auto_reminders' => false]);
-        $this->appointment($anna, '2026-12-11 09:30');                                  // option off
+        $this->appointment($anna, '2026-12-12 09:30');                                  // option off
         $luca = Patient::factory()->create(['email' => 'luca@example.test', 'auto_reminders' => true]);
-        $this->appointment($luca, '2026-12-11 09:30');                                  // option on but no consent
+        $this->appointment($luca, '2026-12-12 09:30');                                  // option on but no consent
 
         // Thursday 10:00: nothing is due yet.
         $this->artisan('gestionale:send-appointment-reminders')->assertSuccessful();
         Mail::assertNothingSent();
 
-        // Thursday 12:00: the early one, with date and time in the subject; the answer to the studio.
-        $this->travelTo(CarbonImmutable::parse('2026-12-10 12:00', 'Europe/Rome'));
+        // Thursday 18:00: Saturday's, with date and time in the subject; the answer to the studio.
+        $this->travelTo(CarbonImmutable::parse('2026-12-10 18:00', 'Europe/Rome'));
         $this->artisan('gestionale:send-appointment-reminders');
         Mail::assertSent(AppointmentReminderMail::class, 1);
         Mail::assertSent(AppointmentReminderMail::class, fn (AppointmentReminderMail $mail) => $mail->hasTo('mario@example.test')
-            && $mail->when === 'domani, venerdì 11 dicembre, alle 09:30'
-            && $mail->envelope()->subject === 'Promemoria appuntamento: venerdì 11 dicembre alle 09:30'
+            && $mail->when === 'sabato 12 dicembre, alle 09:30'
+            && $mail->envelope()->subject === 'Promemoria appuntamento: sabato 12 dicembre alle 09:30'
             && $mail->address === \App\Services\Gestionale\FormDocuments::studioAddress());
-        $this->assertNotNull($morning->fresh()->reminder_sent_at);
+        $this->assertNotNull($saturday->fresh()->reminder_sent_at);
         $this->assertTrue(AccessLog::where('event', 'appointment_reminder_sent')->where('subject_id', $mario->id)->exists());
-
-        // Thursday 18:00: the afternoon one; not twice the morning one.
-        $this->travelTo(CarbonImmutable::parse('2026-12-10 18:00', 'Europe/Rome'));
-        $this->artisan('gestionale:send-appointment-reminders');
-        Mail::assertSent(AppointmentReminderMail::class, 2);
         $this->assertNull($monday->fresh()->reminder_sent_at);
 
-        // Saturday 10:00: Monday's.
+        // Friday 18:00: not twice.
+        $this->travelTo(CarbonImmutable::parse('2026-12-11 18:00', 'Europe/Rome'));
+        $this->artisan('gestionale:send-appointment-reminders');
+        Mail::assertSent(AppointmentReminderMail::class, 1);
+
+        // Saturday 10:00: Monday's and Tuesday's.
         $this->travelTo(CarbonImmutable::parse('2026-12-12 10:00', 'Europe/Rome'));
         $this->artisan('gestionale:send-appointment-reminders');
         Mail::assertSent(AppointmentReminderMail::class, 3);
+        $this->assertNotNull($tuesday->fresh()->reminder_sent_at);
         foreach ([$cancelled, $holiday] as $appointment) {
             $this->assertNull($appointment->fresh()->reminder_sent_at);
         }
 
-        // Moved to Tuesday: it goes out again, the day before at 18.
-        $start = CarbonImmutable::parse('2026-12-15 11:00', 'Europe/Rome')->utc();
+        // Moved to Wednesday: it goes out again, two days before at 18.
+        $start = CarbonImmutable::parse('2026-12-16 11:00', 'Europe/Rome')->utc();
         $monday->update(['starts_at' => $start, 'ends_at' => $start->addMinutes(45)]);
         $this->assertNull($monday->fresh()->reminder_sent_at);
         $this->travelTo(CarbonImmutable::parse('2026-12-14 18:00', 'Europe/Rome'));
@@ -187,6 +195,7 @@ class AppointmentRemindersTest extends TestCase
         $this->assertStringContainsString('le ricordiamo il suo appuntamento di domani, venerdì 11 dicembre, alle 09:30, in Via Verdi 45, Milano.', $html);
         $this->assertStringNotContainsString('Terapia manuale', $html);
         $this->assertStringContainsString('Se non può venire, risponda a questa email', $html);
+        $this->assertStringContainsString('Le disdette con meno di 24 ore di preavviso comportano l’addebito di metà della seduta.', $html);
     }
 
     #[Test]
@@ -195,7 +204,7 @@ class AppointmentRemindersTest extends TestCase
         Mail::fake();
         $mario = $this->consenting(['email' => 'mario@example.test']);
 
-        // Booked on Thursday at 21:00 for Friday at 11: its time (Thursday 18) has passed, not in the evening…
+        // Booked on Thursday at 21:00 for Friday at 11: its time (Wednesday 18) has passed, not in the evening…
         $this->travelTo(CarbonImmutable::parse('2026-12-10 21:00', 'Europe/Rome'));
         $appointment = $this->appointment($mario, '2026-12-11 11:00');
         $this->artisan('gestionale:send-appointment-reminders');

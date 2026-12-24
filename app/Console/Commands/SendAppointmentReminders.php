@@ -19,10 +19,10 @@ use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /**
- * "Attiva reminder automatici un giorno prima" (patient page, Appuntamenti): an email to the
- * patient before each appointment (every 15 minutes, from the scheduler), at the time of sendAt():
- * the day before at 18:00; at 12:00 for an appointment before 10:00; on Saturday at 10:00 for one
- * on Monday. One booked after that time gets it right away, but only between 8:00 and 20:00 out of
+ * "Attiva reminder automatici" (patient page, Appuntamenti): an email to the patient before each
+ * appointment (every 15 minutes, from the scheduler), at the time of sendAt(): two days before at
+ * 18:00, so that there is time to cancel 24 hours before (cancellation policy in the message); on
+ * Saturday at 10:00 for one on Monday or Tuesday (no messages on Sunday). One booked after that time gets it right away, but only between 8:00 and 20:00 out of
  * lunch time (else the next good moment), and none when it starts within HOURS_BEFORE_MIN hours.
  * Only scheduled or confirmed sessions of patients with the option, an email and the consent
  * "Promemoria appuntamenti" (given when signing, turns the option on); one per
@@ -40,7 +40,7 @@ class SendAppointmentReminders extends Command
 
     /** Explained by the "i" next to the option (patient page, Appuntamenti). */
     public const INFO = [
-        'Quando: il giorno prima alle 18:00; alle 12:00 per gli appuntamenti prima delle 10; il sabato alle 10:00 per quelli del lunedì. Per i minorenni e per chi ha un rappresentante legale vanno al rappresentante (es. il genitore).',
+        'Quando: due giorni prima alle 18:00, così il paziente ha tempo di disdire entro 24 ore; il sabato alle 10:00 per gli appuntamenti del lunedì e del martedì. Per i minorenni e per chi ha un rappresentante legale vanno al rappresentante (es. il genitore).',
         'Serve il consenso «Promemoria appuntamenti», che il paziente sceglie quando firma (lo attiva da solo).',
         'Canale: email, gratuita; oppure WhatsApp (WhatsApp Business Platform), circa 0,025 € a messaggio: 40 messaggi ≈ 1 €.',
     ];
@@ -59,11 +59,12 @@ class SendAppointmentReminders extends Command
     {
         $start = CarbonImmutable::instance($start);
 
-        if ($start->isMonday()) {
-            return $start->subDays(2)->setTime(10, 0);
+        // Monday and Tuesday: on Saturday morning (no messages on Sunday).
+        if ($start->isMonday() || $start->isTuesday()) {
+            return $start->previous(CarbonInterface::SATURDAY)->setTime(10, 0);
         }
 
-        return $start->subDay()->setTime($start->hour < 10 ? 12 : 18, 0);
+        return $start->subDays(2)->setTime(18, 0);
     }
 
     /** A late reminder goes out only at a good time for a work message: 8-13 and 14-20. */
@@ -85,8 +86,8 @@ class SendAppointmentReminders extends Command
             ->whereNull('reminder_sent_at')
             ->where('type', AppointmentType::Work->value)
             ->whereIn('status', [AppointmentStatus::Scheduled->value, AppointmentStatus::Confirmed->value])
-            // Monday's go out on Saturday: up to 3 days ahead.
-            ->whereBetween('starts_at', [$now->addHours(self::HOURS_BEFORE_MIN)->utc(), $now->addDays(3)->utc()])
+            // Tuesday's go out on Saturday morning: up to 4 days ahead.
+            ->whereBetween('starts_at', [$now->addHours(self::HOURS_BEFORE_MIN)->utc(), $now->addDays(4)->utc()])
             ->whereHas('patient', fn ($query) => $query->whereNull('deleted_at')->where('auto_reminders', true))
             ->with('patient')
             ->get()
@@ -114,8 +115,9 @@ class SendAppointmentReminders extends Command
                 try {
                     if ($channel === 'whatsapp') {
                         // Template: "Gentile {{1}}, le ricordiamo il suo appuntamento di {{2}}, in {{3}}. Se non può venire, ci avvisi al {{4}}.
-                        // Per non ricevere più promemoria: {{5}}". To the legal representative: "Gentile {{1}}, le ricordiamo
-                        // l'appuntamento di {{2}}: {{3}}, in {{4}}. Se non può venire, ci avvisi al {{5}}. Per non ricevere più promemoria: {{6}}"
+                        // Le disdette con meno di 24 ore di preavviso comportano l'addebito di metà della seduta. Per non ricevere più
+                        // promemoria: {{5}}". To the legal representative: "Gentile {{1}}, le ricordiamo l'appuntamento di {{2}}: {{3}},
+                        // in {{4}}. Se non può venire, ci avvisi al {{5}}. Le disdette… seduta. Per non ricevere più promemoria: {{6}}"
                         WhatsAppCloud::sendTemplate((string) $to['whatsapp'], (string) WhatsAppCloud::reminderTemplate($viaRepresentative), [
                             $to['name'], ...($viaRepresentative ? [(string) $patient->first_name] : []), $when, $where ?: $studio, $phone ?: $studio,
                             StopRemindersController::url($patient),

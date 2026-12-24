@@ -104,7 +104,7 @@
                    title="{{ ! $hasConsent ? 'Serve il consenso «Promemoria appuntamenti» del paziente' : ($patient->canGetReminders() ? ($reminderTo['representative'] ? 'I reminder vanno al rappresentante legale, '.$reminderTo['name'] : '') : ('Serve '.($patient->reminder_channel === 'whatsapp' ? 'il cellulare' : 'l’indirizzo email').($patient->remindsRepresentative() ? ' del rappresentante legale' : ' del paziente'))) }}">
                 <input type="checkbox" @checked($patient->auto_reminders) @disabled(! $canEdit || (! $canTurnOn && ! $patient->auto_reminders))
                        wire:change="setAutoReminders($event.target.checked)" wire:loading.attr="disabled" wire:target="setAutoReminders">
-                Attiva reminder automatici un giorno prima
+                Attiva reminder automatici
                 @if ($reminderTo['representative'] ?? false)<small>(li riceve {{ $reminderTo['name'] }}, {{ $reminderTo['role'] }})</small>@endif
             </label>
             <select class="gest-pa-reminder-channel" aria-label="Canale dei reminder automatici" @disabled(! $canEdit)
