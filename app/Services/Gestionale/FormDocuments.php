@@ -256,7 +256,7 @@ class FormDocuments
         return $representative->full_name.', '.mb_strtolower($representative->role?->getLabel() ?? 'rappresentante legale').' di '.$patient->full_name;
     }
 
-    /** "via Giovenzana 6/a, Casatenovo (LC), 23880" */
+    /** "via don Giovenzana 6/a, Casatenovo (LC), 23880" */
     public static function studioAddress(): string
     {
         $studio = Studio::config();

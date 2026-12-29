@@ -149,7 +149,7 @@ return [
     'studio' => [
         'practitioner' => env('GESTIONALE_PRACTITIONER', 'Casiraghi Davide'),
         'name' => env('GESTIONALE_STUDIO_NAME', ''),
-        'street' => env('GESTIONALE_STUDIO_STREET', 'via Giovenzana 6/a'),
+        'street' => env('GESTIONALE_STUDIO_STREET', 'via don Giovenzana 6/a'),
         'postal_code' => env('GESTIONALE_STUDIO_POSTAL_CODE', '23880'),
         'city' => env('GESTIONALE_STUDIO_CITY', 'Casatenovo'),
         'province' => env('GESTIONALE_STUDIO_PROVINCE', 'LC'),
