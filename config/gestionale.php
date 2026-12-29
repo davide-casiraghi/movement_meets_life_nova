@@ -10,7 +10,7 @@ return [
     'timezone' => env('GESTIONALE_TIMEZONE', 'Europe/Rome'),
 
     // Where the patients are received: the address in the messages to them (booking confirmation, reminders,
-    // directions). Invoices and forms have the one of Impostazioni > Dati studio, used here too when this is empty.
+    // directions) and in the forms to sign. Invoices have the one of Impostazioni > Dati studio, used here too when this is empty.
     'visit_address' => env('GESTIONALE_VISIT_ADDRESS', 'corso Vercelli 4, Torino'),
 
     // Name of the (single) calendar of the practice.

@@ -113,6 +113,11 @@ class ModulisticaTest extends TestCase
         $this->assertStringContainsString('Via Roma 1, 23880 Casatenovo (LC)', $html);
         $this->assertStringContainsString('Casiraghi Davide', $html);
         $this->assertStringNotContainsString('{{', $html);
+        // The seat of the practice is where the patients are received; the address of Dati studio is only on the invoices.
+        foreach (['lib:informed_consent', 'lib:bodywork_consent', 'lib:gdpr'] as $key) {
+            $filled = FormDocuments::fill(FormDocuments::find($key)['html'], FormDocuments::values($patient));
+            $this->assertStringContainsString('Con sede in <strong>corso Vercelli 4, Torino</strong>', $filled);
+        }
 
         // Preview: the placeholders stay; blank: lines to fill in by hand.
         $this->assertStringContainsString('{{paziente.nome_completo}}', FormDocuments::fill($form['html'], FormDocuments::values()));

@@ -80,7 +80,7 @@ class PazientiTest extends TestCase
             && $mail->customSubject === 'Come raggiungere lo studio'
             && str_contains($mail->body, 'Gentile Mario')
             && str_contains($mail->body, 'corso Vercelli 4, Torino')
-            && ! str_contains($mail->body, 'Via Verdi 3') // only on invoices and forms
+            && ! str_contains($mail->body, 'Via Verdi 3') // only on invoices
             && str_contains($mail->body, "Citofono Rossi.\nParcheggio nel cortile."));
 
         $url = $page->instance()->sendStudioDirections('whatsapp');
