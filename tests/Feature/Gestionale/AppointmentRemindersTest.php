@@ -161,7 +161,7 @@ class AppointmentRemindersTest extends TestCase
         Mail::assertSent(AppointmentReminderMail::class, fn (AppointmentReminderMail $mail) => $mail->hasTo('mario@example.test')
             && $mail->when === 'sabato 12 dicembre, alle 09:30'
             && $mail->envelope()->subject === 'Promemoria appuntamento: sabato 12 dicembre alle 09:30'
-            && $mail->address === \App\Services\Gestionale\FormDocuments::studioAddress());
+            && $mail->address === 'corso Vercelli 4, Torino');
         $this->assertNotNull($saturday->fresh()->reminder_sent_at);
         $this->assertTrue(AccessLog::where('event', 'appointment_reminder_sent')->where('subject_id', $mario->id)->exists());
         $this->assertNull($monday->fresh()->reminder_sent_at);

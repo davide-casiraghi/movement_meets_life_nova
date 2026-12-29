@@ -229,8 +229,6 @@ class OnlineBookingTest extends TestCase
             ->assertSeeInText('+39 011 000000')
             ->assertSeeInText('Bianchi Anna');
         $this->assertNoHealthData($mail);
-        // Saved in the appointment: the reminders say the same.
-        $this->assertSame('corso Vercelli 4, Torino', Appointment::sole()->address);
         // The practice still gets its own.
         Mail::assertSent(OnlineBookingMail::class, fn (OnlineBookingMail $mail) => $mail->hasTo('studio@example.test'));
     }
@@ -260,11 +258,11 @@ class OnlineBookingTest extends TestCase
     }
 
     #[Test]
-    public function withoutAnAddressOfTheBookingsTheConfirmationHasTheOneOfThePractice(): void
+    public function withoutAnAddressForTheVisitsTheConfirmationHasTheOneOfThePractice(): void
     {
         Mail::fake();
         $this->studio();
-        config(['gestionale.online_booking.address' => '']);
+        config(['gestionale.visit_address' => '']);
 
         $this->bookThursdayAt('11:00')->assertSet('step', 'done');
 

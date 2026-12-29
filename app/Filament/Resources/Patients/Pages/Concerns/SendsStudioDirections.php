@@ -34,7 +34,7 @@ trait SendsStudioDirections
 
     public static function directionsMessage(string $name): string
     {
-        $address = FormDocuments::studioAddress();
+        $address = FormDocuments::visitAddress();
         $directions = trim(str_replace("\r\n", "\n", (string) Studio::get('directions')));
         $studio = (string) (Studio::isCompany() ? Studio::get('company_name') : Studio::config()['name']);
 

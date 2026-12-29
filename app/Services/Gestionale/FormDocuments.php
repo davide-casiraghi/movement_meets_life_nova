@@ -265,6 +265,12 @@ class FormDocuments
         return implode(', ', array_filter([$studio['street'], $city, $studio['postal_code']]));
     }
 
+    /** Where the patients are received ("corso Vercelli 4, Torino"), for the messages to them; else the address of the practice. */
+    public static function visitAddress(): string
+    {
+        return trim((string) config('gestionale.visit_address')) ?: self::studioAddress();
+    }
+
     public static function fullAddress(Patient $patient): string
     {
         $city = trim(implode(' ', array_filter([$patient->postal_code, $patient->city])).($patient->province ? " ({$patient->province})" : ''));

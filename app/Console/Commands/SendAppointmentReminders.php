@@ -145,10 +145,10 @@ class SendAppointmentReminders extends Command
         return self::SUCCESS;
     }
 
-    /** Where: the address of the appointment (home visit), else the one of the studio. Never the title (what the therapy is for). */
+    /** Where: the address of the appointment (home visit), else where the patients are received. Never the title (what the therapy is for). */
     public static function address(Appointment $appointment): string
     {
-        return filled($appointment->address) ? trim((string) $appointment->address) : FormDocuments::studioAddress();
+        return filled($appointment->address) ? trim((string) $appointment->address) : FormDocuments::visitAddress();
     }
 
     /** "domani, venerdì 11 dicembre, alle 09:30" ("oggi", "domani" or only the day). */

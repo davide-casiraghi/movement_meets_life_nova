@@ -9,6 +9,10 @@ return [
     // Time zone of the practice: dates are stored in UTC and shown in this zone.
     'timezone' => env('GESTIONALE_TIMEZONE', 'Europe/Rome'),
 
+    // Where the patients are received: the address in the messages to them (booking confirmation, reminders,
+    // directions). Invoices and forms have the one of Impostazioni > Dati studio, used here too when this is empty.
+    'visit_address' => env('GESTIONALE_VISIT_ADDRESS', 'corso Vercelli 4, Torino'),
+
     // Name of the (single) calendar of the practice.
     'calendar_name' => env('GESTIONALE_CALENDAR_NAME', 'Studio'),
 
@@ -40,9 +44,6 @@ return [
         // Title of the event in the calendar. The texts of the page are in resources/lang/*/booking.php.
         'title' => 'Sessione da 60 minuti',
         'duration_minutes' => 60,
-        // Where the sessions booked online take place: saved in the appointment, so the confirmation and
-        // the reminders show it. Empty: the address of the practice (Impostazioni > Dati studio).
-        'address' => env('GESTIONALE_BOOKING_ADDRESS', 'corso Vercelli 4, Torino'),
         // How far ahead and how soon a session can be booked.
         'days_ahead' => 90,
         'min_notice_hours' => 24,
