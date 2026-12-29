@@ -9,6 +9,10 @@ return [
     // Time zone of the practice: dates are stored in UTC and shown in this zone.
     'timezone' => env('GESTIONALE_TIMEZONE', 'Europe/Rome'),
 
+    // Where the patients are received: the address in the messages to them (booking confirmation, reminders,
+    // directions). Invoices and forms have the one of Impostazioni > Dati studio, used here too when this is empty.
+    'visit_address' => env('GESTIONALE_VISIT_ADDRESS', 'corso Vercelli 4, Torino'),
+
     // Name of the (single) calendar of the practice.
     'calendar_name' => env('GESTIONALE_CALENDAR_NAME', 'Studio'),
 
@@ -146,7 +150,7 @@ return [
     'studio' => [
         'practitioner' => env('GESTIONALE_PRACTITIONER', 'Casiraghi Davide'),
         'name' => env('GESTIONALE_STUDIO_NAME', ''),
-        'street' => env('GESTIONALE_STUDIO_STREET', 'via Giovenzana 6/a'),
+        'street' => env('GESTIONALE_STUDIO_STREET', 'via don Giovenzana 6/a'),
         'postal_code' => env('GESTIONALE_STUDIO_POSTAL_CODE', '23880'),
         'city' => env('GESTIONALE_STUDIO_CITY', 'Casatenovo'),
         'province' => env('GESTIONALE_STUDIO_PROVINCE', 'LC'),

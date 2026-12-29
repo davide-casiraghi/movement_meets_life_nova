@@ -39,6 +39,18 @@ return [
     'submit' => 'Schedule event',
     'done_title' => 'Booking confirmed',
     'done_text' => 'Thank you :name! Your appointment: <strong>:when</strong>.<br>If you need to reschedule or cancel, please let me know at least 24 hours in advance: otherwise half of the session will be charged.',
+    // Confirmation email to the patient (OnlineBookingConfirmationMail).
+    'mail' => [
+        'subject' => 'Booking confirmed: :date at :time',
+        'greeting' => 'Hi :name,',
+        'greeting_no_name' => 'Hi,',
+        'intro' => 'Thank you for your booking. Here are the details of your appointment:',
+        'when' => 'When',
+        'address' => 'Address',
+        'cancellation' => 'If you need to reschedule or cancel, please let me know at least 24 hours in advance: otherwise half of the session will be charged.',
+        'contacts' => 'Contacts',
+        'closing' => 'Thank you and see you soon,',
+    ],
     'errors' => [
         'required' => 'This field is required.',
         'email' => 'Please enter a valid email address.',

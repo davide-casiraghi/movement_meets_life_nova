@@ -256,13 +256,19 @@ class FormDocuments
         return $representative->full_name.', '.mb_strtolower($representative->role?->getLabel() ?? 'rappresentante legale').' di '.$patient->full_name;
     }
 
-    /** "via Giovenzana 6/a, Casatenovo (LC), 23880" */
+    /** "via don Giovenzana 6/a, Casatenovo (LC), 23880" */
     public static function studioAddress(): string
     {
         $studio = Studio::config();
         $city = trim($studio['city'].($studio['province'] ? " ({$studio['province']})" : ''));
 
         return implode(', ', array_filter([$studio['street'], $city, $studio['postal_code']]));
+    }
+
+    /** Where the patients are received ("corso Vercelli 4, Torino"), for the messages to them; else the address of the practice. */
+    public static function visitAddress(): string
+    {
+        return trim((string) config('gestionale.visit_address')) ?: self::studioAddress();
     }
 
     public static function fullAddress(Patient $patient): string

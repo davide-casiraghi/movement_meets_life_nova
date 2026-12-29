@@ -118,7 +118,7 @@ trait ManagesAppointmentsTab
 
             return '• '.$start->translatedFormat('l j F Y').' alle '.$start->format('H:i').$where;
         });
-        $studioAddress = \App\Services\Gestionale\FormDocuments::studioAddress();
+        $studioAddress = \App\Services\Gestionale\FormDocuments::visitAddress();
         $patient = $this->getRecord();
         // A minor or a patient with a legal representative: to the representative.
         $toRepresentative = $patient->remindsRepresentative();

@@ -39,6 +39,18 @@ return [
     'submit' => "Programma l'evento",
     'done_title' => 'Prenotazione registrata',
     'done_text' => 'Grazie :name! Il tuo appuntamento: <strong>:when</strong>.<br>Se hai bisogno di spostare o annullare l\'appuntamento, avvisami con almeno 24 ore di anticipo: altrimenti verrà addebitata metà della seduta.',
+    // Confirmation email to the patient (OnlineBookingConfirmationMail).
+    'mail' => [
+        'subject' => 'Prenotazione registrata: :date alle :time',
+        'greeting' => 'Ciao :name,',
+        'greeting_no_name' => 'Ciao,',
+        'intro' => 'grazie per la prenotazione. Ecco i dettagli del tuo appuntamento:',
+        'when' => 'Quando',
+        'address' => 'Indirizzo',
+        'cancellation' => 'Se hai bisogno di spostare o annullare l\'appuntamento, avvisami con almeno 24 ore di anticipo: altrimenti verrà addebitata metà della seduta.',
+        'contacts' => 'Contatti',
+        'closing' => 'Grazie e a presto,',
+    ],
     'errors' => [
         'required' => 'Campo obbligatorio.',
         'email' => 'Inserisci un indirizzo email valido.',
