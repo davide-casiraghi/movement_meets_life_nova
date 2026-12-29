@@ -64,7 +64,7 @@ class FormDocuments
         $values = self::consentBoxes($consents, $hideBoxes) + [
             'fisioterapista.nome_completo' => (string) ($studio['practitioner'] ?: auth()->user()?->getFilamentName()),
             'studio.nome' => (string) $studio['name'],
-            'studio.indirizzo' => self::visitAddress(),
+            'studio.indirizzo' => self::studioAddress(),
             'studio.albo' => (string) $studio['register_number'],
             'studio.professione' => (string) ($studio['profession'] ?? ''),
             'data_odierna' => now(config('gestionale.timezone'))->format('d/m/Y'),
@@ -265,7 +265,7 @@ class FormDocuments
         return implode(', ', array_filter([$studio['street'], $city, $studio['postal_code']]));
     }
 
-    /** Where the patients are received ("corso Vercelli 4, Torino"), for the messages to them and the forms to sign; else the address of the practice. */
+    /** Where the patients are received ("corso Vercelli 4, Torino"), for the messages to them; else the address of the practice. */
     public static function visitAddress(): string
     {
         return trim((string) config('gestionale.visit_address')) ?: self::studioAddress();
