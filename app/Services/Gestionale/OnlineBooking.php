@@ -5,6 +5,7 @@ namespace App\Services\Gestionale;
 use App\Enums\AppointmentStatus;
 use App\Enums\AppointmentType;
 use App\Enums\ContactPreference;
+use App\Mail\OnlineBookingConfirmationMail;
 use App\Mail\OnlineBookingMail;
 use App\Models\AccessLog;
 use App\Models\Appointment;
@@ -25,7 +26,8 @@ use Throwable;
  * their calendar, whole hours only, from min_notice_hours to days_ahead.
  * A booking creates (or finds) the patient, the appointment in the calendar and
  * the "Autovalutazione pre-visita" among the patient's evaluations, then
- * notifies the practice by email (without any health data).
+ * notifies the practice and sends a confirmation to the patient, by email
+ * (without any health data).
  */
 class OnlineBooking
 {
@@ -164,6 +166,7 @@ class OnlineBooking
         });
 
         $this->notify($appointment->load('patient', 'service'), $preference);
+        $this->confirm($appointment);
 
         return $appointment;
     }
@@ -233,6 +236,24 @@ class OnlineBooking
 
         try {
             Mail::to($to)->send(new OnlineBookingMail($appointment, $preference?->getLabel()));
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+
+    /** Confirmation to the patient, in the language of the page: Italian or English. */
+    private function confirm(Appointment $appointment): void
+    {
+        $to = $appointment->patient?->email;
+
+        if (! $to) {
+            return;
+        }
+
+        try {
+            Mail::to($to)
+                ->locale(app()->getLocale() === 'en' ? 'en' : 'it')
+                ->send(new OnlineBookingConfirmationMail($appointment, (string) (Studio::config()['email'] ?: $this->professional()?->email)));
         } catch (Throwable $e) {
             report($e);
         }

@@ -31,7 +31,7 @@ The gestionale handles health data, so:
 - every view, creation, change and deletion of patient data is written to the **access log**
   (Registro accessi), kept for 24 months;
 - the database backup is **encrypted** (AES-256) and refuses to run without `BACKUP_ARCHIVE_PASSWORD`;
-- the online booking notification email contains no health data.
+- the online booking emails (notification to the studio, confirmation to the patient) contain no health data.
 
 ## Development environment
 

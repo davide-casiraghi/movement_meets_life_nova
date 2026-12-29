@@ -5,6 +5,7 @@ namespace Tests\Feature\Gestionale;
 use App\Enums\ContactPreference;
 use App\Http\Controllers\BookATreatmentController;
 use App\Http\Livewire\BookTreatment;
+use App\Mail\OnlineBookingConfirmationMail;
 use App\Mail\OnlineBookingMail;
 use App\Models\Appointment;
 use App\Models\Patient;
@@ -194,6 +195,94 @@ class OnlineBookingTest extends TestCase
                 && str_contains($html, 'Whatsapp')
                 && ! str_contains($html, 'Dolore lombare'); // no health data in the email
         });
+    }
+
+    /** The practice of the confirmation emails. */
+    private function studio(): void
+    {
+        config(['gestionale.studio' => [
+            'practitioner' => 'Bianchi Anna', 'name' => '', 'street' => 'via Prova 1', 'postal_code' => '10100', 'city' => 'Torino',
+            'province' => 'TO', 'register_number' => '', 'title' => '', 'vat_number' => '', 'phone' => '+39 011 000000', 'email' => 'risposte@example.test',
+        ]]);
+    }
+
+    #[Test]
+    public function thePatientGetsAConfirmationInItalian(): void
+    {
+        Mail::fake();
+        $this->studio();
+        app()->setLocale('it');
+
+        $this->bookThursdayAt('11:00')->assertSet('step', 'done');
+
+        Mail::assertSent(OnlineBookingConfirmationMail::class, 1);
+        $mail = Mail::sent(OnlineBookingConfirmationMail::class)->sole();
+        $this->assertSame('it', $mail->locale);
+        $mail->assertTo('mario.rossi@example.test')
+            ->assertHasReplyTo('risposte@example.test')
+            ->assertHasSubject('Prenotazione registrata: giovedì 3 dicembre alle 11:00')
+            ->assertSeeInText('Ciao Mario,')
+            ->assertSeeInText('giovedì 3 dicembre 2026, 11:00 - 12:00')
+            ->assertSeeInText('via Prova 1, Torino (TO), 10100')
+            ->assertSeeInText('avvisami con almeno 24 ore di anticipo: altrimenti verrà addebitata metà della seduta.')
+            ->assertSeeInText('risposte@example.test')
+            ->assertSeeInText('+39 011 000000')
+            ->assertSeeInText('Bianchi Anna');
+        $this->assertNoHealthData($mail);
+        // The practice still gets its own.
+        Mail::assertSent(OnlineBookingMail::class, fn (OnlineBookingMail $mail) => $mail->hasTo('studio@example.test'));
+    }
+
+    #[Test]
+    public function thePatientGetsAConfirmationInEnglish(): void
+    {
+        Mail::fake();
+        $this->studio();
+        app()->setLocale('en');
+
+        $this->bookThursdayAt('11:00')->assertSet('step', 'done');
+
+        $mail = Mail::sent(OnlineBookingConfirmationMail::class)->sole();
+        $this->assertSame('en', $mail->locale);
+        $mail->assertTo('mario.rossi@example.test')
+            ->assertHasSubject('Booking confirmed: Thursday, December 3 at 11:00')
+            ->assertSeeInText('Hi Mario,')
+            ->assertSeeInText('Thursday, December 3, 2026, 11:00 - 12:00')
+            ->assertSeeInText('via Prova 1, Torino (TO), 10100')
+            ->assertSeeInText('at least 24 hours in advance: otherwise half of the session will be charged.')
+            ->assertSeeInText('risposte@example.test')
+            ->assertSeeInText('+39 011 000000')
+            ->assertDontSeeInText('Ciao')
+            ->assertDontSeeInText('appuntamento');
+        $this->assertNoHealthData($mail);
+    }
+
+    /** Neither the self-assessment, nor the question, nor the treatment. */
+    private function assertNoHealthData(OnlineBookingConfirmationMail $mail): void
+    {
+        foreach (['Dolore lombare', 'Rigidità cervicale', 'portare gli esami', '4/5', (string) Appointment::sole()->title] as $text) {
+            $mail->assertDontSeeInHtml($text)->assertDontSeeInText($text);
+        }
+    }
+
+    #[Test]
+    public function theConfirmationDoesNotCarryLinksTypedAsAName(): void
+    {
+        Mail::fake();
+
+        $this->bookThursdayAt('11:00', ['first_name' => 'Vinci su www.spam.test'])->assertSet('step', 'done');
+
+        Mail::sent(OnlineBookingConfirmationMail::class)->sole()->assertDontSeeInHtml('spam.test')->assertDontSeeInText('spam.test');
+    }
+
+    #[Test]
+    public function aBookingIsKeptWhenTheEmailsCannotBeSent(): void
+    {
+        Mail::shouldReceive('to')->twice()->andThrow(new \RuntimeException('SMTP down'));
+
+        $this->bookThursdayAt('11:00')->assertHasNoErrors()->assertSet('step', 'done');
+
+        $this->assertSame(1, Appointment::count());
     }
 
     #[Test]
