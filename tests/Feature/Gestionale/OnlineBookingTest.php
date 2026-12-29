@@ -223,12 +223,14 @@ class OnlineBookingTest extends TestCase
             ->assertHasSubject('Prenotazione registrata: giovedì 3 dicembre alle 11:00')
             ->assertSeeInText('Ciao Mario,')
             ->assertSeeInText('giovedì 3 dicembre 2026, 11:00 - 12:00')
-            ->assertSeeInText('via Prova 1, Torino (TO), 10100')
+            ->assertSeeInText('corso Vercelli 4, Torino')
             ->assertSeeInText('avvisami con almeno 24 ore di anticipo: altrimenti verrà addebitata metà della seduta.')
             ->assertSeeInText('risposte@example.test')
             ->assertSeeInText('+39 011 000000')
             ->assertSeeInText('Bianchi Anna');
         $this->assertNoHealthData($mail);
+        // Saved in the appointment: the reminders say the same.
+        $this->assertSame('corso Vercelli 4, Torino', Appointment::sole()->address);
         // The practice still gets its own.
         Mail::assertSent(OnlineBookingMail::class, fn (OnlineBookingMail $mail) => $mail->hasTo('studio@example.test'));
     }
@@ -248,13 +250,25 @@ class OnlineBookingTest extends TestCase
             ->assertHasSubject('Booking confirmed: Thursday, December 3 at 11:00')
             ->assertSeeInText('Hi Mario,')
             ->assertSeeInText('Thursday, December 3, 2026, 11:00 - 12:00')
-            ->assertSeeInText('via Prova 1, Torino (TO), 10100')
+            ->assertSeeInText('corso Vercelli 4, Torino')
             ->assertSeeInText('at least 24 hours in advance: otherwise half of the session will be charged.')
             ->assertSeeInText('risposte@example.test')
             ->assertSeeInText('+39 011 000000')
             ->assertDontSeeInText('Ciao')
             ->assertDontSeeInText('appuntamento');
         $this->assertNoHealthData($mail);
+    }
+
+    #[Test]
+    public function withoutAnAddressOfTheBookingsTheConfirmationHasTheOneOfThePractice(): void
+    {
+        Mail::fake();
+        $this->studio();
+        config(['gestionale.online_booking.address' => '']);
+
+        $this->bookThursdayAt('11:00')->assertSet('step', 'done');
+
+        Mail::sent(OnlineBookingConfirmationMail::class)->sole()->assertSeeInText('via Prova 1, Torino (TO), 10100');
     }
 
     /** Neither the self-assessment, nor the question, nor the treatment. */

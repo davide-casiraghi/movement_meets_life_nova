@@ -147,6 +147,7 @@ class OnlineBooking
                 'source' => self::SOURCE,
                 'title' => $service?->name ?? (string) self::config('title'),
                 'price' => $service?->price,
+                'address' => self::config('address') ?: null,
                 'starts_at' => $start->utc(),
                 'ends_at' => $start->addMinutes($duration)->utc(),
                 'notes' => trim('Prenotato online.'.(filled($data['question'] ?? null) ? "\nDomanda del paziente: ".trim($data['question']) : '')),

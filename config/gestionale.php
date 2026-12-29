@@ -40,6 +40,9 @@ return [
         // Title of the event in the calendar. The texts of the page are in resources/lang/*/booking.php.
         'title' => 'Sessione da 60 minuti',
         'duration_minutes' => 60,
+        // Where the sessions booked online take place: saved in the appointment, so the confirmation and
+        // the reminders show it. Empty: the address of the practice (Impostazioni > Dati studio).
+        'address' => env('GESTIONALE_BOOKING_ADDRESS', 'corso Vercelli 4, Torino'),
         // How far ahead and how soon a session can be booked.
         'days_ahead' => 90,
         'min_notice_hours' => 24,
