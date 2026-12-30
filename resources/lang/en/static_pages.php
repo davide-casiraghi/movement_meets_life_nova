@@ -61,7 +61,7 @@ return [
       BSc in Physiotherapy - Alma Mater Europea University.<br><br>
       I graduated in physiotherapy with a thesis titled: <a  class='textLink' target=_blank' href='https://zenodo.org/records/19597847'>Contextual factors that influence the outcome of low back pain and neck pain therapy</a>, supervised by Dr. Francesco Frontani.
       <h4 class='text-xl font-bold mb-1 mt-4'>Professional registration</h4>
-      Registered with the Ordine dei Fisioterapisti (Order of Physiotherapists) of Milano, Como, Cremona, Lecco, Lodi, Monza Brianza, Sondrio, Varese - December 2026.<br>
+      Registered with the Ordine dei Fisioterapisti (Order of Physiotherapists) of Milano, Como, Cremona, Lecco, Lodi, Monza Brianza, Sondrio, Varese.<br>
       Registration number: 8880.",
       'movement_studies' => 'Movement studies',
       'movement_studies_details' => "<h4 class='text-xl font-bold mb-1'>Contact Improvisation</h4>
