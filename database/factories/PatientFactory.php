@@ -14,7 +14,7 @@ class PatientFactory extends Factory
         return [
             'first_name' => $this->faker->firstName(),
             'last_name' => $this->faker->lastName(),
-            'birth_date' => $this->faker->dateTimeBetween('-80 years', '-18 years'),
+            'birth_date' => $this->faker->dateTimeBetween('-80 years', '-19 years'), // adult also in the tests that travel back by some weeks
             'email' => $this->faker->safeEmail(),
             'sex' => $this->faker->randomElement(['M', 'F']),
             'mobile' => '+39 3'.$this->faker->numerify('## #######'),
