@@ -53,4 +53,14 @@ return [
     'home_title_mml' => 'Contact Improvisation e bodywork a Torino',
     'website_description_mml' => 'Davide Casiraghi a Torino: classi e jam di Contact Improvisation e trattamenti con il metodo Ilan Lev.',
     'website_description' => 'Davide Casiraghi, fisioterapista a Torino. Fisioterapia in studio e a domicilio: terapia manuale, esercizio terapeutico, massaggi decontratturanti e metodo Ilan Lev.',
+
+    // Banner of the consent to Google Analytics (resources/views/analytics.blade.php)
+    'cookies' => [
+        'title' => 'Cookie e statistiche',
+        'text' => 'Uso Google Analytics per sapere quali pagine vengono visitate. Si attiva solo se accetti; se rifiuti, il sito funziona allo stesso modo.',
+        'accept' => 'Accetta',
+        'refuse' => 'Rifiuta',
+        'close' => 'Chiudi senza accettare',
+        'settings' => 'Preferenze cookie',
+    ],
 ];

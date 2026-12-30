@@ -71,7 +71,6 @@ Route::group(
 
     // Book a treatment
     Route::get(LaravelLocalization::transRoute('routes.book-a-treatment'), [BookATreatmentController::class, 'create'])->name('bookATreatment.create');
-    Route::get(LaravelLocalization::transRoute('routes.book-a-treatment-old'), [BookATreatmentController::class, 'createOld'])->name('bookATreatment.createOld');
     Route::get('/book-a-treatment-confirmation', [BookATreatmentController::class, 'confirmed'])->name('bookATreatment.confirmed');
 
 

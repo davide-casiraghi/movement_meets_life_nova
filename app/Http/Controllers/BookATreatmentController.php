@@ -12,12 +12,6 @@ class BookATreatmentController extends Controller
         return view('forms.bookATreatmentNew');
     }
 
-    // "Prenota un trattamento - old": the previous booking page, kept but hidden from the menu and the sitemap
-    public function createOld(Request $request)
-    {
-        return view('forms.bookATreatment');
-    }
-
     // Show the confirmation message
     public function confirmed(Request $request)
     {

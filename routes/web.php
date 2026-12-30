@@ -266,6 +266,9 @@ Route::redirect('/it/book-a-treatment', '/it/prenota-un-trattamento', 301);
 // "Prenota un trattamento - New" became "Prenota un trattamento".
 Route::redirect('/it/prenota-un-trattamento-new', '/it/prenota-un-trattamento', 301);
 Route::redirect('/en/book-a-treatment-new', '/en/book-a-treatment', 301);
+// The page before it, with Calendly, no longer exists.
+Route::redirect('/it/prenota-un-trattamento-old', '/it/prenota-un-trattamento', 301);
+Route::redirect('/en/book-a-treatment-old', '/en/book-a-treatment', 301);
 // Events renamed to classes: the old addresses redirect to the new ones
 Route::redirect('/it/next-events', '/it/classi', 301);
 Route::redirect('/it/past-events', '/it/classi-passate', 301);

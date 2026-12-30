@@ -34,13 +34,6 @@
                             @lang('static_pages.footer.services')
                         </h4>
                         <ul class="mt-4 space-y-4">
-                            {{-- "Prenota un trattamento - old": the previous booking page, hidden (the page still exists).
-                            <li>
-                                <a href="{{route('bookATreatment.createOld')}}" class="text-base leading-6 text-gray-300 hover:text-white">
-                                    @lang('static_pages.footer.get_a_treatment_old')
-                                </a>
-                            </li>
-                            --}}
                             <li>
                                 <a href="{{route('bookATreatment.create')}}" class="text-base leading-6 text-gray-300 hover:text-white">
                                     @lang('static_pages.footer.get_a_treatment')
@@ -115,6 +108,13 @@
                                     Privacy policy
                                 </a>
                             </li>
+                            @if (config('services.google_analytics.id'))
+                            <li>
+                                <button type="button" data-cookie-settings class="text-left text-base leading-6 text-gray-300 hover:text-white">
+                                    @lang('general.cookies.settings')
+                                </button>
+                            </li>
+                            @endif
                         </ul>
                     </div>
                 </div>

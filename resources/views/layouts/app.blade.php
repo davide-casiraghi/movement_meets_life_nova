@@ -31,8 +31,6 @@
 
     @livewireStyles
 
-    @include('analytics')
-
     {{-- SEO Structured Data  --}}
     @hasSection('structured-data')
         @yield('structured-data')
@@ -76,6 +74,8 @@
     </script>
 
     @stack('modals')
+
+    @include('analytics')
 
     {{--  Blade UI Kit scripts --}}
     {{--  End Blade UI Kit scripts --}}
