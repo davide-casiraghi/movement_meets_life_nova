@@ -10,6 +10,7 @@ use App\Mail\OnlineBookingMail;
 use App\Models\Appointment;
 use App\Models\Patient;
 use App\Models\PatientEvaluation;
+use App\Models\Service;
 use App\Models\User;
 use App\Services\Gestionale\OnlineBooking;
 use Carbon\CarbonImmutable;
@@ -310,6 +311,36 @@ class OnlineBookingTest extends TestCase
 
         $this->bookThursdayAt('14:00', ['first_name' => 'Maria'])->assertSet('step', 'done');
         $this->assertSame(2, Patient::count());
+    }
+
+    #[Test]
+    public function theFormShowsTheDurationOfTheChosenService(): void
+    {
+        $home = Service::create(['name' => 'Seduta a domicilio', 'duration_minutes' => 50, 'price' => 60, 'vat_code' => 'N2.2', 'booking_visible' => true]);
+
+        $this->bookThursdayAt('10:00')->assertSee('Sessione da 60 minuti');
+
+        $component = Livewire::test(BookTreatment::class)
+            ->assertSee('Sessione da 60 minuti')
+            ->call('selectDate', '2026-12-03')
+            ->call('selectTime', '11:00')
+            ->call('next')
+            ->assertSee('11:00 - 12:00')
+            ->assertSee('Seduta a domicilio - 50 min - 60,00 €')
+            ->set('service_id', (string) $home->id)
+            ->assertSee('Sessione da 50 minuti')
+            ->assertSee('11:00 - 11:50')
+            ->assertDontSee('11:00 - 12:00');
+
+        foreach ($this->details() as $field => $value) {
+            $component->set($field, $value);
+        }
+        $component->call('submit')->assertHasNoErrors()->assertSet('step', 'done')->assertSee('11:00 - 11:50');
+
+        $this->assertEquals(50, Appointment::where('service_id', $home->id)->sole()->starts_at->diffInMinutes(Appointment::where('service_id', $home->id)->sole()->ends_at));
+
+        // An unknown service falls back to the default session.
+        Livewire::test(BookTreatment::class)->set('service_id', '999999')->assertSee('Sessione da 60 minuti');
     }
 
     #[Test]

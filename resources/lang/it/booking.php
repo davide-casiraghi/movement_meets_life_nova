@@ -2,7 +2,7 @@
 
 // Online booking of the website ("Prenota un trattamento").
 return [
-    'title' => 'Sessione da 60 minuti',
+    'title' => 'Sessione da :minutes minuti',
     'description' => 'Ti chiedo di avvisarmi con almeno 24 ore di preavviso in caso di impossibilità a presentarti, così da poter offrire quel posto a un altro paziente. Le disdette tardive e le assenze non comunicate saranno addebitate.',
     'location' => 'Torino',
     'select_date_time' => 'Seleziona data e ora',

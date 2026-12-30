@@ -2,7 +2,7 @@
 
 // Online booking of the website ("Book a treatment").
 return [
-    'title' => '60-minute session',
+    'title' => ':minutes-minute session',
     'description' => 'Please let me know at least 24 hours in advance if you cannot make it, so I can offer the slot to another patient. Late cancellations and no-shows will be charged.',
     'location' => 'Turin',
     'select_date_time' => 'Select a date and time',

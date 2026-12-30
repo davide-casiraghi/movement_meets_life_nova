@@ -199,7 +199,7 @@ class BookTreatment extends Component
             return;
         }
 
-        $duration = (int) (\App\Models\Service::find($data['service_id'] ?? null)?->duration_minutes ?: OnlineBooking::config('duration_minutes'));
+        $duration = OnlineBooking::durationOf($data['service_id'] ?? null);
 
         if (! $this->date || ! $this->time || ! $this->booking()->isFree($this->date, $this->time, $duration)) {
             $this->step = 'calendar';
@@ -223,6 +223,12 @@ class BookTreatment extends Component
         $this->step = 'done';
     }
 
+    /** Minutes of the chosen service. */
+    public function duration(): int
+    {
+        return OnlineBooking::durationOf($this->service_id);
+    }
+
     /** "11:00 - 12:00, giovedì, 10 dicembre 2026" (in the language of the page) */
     public function whenLabel(): ?string
     {
@@ -231,7 +237,7 @@ class BookTreatment extends Component
         }
 
         $start = CarbonImmutable::createFromFormat('Y-m-d H:i', $this->date.' '.$this->time, config('gestionale.timezone'))->locale(app()->getLocale());
-        $end = $start->addMinutes((int) OnlineBooking::config('duration_minutes'));
+        $end = $start->addMinutes($this->duration());
 
         return $start->format('H:i').' - '.$end->format('H:i').', '.$start->translatedFormat(app()->getLocale() === 'en' ? 'l, F j, Y' : 'l, j F Y');
     }
