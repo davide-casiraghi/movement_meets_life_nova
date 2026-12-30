@@ -23,7 +23,7 @@ return [
     'facts' => [
         'first' => ['Prima valutazione', '19,90 €', 'per iniziare il percorso'],
         'next' => ['Seduta in studio', '50 €', '60 minuti'],
-        'home' => ['Seduta a domicilio', '60 €', '60 minuti'],
+        'home' => ['Seduta a domicilio', 'da 60 €', '50 minuti'],
         'hours' => ['Orari', '8–19', 'da lunedì a venerdì'],
     ],
     'home' => [
@@ -56,13 +56,13 @@ return [
     ],
     'home_visits' => [
         'title' => 'Fisioterapia a domicilio a Torino',
-        'meta_description' => 'Fisioterapia a domicilio a Torino: Aurora, Barriera, San Salvario. Sedute di 60 minuti a 60 €, con valutazione, tecniche manuali ed esercizi.',
+        'meta_description' => 'Fisioterapia a domicilio a Torino: Aurora, Barriera, San Salvario. Sedute di 50 minuti da 60 €, con valutazione, tecniche manuali ed esercizi.',
         'heading' => 'Fisioterapia a domicilio a Torino',
         'where' => 'Zone',
         'duration' => 'Durata',
-        'duration_value' => '60 minuti',
+        'duration_value' => '50 minuti',
         'price' => 'Costo',
-        'price_value' => '60 € a seduta',
+        'price_value' => 'da 60 € a seduta',
         'space' => 'Spazio necessario',
         'space_value' => '2 metri per 2 metri',
         'invoice_heading' => 'La seduta è detraibile',

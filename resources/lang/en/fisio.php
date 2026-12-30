@@ -23,7 +23,7 @@ return [
     'facts' => [
         'first' => ['First assessment', '€19.90', 'to start your treatment'],
         'next' => ['Session at the practice', '€50', '60 minutes'],
-        'home' => ['Session at home', '€60', '60 minutes'],
+        'home' => ['Session at home', 'from €60', '50 minutes'],
         'hours' => ['Opening hours', '8am–7pm', 'Monday to Friday'],
     ],
     'home' => [
@@ -56,13 +56,13 @@ return [
     ],
     'home_visits' => [
         'title' => 'Home physiotherapy in Turin',
-        'meta_description' => 'Home physiotherapy in Turin: Aurora, Barriera, San Salvario. 60-minute sessions at €60, with assessment, manual techniques and exercises.',
+        'meta_description' => 'Home physiotherapy in Turin: Aurora, Barriera, San Salvario. 50-minute sessions from €60, with assessment, manual techniques and exercises.',
         'heading' => 'Home physiotherapy in Turin',
         'where' => 'Areas',
         'duration' => 'Length',
-        'duration_value' => '60 minutes',
+        'duration_value' => '50 minutes',
         'price' => 'Price',
-        'price_value' => '€60 per session',
+        'price_value' => 'from €60 per session',
         'space' => 'Space needed',
         'space_value' => '2 metres by 2 metres',
         'invoice_heading' => 'Sessions are tax-deductible',
