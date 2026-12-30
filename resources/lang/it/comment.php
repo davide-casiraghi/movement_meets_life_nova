@@ -14,4 +14,7 @@ return [
     'name_required' => 'Inserisci il tuo nome.',
     'email_required' => 'Inserisci la tua email.',
     'email_invalid' => 'Inserisci un indirizzo email valido.',
+    'captcha_question' => 'Quanto fa :a + :b?',
+    'captcha_required' => 'Scrivi il risultato della somma accanto al tasto Pubblica.',
+    'captcha_wrong' => 'Il risultato della somma non è corretto: prova con quella nuova.',
 ];

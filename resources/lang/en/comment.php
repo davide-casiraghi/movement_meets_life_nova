@@ -14,4 +14,7 @@ return [
     'name_required' => 'Please enter your name.',
     'email_required' => 'Please enter your email.',
     'email_invalid' => 'Please enter a valid email address.',
+    'captcha_question' => 'What is :a + :b?',
+    'captcha_required' => 'Please write the result of the sum next to the Publish button.',
+    'captcha_wrong' => 'The result of the sum is not correct: please try the new one.',
 ];
