@@ -135,7 +135,7 @@ return [
                 'For tax and legal obligations: Art. 6.1.c GDPR.',
             ]],
             ['Who can receive them', [
-                'I do not sell your data or share them for commercial purposes. The technical providers of the website (hosting and email) process them on my behalf. I disclose them to authorities when the law requires it.',
+                'I do not sell your data or share them for commercial purposes. The providers of the website, Laravel Cloud (hosting) and Gmail (email), process them on my behalf. I disclose them to authorities when the law requires it.',
             ]],
             ['How long I keep them', [
                 'Contact requests: up to 12 months after the last communication.',

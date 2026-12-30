@@ -135,7 +135,7 @@ return [
                 'Per gli obblighi fiscali e di legge: art. 6.1.c GDPR.',
             ]],
             ['Chi può riceverli', [
-                'Non vendo i tuoi dati e non li cedo per fini commerciali. Li trattano per mio conto i fornitori tecnici del sito (hosting ed email). Li comunico alle autorità quando la legge lo prevede.',
+                'Non vendo i tuoi dati e non li cedo per fini commerciali. Li trattano per mio conto i fornitori del sito: Laravel Cloud (hosting) e Gmail (email). Li comunico alle autorità quando la legge lo prevede.',
             ]],
             ['Per quanto tempo li conservo', [
                 'Richieste di contatto: fino a 12 mesi dall’ultima comunicazione.',
