@@ -4,10 +4,10 @@
 @section('description'){{ __('fisio.privacy.meta_description') }}@endsection
 
 @php
-    // The controller is the practice of Gestionale > Impostazioni > Dati studio (tax address, not the one of the visits).
+    // Address of the controller as Davide wants it here and in the policy of movementmeetslife.com (a post): not the one of the visits.
     $values = [
         ':name' => 'Davide Casiraghi',
-        ':address' => trim($studio['street'].', '.$studio['postal_code'].' '.$studio['city'].' ('.$studio['province'].')'),
+        ':address' => 'via Don Giovenzana 6a, 23880 Casatenovo (LC)',
         ':contact' => $studio['email'] ?: __('fisio.privacy.contact_page'),
     ];
 @endphp
