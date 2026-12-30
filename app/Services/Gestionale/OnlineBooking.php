@@ -125,11 +125,19 @@ class OnlineBooking
             ->when(Site::launched() || Site::isFisio(), fn (Builder $query) => $query->forBookingSite(Site::current()));
     }
 
-    /** @return array<int, string> id => "Massaggio - 1h - 40,00 €" */
+    /** Minutes of a bookable service; the default session when none is chosen. */
+    public static function durationOf(int|string|null $serviceId): int
+    {
+        $service = filled($serviceId) ? self::bookableServices()->find($serviceId) : null;
+
+        return $service?->duration_minutes ?: (int) self::config('duration_minutes');
+    }
+
+    /** @return array<int, string> id => "Massaggio - 60 min - 40,00 €" */
     public static function serviceOptions(): array
     {
         return self::bookableServices()->orderBy('name')->get()
-            ->mapWithKeys(fn (Service $s) => [$s->id => $s->name.((float) $s->price > 0 ? ' - '.number_format((float) $s->price, 2, ',', '.').' €' : '')])
+            ->mapWithKeys(fn (Service $s) => [$s->id => $s->name.($s->duration_minutes ? ' - '.$s->duration_minutes.' min' : '').((float) $s->price > 0 ? ' - '.number_format((float) $s->price, 2, ',', '.').' €' : '')])
             ->all();
     }
 

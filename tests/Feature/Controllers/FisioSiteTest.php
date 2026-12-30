@@ -159,7 +159,7 @@ class FisioSiteTest extends TestCase
     public function eachSiteOffersItsServicesInTheOnlineBooking(): void
     {
         foreach (['fisio' => 'Seduta di fisioterapia', 'mml' => 'Bodywork Ilan Lev', 'both' => 'Massaggio'] as $site => $name) {
-            Service::factory()->create(['name' => $name, 'price' => 0, 'booking_site' => $site]);
+            Service::factory()->create(['name' => $name, 'price' => 0, 'duration_minutes' => 30, 'booking_site' => $site]);
         }
         $options = function (string $url): array {
             $this->get($url)->assertOk();
@@ -167,11 +167,11 @@ class FisioSiteTest extends TestCase
             return array_values(OnlineBooking::serviceOptions());
         };
 
-        $this->assertEqualsCanonicalizing(['Seduta di fisioterapia', 'Massaggio'], $options(self::FISIO.'/prenota'));
+        $this->assertEqualsCanonicalizing(['Seduta di fisioterapia - 30 min', 'Massaggio - 30 min'], $options(self::FISIO.'/prenota'));
         $this->assertCount(3, $options(self::MML.'/prenota-un-trattamento'));
 
         $this->launch();
-        $this->assertEqualsCanonicalizing(['Bodywork Ilan Lev', 'Massaggio'], $options(self::MML.'/prenota-un-trattamento'));
+        $this->assertEqualsCanonicalizing(['Bodywork Ilan Lev - 30 min', 'Massaggio - 30 min'], $options(self::MML.'/prenota-un-trattamento'));
     }
 
     #[Test]

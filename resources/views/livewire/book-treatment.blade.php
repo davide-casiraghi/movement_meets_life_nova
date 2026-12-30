@@ -1,7 +1,7 @@
 {{-- "Prenota un trattamento": App\Http\Livewire\BookTreatment. --}}
-@php($cfg = config('gestionale.online_booking'))
-@php($hours = intdiv((int) $cfg['duration_minutes'], 60))
-@php($minutes = (int) $cfg['duration_minutes'] % 60)
+@php($duration = $this->duration())
+@php($hours = intdiv($duration, 60))
+@php($minutes = $duration % 60)
 <div class="booking-widget mx-auto mt-16 mb-10 px-4">
     <div @class([
         'mx-auto flex flex-col overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm transition-all duration-300 md:flex-row',
@@ -16,7 +16,7 @@
                 </button>
             @endif
             <div class="text-[15px] font-semibold text-[#476788]">{{ $professional }}</div>
-            <h3 class="mt-1 text-[26px] font-bold leading-tight text-[#0a2540]">{{ __('booking.title') }}</h3>
+            <h3 class="mt-1 text-[26px] font-bold leading-tight text-[#0a2540]">{{ __('booking.title', ['minutes' => $duration]) }}</h3>
             <div class="mt-5 space-y-3 text-[13px] font-semibold text-[#476788]">
                 <div class="flex items-center gap-2">
                     <svg class="h-5 w-5 text-[#0a2540]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>
@@ -147,7 +147,7 @@
 
                     <label class="mt-6 block">
                         <span class="booking-label">{{ __('booking.service') }}</span>
-                        <select wire:model="service_id" class="booking-input">
+                        <select wire:model.live="service_id" class="booking-input">
                             <option value="">{{ __('booking.select') }}</option>
                             @foreach ($services as $id => $label)
                                 <option value="{{ $id }}">{{ $label }}</option>
