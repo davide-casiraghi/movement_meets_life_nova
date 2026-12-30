@@ -94,13 +94,13 @@ class OnlineBookingTest extends TestCase
     }
 
     #[Test]
-    public function theNewPageIsNowTheBookingPageAndTheOldOneIsStillReachable(): void
+    public function theOldAddressesOfTheBookingPageRedirectToIt(): void
     {
         app()->setLocale('it');
         $controller = app(BookATreatmentController::class);
         $this->assertSame('forms.bookATreatmentNew', $controller->create(request())->name());
-        $this->assertSame('forms.bookATreatment', $controller->createOld(request())->name());
-        $this->assertStringEndsWith('prenota-un-trattamento-old', route('bookATreatment.createOld'));
+        $this->get('/it/prenota-un-trattamento-old')->assertRedirect('/it/prenota-un-trattamento')->assertStatus(301);
+        $this->get('/en/book-a-treatment-old')->assertRedirect('/en/book-a-treatment')->assertStatus(301);
         $this->get('/it/prenota-un-trattamento-new')->assertRedirect('/it/prenota-un-trattamento')->assertStatus(301);
         $this->get('/en/book-a-treatment-new')->assertRedirect('/en/book-a-treatment')->assertStatus(301);
     }

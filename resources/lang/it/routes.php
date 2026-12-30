@@ -8,7 +8,6 @@ return [
     'past-events' => 'classi-passate',
     'event' => 'classi/{event}',
     'book-a-treatment' => 'prenota-un-trattamento',
-    'book-a-treatment-old' => 'prenota-un-trattamento-old',
     'blog' => 'approfondimenti',
     // iltuofisio.it (routes/fisio.php)
     'fisio-services' => 'servizi',

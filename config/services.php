@@ -50,6 +50,11 @@ return [
         'version' => env('WHATSAPP_CLOUD_API_VERSION', 'v21.0'),
     ],
 
+    // Google Analytics of movementmeetslife.com: loaded only after the consent (resources/views/analytics.blade.php).
+    'google_analytics' => [
+        'id' => env('GOOGLE_ANALYTICS_ID', env('APP_ENV') === 'production' ? 'G-E8J8KSDTGD' : null),
+    ],
+
     'twitter' => [
         'client_id' => env('TWITTER_CLIENT_ID'),
         'client_secret' => env('TWITTER_CLIENT_SECRET'),

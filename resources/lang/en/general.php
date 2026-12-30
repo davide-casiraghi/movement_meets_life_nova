@@ -59,4 +59,14 @@ return [
     'home_title_mml' => 'Contact Improvisation and bodywork in Turin',
     'website_description_mml' => 'Davide Casiraghi in Turin: Contact Improvisation classes and jams, and Ilan Lev Method treatments.',
     'website_description' => 'Davide Casiraghi, physiotherapist in Turin. Physiotherapy at the practice and at home: manual therapy, therapeutic exercise, massage and the Ilan Lev Method.',
+
+    // Banner of the consent to Google Analytics (resources/views/analytics.blade.php)
+    'cookies' => [
+        'title' => 'Cookies and statistics',
+        'text' => 'I use Google Analytics to see which pages are visited. It starts only if you accept; if you refuse, the website works just the same.',
+        'accept' => 'Accept',
+        'refuse' => 'Refuse',
+        'close' => 'Close without accepting',
+        'settings' => 'Cookie settings',
+    ],
 ];
