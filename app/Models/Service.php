@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\VatCode;
+use App\Support\Site;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -55,12 +56,14 @@ class Service extends Model
         'vat_code',
         'price',
         'booking_visible',
+        'booking_site',
         'archived_at',
     ];
 
     /** Visible in the online booking by default (also when created without the column, e.g. in code). */
     protected $attributes = [
         'booking_visible' => true,
+        'booking_site' => Site::BOTH,
     ];
 
     protected function casts(): array
@@ -88,6 +91,12 @@ class Service extends Model
     public function scopeVisibleInBooking(Builder $query): Builder
     {
         return $query->where('booking_visible', true);
+    }
+
+    /** Offered in the online booking of a website (Listino prezzi › Sito di prenotazione). */
+    public function scopeForBookingSite(Builder $query, string $site): Builder
+    {
+        return $query->whereIn('booking_site', [$site, Site::BOTH]);
     }
 
     public function isArchived(): bool

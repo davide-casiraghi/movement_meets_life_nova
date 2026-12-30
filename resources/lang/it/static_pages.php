@@ -35,7 +35,9 @@ return [
       'physiotherapy' => [
         'physiotherapy' => 'Fisioterapia',
         'heading' => 'Fisioterapista a Torino',
-        'evidence_based' => "Un <span class='text-primary-600'>approccio scientifico</span> per recuperare mobilità e ridurre il dolore.",
+        'other_website' => 'Cerchi la fisioterapia? Ha un sito dedicato.',
+            'other_website_link' => 'Vai a Il tuo fisio',
+            'evidence_based' => "Un <span class='text-primary-600'>approccio scientifico</span> per recuperare mobilità e ridurre il dolore.",
         'physiotherapy_helps' => 'La fisioterapia aiuta a recuperare movimento, forza e funzionalità in caso di dolore acuto o persistente, dopo infortuni e interventi chirurgici.',
         'learn_more' => 'Maggiori informazioni',
         '111' => 'aaa',
@@ -53,6 +55,7 @@ return [
       'member_of' => 'Membro del <b>Round Robin Project</b>, che ha l’obiettivo di creare strumenti per il networking globale della comunità mondiale di Contact Improvisation. È web designer, sviluppatore e responsabile tecnico del <a class="textLink" target="_self" href="https://www.ciglobalcalendar.net">Contact Improvisation Global Calendar (CIGG)</a>.<br>In precedenza, dal 2010 al 2018, è stato webmaster del <b>sito italiano di Contact Improvisation</b> – www.contactimprov.it (ora chiuso).',
       'passionate_free_diver' => 'Apneista e nuotatore con monopinna, sta ricercando danze di Contact Improvisation in acque profonde ed è stato co-organizzatore del <a class="textLink" href="https://deepwaterdancefestival.altervista.org">Deep Water Dance Festival 2018</a>.',
       'studies' => 'Studi',
+      'studies_on_fisio' => "Laurea triennale in Informatica - Università Milano Bicocca.<br><br>Laurea triennale in Fisioterapia - Università Alma Mater Europea. Il mio lavoro di fisioterapista è su <a class='textLink' href=':url'>Il tuo fisio</a>.",
       'studies_universities' => "<h4 class='text-xl font-bold mb-1'>Università</h4>
       Laurea triennale in Informatica - Università Milano Bicocca.<br><br>
       Laurea triennale in Fisioterapia - Università Alma Mater Europea.<br><br>
@@ -127,7 +130,7 @@ Queste indicazioni sono state scritte per chiarire quali sono le esigenze dei da
           'home_based_physiotherapy_description' => 'Un percorso di cura che raggiunge la persona a casa, con la stessa attenzione e professionalità di una seduta in studio. Utile in caso di dolore, ridotta mobilità o convalescenza, quando spostarsi è difficile o poco pratico. Valutazione, tecniche manuali ed esercizi vengono adattati all’ambiente domestico e agli obiettivi di ciascuno. Per accompagnare il recupero con continuità, nel comfort di casa propria.',
       ],
       'faq_physio' => [
-          'how_much_physio' => 'Quanto costa una seduta di fisioterpia ?',
+          'how_much_physio' => 'Quanto costa una seduta di fisioterapia ?',
           'how_much_physio_answer' => '19.90€ la prima valutazione per iniziare il percorso terapeutico, 40€ le seguenti.',
           'physio_duration' => 'Quanto dura una seduta ?',
           'physio_duration_answer' => '60 minuti',
@@ -136,7 +139,7 @@ Queste indicazioni sono state scritte per chiarire quali sono le esigenze dei da
           'physio_timetable_answer' => 'Da lunedì a venerdì, dalle 8.00 alle 19.00',
           'physio_tax_deductible' => 'I trattamenti sono detraibili come spese sanitarie?',
           'physio_tax_deductible_answer' => 'Sì. Le sedute di fisioterapia, in studio e a domicilio, sono spese sanitarie detraibili al 19% nella dichiarazione dei redditi, anche senza prescrizione medica, per la parte che supera la franchigia di 129,11 € annui. Per ogni seduta ricevi una fattura intestata a te o al familiare a carico. Per poter detrarre la spesa il pagamento deve essere tracciabile: carta, bancomat o bonifico, non contanti. Le fatture vengono comunicate al Sistema Tessera Sanitaria, quindi le trovi già nella dichiarazione precompilata.<br><br>Quindi se per l\'intero ciclo di sedute spendi 400 €:<br>(400 − 129,11) × 19% = 51,47 € di tasse in meno.<br>Se nell\'anno hai già altre spese sanitarie (farmaci, visite, esami) il risparmio è maggiore, fino a 76 €.',
-          'physio_at_home_cost_time' => 'Quanto costa e quanto dura una seduta di fisioterpia a domicilio ?',
+          'physio_at_home_cost_time' => 'Quanto costa e quanto dura una seduta di fisioterapia a domicilio ?',
           'physio_at_home_cost_time_answer' => 'Da 40 € a seduta, per 50 minuti.',
           'physio_at_home_space' => 'Quanto spazio serve per la fisioterapia a domicilio ?',
           'physio_at_home_space_answer' => 'Uno spazio 2 metri per 2 metri',
@@ -146,14 +149,14 @@ Queste indicazioni sono state scritte per chiarire quali sono le esigenze dei da
       ],
       
       /*'faq_physio' => [
-          'how_much_physio' => 'Quanto costa una seduta di fisioterpia ?',
+          'how_much_physio' => 'Quanto costa una seduta di fisioterapia ?',
           'how_much_physio_answer' => '19.90€ la prima valutazione per iniziare il percorso terapeutico, 40€ le seguenti.',
           'physio_duration' => 'Quanto dura una seduta ?',
           'physio_duration_answer' => '60 minuti',
           'physio_timetable' => 'Che orari fate ?',
           'physio_timetable_answer' => 'Da lunedì a venerdì, dalle 8.00 alle 19.00',
           
-          'physio_at_home_cost_time' => 'Quanto costa e quanto dura una seduta di fisioterpia a domicilio ?',
+          'physio_at_home_cost_time' => 'Quanto costa e quanto dura una seduta di fisioterapia a domicilio ?',
           'physio_at_home_cost_time_answer' => 'Da 40 € a seduta, per 50 minuti.',
           'physio_at_home_space' => 'Quanto spazio serve per la fisioterapia a domicilio ?',
           'physio_at_home_space_answer' => 'Uno spazio 2 metri per 2 metri',
@@ -291,6 +294,8 @@ Un bodywork Ilan Lev, invece, consente a chi lo riceve di: ripristinare la capac
       'next_events_button' => 'Prossime classi',
     ],
     'book_a_treatment' => [
+        'meta_description_mml' => 'Prenota online un trattamento con il metodo Ilan Lev a Torino, in studio o a domicilio, con Davide Casiraghi.',
+        'call_to_action_long_mml' => 'Scegli giorno e ora tra quelli liberi per un trattamento con il metodo Ilan Lev.',
       'title' => 'Prenota un trattamento',
       'meta_description' => 'Prenota online una seduta di fisioterapia o un trattamento con il metodo Ilan Lev a Torino, in studio o a domicilio, con Davide Casiraghi.',
       //'call_to_action' => 'Per prenotare un trattamento, seleziona una delle date e fasce orarie disponibili.<br>Se nessuna di loro si adatta ai tuoi impegni, <a class="textLink" href="/contact">contattami</a> e troveremo una soluzione.',
@@ -307,6 +312,7 @@ Un bodywork Ilan Lev, invece, consente a chi lo riceve di: ripristinare la capac
       'text_3' => 'Queste foto e questi video documentano la ricerca sulla danza Contact Improvisation in acqua bassa e in acqua profonda, a una profondità di 10 metri.',
     ],
     'top_menu' => [
+        'contact' => 'Contatti',
         'about_me' => 'Su di me',
         'ilm' => 'Bodywork',
         'events' => 'Classi',

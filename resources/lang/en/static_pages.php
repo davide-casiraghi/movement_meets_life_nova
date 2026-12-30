@@ -35,6 +35,8 @@ return [
         'physiotherapy' => [
             'physiotherapy' => 'physiotherapy',
             'heading' => 'Physiotherapist in Turin',
+            'other_website' => 'Looking for physiotherapy? It has its own website.',
+            'other_website_link' => 'Go to Il tuo fisio',
             'evidence_based' => "A <span class='text-primary-600'>science-based approach</span> to restore movement and reduce pain.",
             'physiotherapy_helps' => 'Physiotherapy helps restore movement, strength, and functionality in cases of acute or persistent pain, after injuries and surgical procedures.',
             'learn_more' => 'Learn more',
@@ -53,6 +55,7 @@ return [
       'member_of' => 'Member of the <b>Round Robin Project</b> that has the aim to create tools for global networking of the worldwide Contact Improvisation community. He is web designer, developer and technical manager of the <a class="textLink" target="_self" href="https://www.ciglobalcalendar.net">Contact Improvisation Global Calendar (CIGG).</a><br>Previously from 2010 to 2018 webmaster of the <b>Contact Improvisation Italian website</b> - www.contactimprov.it (now closed)',
       'passionate_free_diver' => 'Free-diver and monofin swimmer he is researching about deep water CI dances and he has been co-organizer of <a class="textLink" href="https://deepwaterdancefestival.altervista.org">Deep Water Dance Festival 2018</a>',      
       'studies' => 'Studies',
+      'studies_on_fisio' => "BSc in Computer Science - Milano Bicocca University.<br><br>BSc in Physiotherapy - Alma Mater Europea University. My work as a physiotherapist is on <a class='textLink' href=':url'>Il tuo fisio</a>.",
       'studies_universities' => "<h4 class='text-xl font-bold mb-1'>University</h4>
       BSc in Computer Science - Milano Bicocca University.<br><br>
       BSc in Physiotherapy - Alma Mater Europea University.<br><br>
@@ -292,6 +295,8 @@ An Ilan Lev bodywork instead, allows the receiver to: restore the ability to get
       'next_events_button' => 'Upcoming classes',
     ],
     'book_a_treatment' => [
+        'meta_description_mml' => 'Book an Ilan Lev Method treatment online in Turin, at the practice or at home, with Davide Casiraghi.',
+        'call_to_action_long_mml' => 'Choose a free day and time for an Ilan Lev Method treatment.',
       'title' => 'Book a treatment',
       'meta_description' => 'Book online a physiotherapy session or an Ilan Lev Method treatment in Turin, at the practice or at home, with Davide Casiraghi.',
       //'call_to_action' => 'To book a treatment, please select one of the available dates and time frames.<br> If no one fits your schedule, please <a class="textLink" href="/contact">contact me</a>, and we will find a solution.',
@@ -308,6 +313,7 @@ An Ilan Lev bodywork instead, allows the receiver to: restore the ability to get
       'text_3' => 'These photos and videos document the research about dancing Contact Improvisation in shallow and in deep water at the depth of 10 meters.',
     ],
     'top_menu' => [
+        'contact' => 'Contact',
         'about_me' => 'About me',
         'ilm' => 'Bodywork',
         'events' => 'Classes',

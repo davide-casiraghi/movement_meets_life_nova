@@ -28,7 +28,7 @@ class PostCommentController extends Controller
         $post = Post::find($request['post_id']);
         $this->commentService->createComment($request, $post);
 
-        return redirect()->route('posts.show', $post->slug)
+        return redirect()->to($post->publicUrl())
             ->with('success', __('comment.added_successfully'));
     }
 }

@@ -206,7 +206,7 @@
 
                     <p class="mt-4 text-[13px] text-gray-700">
                         {{ __('booking.privacy_before') }}
-                        <a href="/posts/privacy-policy" target="_blank" class="font-semibold text-primary-600 hover:underline">{{ __('booking.privacy_link') }}</a>.
+                        <a href="{{ \App\Support\Site::isFisio() ? route('fisio.privacy') : '/posts/privacy-policy' }}" target="_blank" class="font-semibold text-primary-600 hover:underline">{{ __('booking.privacy_link') }}</a>.
                     </p>
 
                     <button type="submit" wire:loading.attr="disabled" wire:target="submit" class="mt-8 rounded-full bg-primary-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-60">

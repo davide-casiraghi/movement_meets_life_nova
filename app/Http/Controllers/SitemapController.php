@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Site;
 use App\Support\SitemapBuilder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
@@ -14,7 +15,7 @@ class SitemapController extends Controller
     /** /sitemap.xml, for the search engines. */
     public function xml(SitemapBuilder $builder): Response
     {
-        return response($builder->xml(), 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+        return response(Site::isFisio() ? $builder->fisioXml() : $builder->xml(), 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
     }
 
     /**

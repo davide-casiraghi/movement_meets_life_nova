@@ -26,6 +26,19 @@
                     ])
         </div>
 
+        {{-- Website --}}
+        <div class="md:col-span-2 lg:col-span-1 mb-2 md:mb-0">
+            @include('partials.forms.select', [
+                        'label' => 'Sito',
+                        'name' => 'site',
+                        'placeholder' => 'Tutti',
+                        'records' => collect(\App\Support\Site::NAMES)->map(fn ($name, $id) => (object) ['id' => $id, 'name' => $name]),
+                        'selected' => old('site', $searchParameters['site']),
+                        'required' => false,
+                        'extraClasses' => '',
+                    ])
+        </div>
+
         {{-- Creation date before --}}
         <div class="md:col-span-2 lg:col-span-1 mb-2 md:mb-0">
             @include('partials.forms.inputDatePicker',[

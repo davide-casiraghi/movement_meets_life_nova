@@ -56,5 +56,7 @@ return [
     'optional' => '(optional)',
     'website_name' => 'Movement Meets Life',
     'home_title' => 'Physiotherapist in Turin',
+    'home_title_mml' => 'Contact Improvisation and bodywork in Turin',
+    'website_description_mml' => 'Davide Casiraghi in Turin: Contact Improvisation classes and jams, and Ilan Lev Method treatments.',
     'website_description' => 'Davide Casiraghi, physiotherapist in Turin. Physiotherapy at the practice and at home: manual therapy, therapeutic exercise, massage and the Ilan Lev Method.',
 ];

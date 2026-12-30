@@ -1,7 +1,8 @@
 @extends('layouts.app')
 
 @section('title')@lang('static_pages.footer.book_a_treatment')@endsection
-@section('description'){{ __('static_pages.book_a_treatment.meta_description') }}@endsection
+@php($suffix = \App\Support\Site::launched() ? '_mml' : '')
+@section('description'){{ __('static_pages.book_a_treatment.meta_description'.$suffix) }}@endsection
 
 @section('content')
 
@@ -10,7 +11,7 @@
                 @lang('static_pages.book_a_treatment.title')
             </h2>
             <p class="mt-3 max-w-2xl mx-auto text-xl leading-7 text-gray-500 sm:mt-4">
-                @lang('static_pages.book_a_treatment.call_to_action_long')
+                @lang('static_pages.book_a_treatment.call_to_action_long'.$suffix)
             </p>
         </div>
 

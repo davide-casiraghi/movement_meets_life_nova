@@ -6,6 +6,7 @@ use App\Enums\VatCode;
 use App\Filament\Support\FormHelpers;
 use App\Filament\Resources\Services\Pages\ManageServices;
 use App\Models\Service;
+use App\Support\Site;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -106,6 +107,16 @@ class ServiceResource extends Resource
                             ->formatStateUsing(fn ($state) => FormHelpers::formatPrice($state))
                             ->dehydrateStateUsing(fn ($state) => FormHelpers::parsePrice($state)),
                     ]),
+                Section::make('Prenotazione online')
+                    ->schema([
+                        Select::make('booking_site')
+                            ->label('Sito di prenotazione')
+                            ->options([Site::BOTH => 'Tutti e due i siti'] + Site::NAMES)
+                            ->default(Site::BOTH)
+                            ->selectablePlaceholder(false)
+                            ->native(false)
+                            ->required(),
+                    ]),
             ])
             ->columns(1);
     }
@@ -143,6 +154,10 @@ class ServiceResource extends Resource
                         : 'Non mostrato in «Prenota un trattamento». Clicca per renderlo visibile.')
                     ->extraAttributes(['class' => 'gest-visibility-toggle'])
                     ->action(fn (Service $record) => $record->update(['booking_visible' => ! $record->booking_visible]))
+                    ->sortable(),
+                TextColumn::make('booking_site')
+                    ->label('Sito')
+                    ->formatStateUsing(fn (string $state) => Site::NAMES[$state] ?? 'Tutti e due')
                     ->sortable(),
             ])
             ->defaultSort('name')

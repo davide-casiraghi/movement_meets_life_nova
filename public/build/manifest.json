@@ -21,18 +21,44 @@
     "src": "node_modules/@fancyapps/fancybox/dist/jquery.fancybox.js",
     "isDynamicEntry": true
   },
+  "node_modules/@fontsource-variable/figtree/files/figtree-extra-wght-normal.woff2": {
+    "file": "assets/figtree-extra-wght-normal-C_w914Rl.woff2",
+    "src": "node_modules/@fontsource-variable/figtree/files/figtree-extra-wght-normal.woff2"
+  },
+  "node_modules/@fontsource-variable/figtree/files/figtree-latin-ext-wght-normal.woff2": {
+    "file": "assets/figtree-latin-ext-wght-normal-Bvw4GXKz.woff2",
+    "src": "node_modules/@fontsource-variable/figtree/files/figtree-latin-ext-wght-normal.woff2"
+  },
+  "node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2": {
+    "file": "assets/figtree-latin-wght-normal-BotCrtXF.woff2",
+    "src": "node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2"
+  },
   "node_modules/pdfjs-dist/build/pdf.worker.min.mjs": {
     "file": "assets/pdf.worker.min-CIqJB0yW.js",
     "src": "node_modules/pdfjs-dist/build/pdf.worker.min.mjs"
   },
   "resources/css/app.css": {
-    "file": "assets/app-Bo1qQVHX.css",
+    "file": "assets/app-BVt5gMZS.css",
     "name": "app",
     "names": [
       "app.css"
     ],
     "src": "resources/css/app.css",
     "isEntry": true
+  },
+  "resources/css/fisio.css": {
+    "file": "assets/fisio-Cpwq9nYs.css",
+    "name": "fisio",
+    "names": [
+      "fisio.css"
+    ],
+    "src": "resources/css/fisio.css",
+    "isEntry": true,
+    "assets": [
+      "assets/figtree-latin-ext-wght-normal-Bvw4GXKz.woff2",
+      "assets/figtree-latin-wght-normal-BotCrtXF.woff2",
+      "assets/figtree-extra-wght-normal-C_w914Rl.woff2"
+    ]
   },
   "resources/js/app.js": {
     "file": "assets/app-_4dpTYOw.js",

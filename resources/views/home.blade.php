@@ -1,7 +1,11 @@
 
 @extends('layouts.app')
 
-@section('title')@lang('general.home_title')@endsection
+@php($launched = \App\Support\Site::launched())
+@section('title'){{ __($launched ? 'general.home_title_mml' : 'general.home_title') }}@endsection
+@if($launched)
+@section('description'){{ __('general.website_description_mml') }}@endsection
+@endif
 
 @section('jumbotron')
     {{--@include('partials.pages.home.video_embed')--}}
@@ -10,8 +14,8 @@
 
 @section('fb-tags')
     <x-social-meta
-            :title="__('general.home_title').' - '.__('general.website_name')"
-            :description="__('general.website_description')"
+            :title="__($launched ? 'general.home_title_mml' : 'general.home_title').' - '.__('general.website_name')"
+            :description="__($launched ? 'general.website_description_mml' : 'general.website_description')"
             :image="asset('images/static_pages/hp-intro-image.jpg')"
     />
     <meta property="fb:app_id" content="188241685231123" />
@@ -19,11 +23,19 @@
 
 @section('content')
     
-    @include('partials.pages.home.physiotherapy')
+    @if(\App\Support\Site::launched())
+        @include('partials.pages.home.contact_improvisation')
 
-    @include('partials.pages.home.contact_improvisation')
-    
-    @include('partials.pages.home.ilm')
+        @include('partials.pages.home.ilm')
+
+        @include('partials.pages.home.fisio_link')
+    @else
+        @include('partials.pages.home.physiotherapy')
+
+        @include('partials.pages.home.contact_improvisation')
+
+        @include('partials.pages.home.ilm')
+    @endif
 
     {{--@include('partials.blocks.imageCallToAction', [
             'title' => 'Contact Improvisation',

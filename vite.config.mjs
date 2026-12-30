@@ -8,6 +8,7 @@ export default defineConfig({
             input: [
                 'resources/css/app.css',
                 'resources/sass/custom.scss',
+                'resources/css/fisio.css',
                 'resources/js/app.js',
                 'resources/js/gestionale-calendar.js',
                 'resources/js/gestionale-reminders.js',

@@ -5,6 +5,7 @@ namespace App\Repositories;
 use App\Repositories\Concerns\AssignsTranslations;
 use App\Http\Requests\PostStoreRequest;
 use App\Models\Post;
+use App\Support\Site;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
@@ -53,6 +54,9 @@ class PostRepository implements PostRepositoryInterface
             }
             if (!empty($searchParameters['status'])) {
                 $query->currentStatus($searchParameters['status']);
+            }
+            if (!empty($searchParameters['site'])) {
+                $query->where('site', $searchParameters['site']);
             }
             if (!empty($searchParameters['hasIntroImage'])) {
                 $query->whereHas('media', function ($mediaQuery) {
@@ -192,6 +196,7 @@ class PostRepository implements PostRepositoryInterface
     public function assignDataAttributes(Post $post, array $data): Post
     {
         $post->category_id = $data['category_id'] ?? null;
+        $post->site = $data['site'] ?? $post->site ?? Site::MML;
         $post->before_content = $data['before_content'] ?? null;
         $post->after_content = $data['after_content'] ?? null;
 

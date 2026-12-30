@@ -298,6 +298,7 @@ class PostControllerTest extends TestCase
             'intro_text' => 'test intro text',
             'body' => 'test body',
             'category_id' => 1,
+            'site' => 'mml',
             'user_id' => 1,
         ];
         $response = $this->post('/posts', $parameters);
@@ -332,6 +333,7 @@ class PostControllerTest extends TestCase
             'intro_text' => 'test intro text',
             'body' => 'test body',
             'category_id' => 1,
+            'site' => 'mml',
             'user_id' => 1,
         ];
         $response = $this->put("/posts/{$this->post1->id}", $parameters);

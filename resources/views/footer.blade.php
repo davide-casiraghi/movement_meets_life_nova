@@ -66,7 +66,7 @@
                                 </a>
                             </li>
                             <li>
-                                <a href="{{route('staticPages.physiotherapy')}}" class="text-base leading-6 text-gray-300 hover:text-white">
+                                <a href="{{ \App\Support\Site::launched() ? route('fisio.home') : route('staticPages.physiotherapy') }}" class="text-base leading-6 text-gray-300 hover:text-white">
                                     @lang('static_pages.footer.physiotherapy')
                                 </a>
                             </li>
@@ -87,11 +87,14 @@
                             @lang('static_pages.footer.research')
                         </h4>
                         <ul class="mt-4 space-y-4">
+                            {{-- After the launch of iltuofisio.it, only once there are other articles (see App\Models\Post::blogIsLinked) --}}
+                            @if(\App\Models\Post::blogIsLinked())
                             <li>
                                 <a href="{{route('posts.blog')}}" class="text-base leading-6 text-gray-300 hover:text-white">
                                     @lang('static_pages.footer.blog')
                                 </a>
                             </li>
+                            @endif
                             <li>
                                 <a href="{{route('staticPages.waterContact')}}" class="text-base leading-6 text-gray-300 hover:text-white">
                                     @lang('static_pages.footer.water_contact')

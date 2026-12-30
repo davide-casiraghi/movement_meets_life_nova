@@ -10,6 +10,7 @@ use App\Models\Post;
 use App\Services\PostCategoryService;
 use App\Services\PostService;
 use App\Services\TagService;
+use App\Support\Site;
 use App\Traits\CheckPermission;
 use Illuminate\Http\RedirectResponse;
 
@@ -122,11 +123,19 @@ class PostController extends Controller
                 return redirect()->route('home');
             }
 
+            if ($post->hasMovedToFisio()) {
+                return redirect()->away($post->publicUrl(), 301);
+            }
+
             // Slug in the current language (or in the fallback one if the post is not translated)
             $currentSlug = $post->slug;
             if (filled($currentSlug) && $currentSlug !== $postSlug) {
                 return redirect()->route('posts.show', $currentSlug, 301);
             }
+        }
+
+        if ($post->hasMovedToFisio()) {
+            return redirect()->away($post->publicUrl(), 301);
         }
 
         $post['body'] = $this->postService->getPostBody($post);
@@ -224,7 +233,8 @@ class PostController extends Controller
 
         $posts = $this->postService->getPosts(5, [
           'status' => 'published',
-          'categoryId' => $blogCategoryId
+          'categoryId' => $blogCategoryId,
+          'site' => Site::launched() ? Site::MML : null,
         ]);
 
         return view('posts.blog', [

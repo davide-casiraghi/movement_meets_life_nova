@@ -5,9 +5,11 @@ namespace App\Models;
 use App\Generators\PostStructuredDataScriptGenerator;
 use App\Generators\StructuredDataScriptGeneratorInterface;
 use App\Helpers\TextHelpers;
+use App\Support\Site;
 use App\Traits\HasStructuredData;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 use Spatie\MediaLibrary\HasMedia; //used for Gallery field
 use Spatie\MediaLibrary\InteractsWithMedia; //used for Gallery field
 use Spatie\MediaLibrary\MediaCollections\Models\Media; //used for Gallery field
@@ -52,6 +54,7 @@ class Post extends Model implements HasMedia, Searchable
         'startDate',
         'endDate',
         'status',
+        'site',
     ];
 
     /**
@@ -90,6 +93,39 @@ class Post extends Model implements HasMedia, Searchable
                 'user_id' => 1,
             ]
         );
+    }
+
+    /** The article is shown on the physiotherapy website, not on movementmeetslife.com. */
+    public function hasMovedToFisio(): bool
+    {
+        return $this->site === Site::FISIO && Site::launched();
+    }
+
+    /**
+     * The link to the blog of movementmeetslife.com: after the launch of the physiotherapy website
+     * only one article is left there, and the link comes back with the second one.
+     */
+    public static function blogIsLinked(): bool
+    {
+        return ! Site::launched()
+            || static::query()->currentStatus('published')
+                ->where('site', Site::MML)
+                ->whereHas('category', fn ($query) => $query->where('name', 'like', '%blog%'))
+                ->count() > 1;
+    }
+
+    /** Address of the post on its website, in a language (the current one by default). */
+    public function publicUrl(?string $locale = null): string
+    {
+        $locale ??= app()->getLocale();
+        $slug = $this->getTranslation('slug', $locale);
+
+        // Before the launch the physiotherapy website is only a preview: the address is the old one, except there.
+        if ($this->site === Site::FISIO && (Site::launched() || Site::isFisio())) {
+            return Site::fisioUrl('fisio-article', ['post' => $slug], $locale);
+        }
+
+        return LaravelLocalization::getLocalizedURL($locale, url('/posts/'.$slug), [], true);
     }
 
     /**

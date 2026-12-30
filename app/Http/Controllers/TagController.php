@@ -7,6 +7,7 @@ use App\Http\Requests\TagSearchRequest;
 use App\Http\Requests\TagStoreRequest;
 use App\Models\Tag;
 use App\Services\TagService;
+use App\Support\Site;
 use Illuminate\Http\RedirectResponse;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 use Illuminate\View\View;
@@ -37,7 +38,7 @@ class TagController extends Controller
             return redirect()->route('home');
         }
 
-        $posts = $tag->posts()->get();
+        $posts = $tag->posts()->when(Site::launched(), fn ($query) => $query->where('site', Site::MML))->get();
 
         return view('tags.show', [
             'tag' => $tag,
