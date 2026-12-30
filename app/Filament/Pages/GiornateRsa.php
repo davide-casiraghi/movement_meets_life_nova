@@ -12,6 +12,7 @@ use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -137,7 +138,7 @@ class GiornateRsa extends Page implements HasTable
                         ->formatStateUsing(fn ($state) => self::money($state))),
                 TextColumn::make('invoice_id')
                     ->label('Fatturata')
-                    ->state(fn (RsaDay $record) => $record->isInvoiced() ? 'Sì · '.$record->invoice->display_number : 'No')
+                    ->state(fn (RsaDay $record) => $record->isInvoiced() ? 'Sì · '.$record->invoice->display_number : 'No'.($record->bill_next_month ? ' · con '.$record->billingMonth()->locale('it')->translatedFormat('F Y') : ''))
                     ->badge()
                     ->color(fn (RsaDay $record) => $record->isInvoiced() ? 'success' : 'gray')
                     ->url(fn (RsaDay $record) => $record->isInvoiced() ? route('filament.gestionale.invoice.pdf', $record->invoice_id) : null, shouldOpenInNewTab: true),
@@ -258,6 +259,10 @@ class GiornateRsa extends Page implements HasTable
                         ->live()
                         ->hintIcon(Heroicon::QuestionMarkCircle, tooltip: 'La pausa pranzo, non pagata: si toglie dalle ore. Es. dalle 9 alle 18 con 60 minuti di pausa = 8 ore. La pausa predefinita si imposta nella scheda della RSA.')
                         ->visible(fn (Get $get) => $get('duration') === 'hours'),
+                    Checkbox::make('bill_next_month')
+                        ->label('Fattura il mese seguente')
+                        ->helperText('La giornata entra nella fattura del mese dopo, non in quella del suo mese.')
+                        ->columnSpanFull(),
                     Textarea::make('note')
                         ->label(FormHelpers::optional('Nota'))
                         ->placeholder('Es. riunione di équipe')

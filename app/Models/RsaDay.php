@@ -16,9 +16,9 @@ class RsaDay extends Model
     /** duration => label */
     public const DURATIONS = ['hours' => 'Ore', 'full_day' => 'Giornata intera', 'half_day' => 'Mezza giornata'];
 
-    protected $fillable = ['rsa_facility_id', 'date', 'duration', 'starts_at', 'ends_at', 'break_minutes', 'hours', 'note', 'invoice_id'];
+    protected $fillable = ['rsa_facility_id', 'date', 'duration', 'starts_at', 'ends_at', 'break_minutes', 'hours', 'note', 'bill_next_month', 'invoice_id'];
 
-    protected $attributes = ['duration' => 'hours', 'break_minutes' => 0];
+    protected $attributes = ['duration' => 'hours', 'break_minutes' => 0, 'bill_next_month' => false];
 
     protected function casts(): array
     {
@@ -26,6 +26,7 @@ class RsaDay extends Model
             'date' => 'date',
             'hours' => 'decimal:2',
             'break_minutes' => 'integer',
+            'bill_next_month' => 'boolean',
         ];
     }
 
@@ -59,7 +60,26 @@ class RsaDay extends Model
     {
         $start = Carbon::create($year, $month);
 
-        return $query->whereBetween('date', [$start->toDateString(), $start->copy()->endOfMonth()->toDateString()]);
+        // Before the next month, not "until the last day": SQLite keeps the date with its time.
+        return $query->where('date', '>=', $start->toDateString())->where('date', '<', $start->copy()->addMonth()->toDateString());
+    }
+
+    /** The days billed with a month: its own, less the ones put off, plus the ones put off from the month before. */
+    public function scopeBilledWithMonth(Builder $query, int $year, int $month): Builder
+    {
+        $previous = Carbon::create($year, $month)->subMonth();
+
+        return $query->where(fn (Builder $q) => $q
+            ->where(fn (Builder $q) => $q->inMonth($year, $month)->where('bill_next_month', false))
+            ->orWhere(fn (Builder $q) => $q->inMonth($previous->year, $previous->month)->where('bill_next_month', true)));
+    }
+
+    /** The first day of the month it is billed with: its own, or the following one ("Fattura il mese seguente"). */
+    public function billingMonth(): Carbon
+    {
+        $month = Carbon::create($this->date->year, $this->date->month);
+
+        return $this->bill_next_month ? $month->addMonth() : $month;
     }
 
     /** Hours between two "H:i" times, less the break (0 when missing or not after). */
