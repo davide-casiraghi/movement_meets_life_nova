@@ -122,4 +122,16 @@ class PostCommentControllerTest extends TestCase
         $this->comment(['captcha_id' => $first['id'], 'captcha_answer' => (string) $first['sum']])->assertSessionHasNoErrors();
         $this->assertSame(1, Comment::count());
     }
+
+    #[Test]
+    #[DataProvider('sites')]
+    public function theHtmlOfACommentIsShownAsTextAndNotRun(string $site): void
+    {
+        $this->openArticle($site);
+        $this->post->comments()->create(['name' => 'Anna', 'email' => 'anna@example.com', 'body' => "Prima riga\n<script>alert('x')</script>"]);
+
+        $this->get($this->page)->assertOk()
+            ->assertDontSee("<script>alert('x')", false)
+            ->assertSee("Prima riga<br />\n&lt;script&gt;alert(", false);
+    }
 }

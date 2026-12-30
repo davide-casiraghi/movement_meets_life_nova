@@ -7,7 +7,7 @@
                 {{$comment->name}}
             </div>
             <div class="block text-xs mt-1">
-                {!! $comment->body !!}
+                {!! nl2br(e($comment->body)) !!}
             </div>
         </div>
     @endforeach
