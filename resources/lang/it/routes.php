@@ -10,4 +10,14 @@ return [
     'book-a-treatment' => 'prenota-un-trattamento',
     'book-a-treatment-old' => 'prenota-un-trattamento-old',
     'blog' => 'approfondimenti',
+    // iltuofisio.it (routes/fisio.php)
+    'fisio-services' => 'servizi',
+    'fisio-home-visits' => 'fisioterapia-a-domicilio',
+    'fisio-prices' => 'prezzi-e-domande',
+    'fisio-about' => 'chi-sono',
+    'fisio-articles' => 'articoli',
+    'fisio-article' => 'articoli/{post}',
+    'fisio-contact' => 'contatti',
+    'fisio-booking' => 'prenota',
+    'fisio-privacy' => 'privacy',
 ];

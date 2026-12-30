@@ -42,7 +42,9 @@
                 'elements' => [
                     [
                         'title' => trans('static_pages.about_me.studies'),
-                        'text' => trans('static_pages.about_me.studies_universities'),
+                        'text' => \App\Support\Site::launched()
+                            ? trans('static_pages.about_me.studies_on_fisio', ['url' => route('fisio.about')])
+                            : trans('static_pages.about_me.studies_universities'),
                     ],
                     [
                         'title' => trans('static_pages.about_me.movement_studies'),

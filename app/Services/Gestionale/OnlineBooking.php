@@ -14,7 +14,9 @@ use App\Models\PatientEvaluation;
 use App\Models\Service;
 use App\Models\User;
 use App\Support\Gestionale\Studio;
+use App\Support\Site;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
@@ -113,11 +115,20 @@ class OnlineBooking
         return in_array($time, $this->slotsOn($date, $duration), true);
     }
 
+    /**
+     * The active services marked "Visibile" in the Listino prezzi, of the website of the page.
+     * Until the physiotherapy website is launched, movementmeetslife.com offers them all.
+     */
+    private static function bookableServices(): Builder
+    {
+        return Service::query()->active()->visibleInBooking()
+            ->when(Site::launched() || Site::isFisio(), fn (Builder $query) => $query->forBookingSite(Site::current()));
+    }
+
     /** @return array<int, string> id => "Massaggio - 1h - 40,00 €" */
     public static function serviceOptions(): array
     {
-        // Only the active services marked "Visibile" in the Listino prezzi.
-        return Service::query()->active()->visibleInBooking()->orderBy('name')->get()
+        return self::bookableServices()->orderBy('name')->get()
             ->mapWithKeys(fn (Service $s) => [$s->id => $s->name.((float) $s->price > 0 ? ' - '.number_format((float) $s->price, 2, ',', '.').' €' : '')])
             ->all();
     }
@@ -130,7 +141,7 @@ class OnlineBooking
     public function book(array $data): Appointment
     {
         $professional = $this->professional();
-        $service = filled($data['service_id'] ?? null) ? Service::query()->active()->visibleInBooking()->find($data['service_id']) : null;
+        $service = filled($data['service_id'] ?? null) ? self::bookableServices()->find($data['service_id']) : null;
         $duration = $service?->duration_minutes ?: (int) self::config('duration_minutes');
         $start = CarbonImmutable::createFromFormat('Y-m-d H:i', $data['date'].' '.$data['time'], $this->timezone());
         $preference = ContactPreference::tryFrom((string) ($data['contact_preference'] ?? ''));

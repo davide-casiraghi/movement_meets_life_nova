@@ -23,6 +23,9 @@ class SitemapBuilder
 
     public const CACHE_UPDATED_AT = 'sitemap.updated_at';
 
+    /** The sitemap of the physiotherapy website. */
+    public const FISIO_CACHE_KEY = 'sitemap.fisio.xml';
+
     private const TTL_SECONDS = 86400;
 
     public function __construct(
@@ -50,6 +53,55 @@ class SitemapBuilder
         return $xml;
     }
 
+    /** The XML of the sitemap of the physiotherapy website. */
+    public function fisioXml(): string
+    {
+        $xml = Cache::get(self::FISIO_CACHE_KEY);
+
+        return is_string($xml) && $xml !== '' ? $xml : $this->refreshFisio();
+    }
+
+    /** Builds the sitemap of the physiotherapy website again and keeps it in the cache. */
+    public function refreshFisio(): string
+    {
+        $xml = $this->buildFisio()->render();
+
+        Cache::put(self::FISIO_CACHE_KEY, $xml, self::TTL_SECONDS);
+
+        return $xml;
+    }
+
+    private function buildFisio(): Sitemap
+    {
+        $sitemap = Sitemap::create();
+        $locales = array_keys(LaravelLocalization::getSupportedLocales());
+        $pages = [null, 'fisio-services', 'fisio-home-visits', 'fisio-prices', 'fisio-about', 'fisio-articles', 'fisio-contact', 'fisio-booking'];
+
+        foreach ($pages as $page) {
+            $urls = [];
+            foreach ($locales as $locale) {
+                $urls[$locale] = Site::fisioUrl($page, [], $locale);
+            }
+            $this->addAlternateUrls($sitemap, $urls);
+        }
+
+        foreach ($this->blogPosts(Site::FISIO) as $post) {
+            $this->addAlternateUrls($sitemap, $this->postService->getLocalizedUrls($post));
+        }
+
+        return $sitemap;
+    }
+
+    /** Published posts of the blog, of one website or (null) of both. */
+    private function blogPosts(?string $site): iterable
+    {
+        return $this->postService->getPosts(null, [
+            'status' => 'published',
+            'categoryId' => $this->postCategoryService->getIdByCategoryName('blog'),
+            'site' => $site,
+        ]);
+    }
+
     /** When the sitemap in the cache was built, or null. */
     public function updatedAt(): ?Carbon
     {
@@ -75,17 +127,14 @@ class SitemapBuilder
         // Pages with a translated URL (see resources/lang/*/routes.php)
         $this->addTranslatedRouteUrl($sitemap, 'routes.book-a-treatment');
         $this->addTranslatedRouteUrl($sitemap, 'routes.blog');
-        $this->addTranslatedRouteUrl($sitemap, 'routes.physiotherapy');
+        if (! Site::launched()) {
+            $this->addTranslatedRouteUrl($sitemap, 'routes.physiotherapy');
+        }
         $this->addTranslatedRouteUrl($sitemap, 'routes.about-me');
         $this->addTranslatedRouteUrl($sitemap, 'routes.treatments-ilan-lev-method');
 
         // BLOG POSTS (published posts of the blog category)
-        $blogCategoryId = $this->postCategoryService->getIdByCategoryName('blog');
-        $posts = $this->postService->getPosts(null, [
-            'status' => 'published',
-            'categoryId' => $blogCategoryId,
-        ]);
-        foreach ($posts as $post) {
+        foreach ($this->blogPosts(Site::launched() ? Site::MML : null) as $post) {
             // Each language has its own translated slug
             $this->addAlternateUrls($sitemap, $this->postService->getLocalizedUrls($post));
         }

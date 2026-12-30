@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Filament\Resources\Patients\PatientResource;
 use App\Models\Appointment;
+use App\Support\Site;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -32,11 +33,16 @@ class OnlineBookingMail extends Mailable
         $start = $this->appointment->starts_at->copy()->setTimezone($tz)->locale('it');
         $end = $this->appointment->ends_at->copy()->setTimezone($tz);
 
+        $record = ['record' => $this->appointment->patient_id, 'tab' => 'valutazioni'];
+
         return new Content(markdown: 'mail.online-booking', with: [
             'patient' => $this->appointment->patient,
             'when' => ucfirst($start->translatedFormat('l j F Y')).', '.$start->format('H:i').' - '.$end->format('H:i'),
             'service' => $this->appointment->service?->name ?? $this->appointment->title,
-            'url' => PatientResource::getUrl('view', ['record' => $this->appointment->patient_id, 'tab' => 'valutazioni'], panel: 'gestionale'),
+            // The gestionale is only on movementmeetslife.com, also for the bookings made on the other website.
+            'url' => Site::isFisio()
+                ? Site::mmlUrl(PatientResource::getUrl('view', $record, isAbsolute: false, panel: 'gestionale'))
+                : PatientResource::getUrl('view', $record, panel: 'gestionale'),
         ]);
     }
 }

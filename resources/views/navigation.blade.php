@@ -10,6 +10,14 @@
                 </a>
                 <a href="{{route('staticPages.aboutMe')}}" class="pr-8">@lang('static_pages.top_menu.about_me')</a>
             </div>
+            @if(\App\Support\Site::launched())
+                <div class="sm:col-span-4 font-medium z-10 block text-center sm:text-right font-semibold">
+                    <a href="{{route('staticPages.contactImprovisation')}}" class="pr-8">@lang('static_pages.footer.contact_improvisation')</a>
+                    <a href="{{route('events.next')}}" class="pr-8">@lang('static_pages.top_menu.events')</a>
+                    <a href="{{route('staticPages.treatments')}}" class="pr-8">@lang('static_pages.top_menu.ilm')</a>
+                    <a href="{{route('contact.index')}}" class="pr-8">@lang('static_pages.top_menu.contact')</a>
+                </div>
+            @else
             <div class="sm:col-span-4 font-medium z-10 block text-center sm:text-right font-semibold">
                 <a href="{{route('staticPages.physiotherapy')}}" class="pr-8">@lang('static_pages.top_menu.physiotherapy')</a>
                 <a href="{{route('staticPages.treatments')}}" class="pr-8">@lang('static_pages.top_menu.ilm')</a>
@@ -17,6 +25,7 @@
                 <!--<a href="{{route('posts.blog')}}" class="pr-8">@lang('static_pages.top_menu.blog')</a>-->
                 <!--<a href="{{route('insightsFeed')}}" class="pr-8">@lang('static_pages.top_menu.insights')</a>-->
             </div>
+            @endif
         </nav>
 
         {{--<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">

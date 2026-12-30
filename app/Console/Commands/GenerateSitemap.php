@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\Site;
 use App\Support\SitemapBuilder;
 use Illuminate\Console\Command;
 
@@ -15,6 +16,9 @@ class GenerateSitemap extends Command
     public function handle(SitemapBuilder $builder): int
     {
         $builder->refresh();
+        if (Site::launched()) {
+            $builder->refreshFisio();
+        }
         $this->components->info('Sitemap aggiornata.');
 
         return self::SUCCESS;

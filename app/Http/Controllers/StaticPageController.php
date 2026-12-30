@@ -7,6 +7,7 @@ use App\Services\PostCategoryService;
 use App\Services\PostService;
 use App\Services\Snippets\GalleryMasonryService;
 use App\Services\StaticPageService;
+use App\Support\Site;
 use Illuminate\Http\Request;
 use App\Services\TestimonialService;
 
@@ -88,6 +89,11 @@ class StaticPageController extends Controller
      */
     public function physiotherapy(PostService $postService, PostCategoryService $postCategoryService)
     {
+        // The home of the physiotherapy website takes its place.
+        if (Site::launched()) {
+            return redirect()->away(Site::fisioUrl(), 301);
+        }
+
         // Blog carousel at the bottom of the page: latest blog posts with an intro image.
         $carouselPosts = $postService->getPosts(null, [
             'status' => 'published',

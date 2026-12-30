@@ -59,6 +59,18 @@
                         </div>
 
                         <div class="col-span-6">
+                            @include('partials.forms.select', [
+                                'label' => 'Sito',
+                                'name' => 'site',
+                                'placeholder' => 'Scegli il sito',
+                                'records' => collect(\App\Support\Site::NAMES)->map(fn ($name, $id) => (object) ['id' => $id, 'name' => $name]),
+                                'selected' => old('site'),
+                                'required' => true,
+                                'extraClasses' => '',
+                            ])
+                        </div>
+
+                        <div class="col-span-6">
                             @include('partials.forms.textarea', [
                                     'label' => __('views.before_post_contents'),
                                     'name' => 'before_content',

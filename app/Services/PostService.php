@@ -133,7 +133,7 @@ class PostService
         foreach (array_keys(LaravelLocalization::getSupportedLocales()) as $locale) {
             $slug = $post->getTranslation('slug', $locale);
             if (filled($slug)) {
-                $urls[$locale] = LaravelLocalization::getLocalizedURL($locale, url('/posts/' . $slug), [], true);
+                $urls[$locale] = $post->publicUrl($locale);
             }
         }
 

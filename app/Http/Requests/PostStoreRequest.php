@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Support\Site;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class PostStoreRequest extends FormRequest
 {
@@ -26,6 +28,7 @@ class PostStoreRequest extends FormRequest
         $rules = [
             'title' => ['required', 'string', 'max:255'],
             'category_id' => ['required', 'integer'],
+            'site' => ['required', Rule::in(array_keys(Site::NAMES))],
             'intro_text' => ['nullable', 'string'],
             'body' => ['nullable', 'string'],
             'featured' => ['nullable'],

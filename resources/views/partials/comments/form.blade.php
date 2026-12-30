@@ -1,4 +1,4 @@
-<form method="POST" action="{{ route('postComments.store') }}" >
+<form method="POST" action="{{ route(\App\Support\Site::isFisio() ? 'fisio.comments.store' : 'postComments.store') }}" >
     @csrf
     @honeypot
 
