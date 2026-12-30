@@ -115,6 +115,47 @@ class FatturaIlMeseRsaTest extends TestCase
     }
 
     #[Test]
+    public function aDayPutOffIsBilledWithTheFollowingMonth(): void
+    {
+        $december = $this->day('2026-12-02', 4);
+        $putOff = $this->day('2026-12-31', 6);
+        $january = $this->day('2027-01-08', 5);
+        $januaryPutOff = $this->day('2027-01-31', 2);
+
+        // The checkbox of "Modifica giornata RSA".
+        foreach ([$putOff, $januaryPutOff] as $day) {
+            Livewire::test(GiornateRsa::class)
+                ->filterTable('month', ['value' => null])
+                ->mountTableAction('edit', $day)
+                ->assertMountedActionModalSee('Fattura il mese seguente')
+                ->assertTableActionDataSet(['bill_next_month' => false])
+                ->setTableActionData(['starts_at' => '09:00', 'ends_at' => '13:00', 'break_minutes' => 0, 'bill_next_month' => true])
+                ->callMountedTableAction()
+                ->assertHasNoTableActionErrors();
+            $this->assertTrue($day->fresh()->bill_next_month);
+        }
+
+        // By month of billing, across the year: 4 hours each after the edit.
+        $this->assertSame([['Febbraio 2027', 4.0], ['Gennaio 2027', 9.0], ['Dicembre 2026', 4.0]], RsaBilling::summary()->map(fn ($r) => [$r['label'], $r['to_bill_hours']])->all());
+        Livewire::test(GiornateRsa::class)->assertSee('No · con gennaio 2027');
+
+        $ids = fn (int $year, int $month) => RsaBilling::unbilledDays($this->rsa, $year, $month)->pluck('id')->all();
+        $this->assertSame([$december->id], $ids(2026, 12));
+        $this->assertSame([$putOff->id, $january->id], $ids(2027, 1));
+        $this->assertSame([$januaryPutOff->id], $ids(2027, 2));
+
+        Livewire::withQueryParams(['rsa' => $this->rsa->id, 'mese' => '2027-01'])->test(CreateInvoice::class)
+            ->call('create')->assertHasNoFormErrors();
+        $invoice = Invoice::sole();
+        $this->assertSame('270.00', $invoice->taxable_amount);
+        $this->assertSame([null, $invoice->id, $invoice->id, null], [$december->fresh()->invoice_id, $putOff->fresh()->invoice_id, $january->fresh()->invoice_id, $januaryPutOff->fresh()->invoice_id]);
+
+        // The checkbox off again: back to its own month.
+        $januaryPutOff->fresh()->update(['bill_next_month' => false]);
+        $this->assertSame([$januaryPutOff->id], $ids(2027, 1));
+    }
+
+    #[Test]
     public function theRivalsaIsAddedWhenAgreedAndTheStampOnlyOver7747(): void
     {
         $this->rsa->update(['inps_contribution' => true, 'cig' => 'Z1A2B3C4D5']);

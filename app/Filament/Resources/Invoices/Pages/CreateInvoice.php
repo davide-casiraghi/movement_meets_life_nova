@@ -113,8 +113,8 @@ class CreateInvoice extends CreateRecord
     }
 
     /**
-     * "Fattura il mese" of Giornate RSA (?rsa=id&mese=2026-12): the invoice of the days of that month
-     * not billed yet, filled as an RSA wants it (RsaBilling). Nothing is saved until "Crea documento".
+     * "Fattura il mese" of Giornate RSA (?rsa=id&mese=2026-12): the invoice of the days to bill
+     * with that month, filled as an RSA wants it (RsaBilling). Nothing is saved until "Crea documento".
      */
     private function fillFromRsaMonth(): bool
     {
@@ -140,7 +140,7 @@ class CreateInvoice extends CreateRecord
 
         Notification::make()
             ->title("Fattura di {$label} per {$rsa->name}")
-            ->body('Controlla i dati e clicca "Crea documento": le giornate del mese diventeranno fatturate.')
+            ->body('Controlla i dati e clicca "Crea documento": le giornate comprese diventeranno fatturate.')
             ->info()
             ->send();
 

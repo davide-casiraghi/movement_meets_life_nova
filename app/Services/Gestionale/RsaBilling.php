@@ -27,10 +27,10 @@ class RsaBilling
 
     public const INPS_RATE = 4;
 
-    /** The days of a month not billed yet. */
+    /** The days to bill with a month, not billed yet (RsaDay::scopeBilledWithMonth). */
     public static function unbilledDays(RsaFacility $rsa, int $year, int $month): Collection
     {
-        return $rsa->days()->inMonth($year, $month)->whereNull('invoice_id')->orderBy('date')->get();
+        return $rsa->days()->billedWithMonth($year, $month)->whereNull('invoice_id')->orderBy('date')->get();
     }
 
     /**
@@ -89,7 +89,7 @@ class RsaBilling
         ];
     }
 
-    /** After "Crea documento": the days of the month (still unbilled) belong to the invoice. */
+    /** After "Crea documento": the days of the form (still unbilled) belong to the invoice. */
     public static function link(Invoice $invoice, array $dayIds): int
     {
         return RsaDay::query()
@@ -128,20 +128,20 @@ class RsaBilling
     }
 
     /**
-     * "Riepilogo": by RSA and month, the hours and amounts, billed and to bill (newest first).
+     * "Riepilogo": by RSA and month of billing, the hours and amounts, billed and to bill (newest first).
      *
      * @return Collection<int, array{rsa: RsaFacility, year: int, month: int, label: string, hours: float, amount: float, billed: float, to_bill_hours: float, to_bill: float}>
      */
-    public static function summary(?int $year = null): Collection
+    public static function summary(): Collection
     {
         return RsaDay::query()
             ->with('facility')
-            ->when($year, fn ($query) => $query->whereYear('date', $year))
             ->get()
-            ->groupBy(fn (RsaDay $day) => $day->rsa_facility_id.'|'.$day->date->format('Y-m'))
+            ->groupBy(fn (RsaDay $day) => $day->rsa_facility_id.'|'.$day->billingMonth()->format('Y-m'))
             ->map(function (Collection $days) {
                 /** @var RsaDay $first */
                 $first = $days->first();
+                $month = $first->billingMonth();
                 $rate = (float) $first->facility->hourly_rate;
                 $unbilled = $days->whereNull('invoice_id');
                 $hours = (float) $days->sum('hours');
@@ -150,9 +150,9 @@ class RsaBilling
                 return [
                     'rsa' => $first->facility,
                     'name' => $first->facility->name,
-                    'year' => $first->date->year,
-                    'month' => $first->date->month,
-                    'label' => ucfirst($first->date->locale('it')->translatedFormat('F Y')),
+                    'year' => $month->year,
+                    'month' => $month->month,
+                    'label' => self::monthLabel($month->year, $month->month),
                     'hours' => $hours,
                     'amount' => round($hours * $rate, 2),
                     'billed' => round(($hours - $toBillHours) * $rate, 2),
