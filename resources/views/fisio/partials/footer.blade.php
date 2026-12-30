@@ -16,10 +16,10 @@
             @endforeach
         </ul>
         <ul class="space-y-2">
-            @foreach (LaravelLocalization::getSupportedLocales() as $code => $locale)
-                <li><a href="{{ $localizedUrls[$code] ?? \App\Support\Site::fisioUrl(null, [], $code) }}" hreflang="{{ $code }}" lang="{{ $code }}" @class(['hover:text-white hover:underline', 'font-semibold text-white' => $code === app()->getLocale()])>{{ $code === 'it' ? 'Italiano' : 'English' }}</a></li>
+            @foreach (['it' => 'Italiano', 'en' => 'English'] as $code => $language)
+                <li><a href="{{ $localizedUrls[$code] ?? \App\Support\Site::fisioUrl(null, [], $code) }}" hreflang="{{ $code }}" lang="{{ $code }}" @class(['hover:text-white hover:underline', 'font-semibold text-white' => $code === app()->getLocale()])>{{ $language }}</a></li>
             @endforeach
-            <li><a href="{{ route('fisio.privacy') }}" class="hover:text-white hover:underline">{{ __('fisio.nav.privacy') }}</a></li>
+            <li class="mt-4 border-t border-white/20 pt-4"><a href="{{ route('fisio.privacy') }}" class="hover:text-white hover:underline">{{ __('fisio.nav.privacy') }}</a></li>
             <li><a href="{{ \App\Support\Site::mmlUrl(app()->getLocale()) }}" class="hover:text-white hover:underline">{{ __('fisio.footer.other_site') }}</a></li>
         </ul>
     </div>
