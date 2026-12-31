@@ -146,6 +146,28 @@ return [
         ],
     ],
 
+    /*
+     * "Contabilità > Tasse": estimate for the regime forfettario with the INPS Gestione Separata.
+     * "defaults" are proposed until the parameters of a year are saved from the page.
+     */
+    'taxes' => [
+        'defaults' => [
+            'coefficient' => 78,       // Health professions (allegato 4, L. 190/2014)
+            'substitute_rate' => 5,    // First five years of a new activity, if the requirements are met; then 15
+            'inps_rate' => 26.07,      // Professionals without another fund nor a pension (circ. INPS 8/2026)
+        ],
+        // The year proposed as "Primo anno di attività", until its parameters are saved.
+        'first_year' => 2027,
+        // Highest income subject to INPS contributions, by year. A missing year uses the last one known.
+        'inps_income_cap' => [2025 => 120607, 2026 => 122295],
+        // Revenue limits, by year: over "limit" the regime ends the year after, over "exit" at once.
+        // 2027: Legge di Bilancio 2027; for the VAT the limit is still 85.000 €.
+        'limits' => [
+            2026 => ['limit' => 85000, 'exit' => 100000, 'vat_limit' => 85000],
+            2027 => ['limit' => 100000, 'exit' => 115000, 'vat_limit' => 85000],
+        ],
+    ],
+
     // Data of the practice printed in the forms (placeholders "Studio").
     'studio' => [
         'practitioner' => env('GESTIONALE_PRACTITIONER', 'Casiraghi Davide'),

@@ -63,6 +63,8 @@
 
         @if ($tab === 'unpaid_sessions')
             @include('filament.gestionale.unpaid-sessions')
+        @elseif ($tab === 'taxes')
+            @include('filament.gestionale.taxes')
         @elseif ($this->hasTable())
             <div wire:key="accounting-table-{{ $tab }}" @class(['gest-expenses' => $tab === 'expenses'])>
                 {{ $this->table }}

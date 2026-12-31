@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Enums\ExpenseCategory;
 use App\Filament\Pages\Concerns\ManagesAccountingExports;
+use App\Filament\Pages\Concerns\ManagesTaxes;
 use App\Enums\InvoiceType;
 use App\Filament\Pages\Schemas\ExpenseForm;
 use App\Filament\Pages\Schemas\SupplierInvoiceForm;
@@ -39,12 +40,13 @@ use Livewire\Attributes\Url;
 /**
  * Accounting: month and year summary, tabs and the list of issued invoices.
  * Working for now: "Nuova fattura", the summary, the "Fatture Attive" list and
- * the "Proforma", "Sedute da saldare" and "Spese" tabs. The other tabs and the statistics are still to be built.
+ * the "Proforma", "Sedute da saldare", "Spese" and "Tasse" tabs. The other tabs and the statistics are still to be built.
  */
 class Contabilita extends Page implements HasTable
 {
     use InteractsWithTable;
     use ManagesAccountingExports;
+    use ManagesTaxes;
 
     protected static ?string $slug = 'contabilita';
 
@@ -64,6 +66,7 @@ class Contabilita extends Page implements HasTable
         'proforma' => 'Proforma',
         'unpaid_sessions' => 'Sedute da saldare',
         'expenses' => 'Spese',
+        'taxes' => 'Tasse',
     ];
 
     #[Url]

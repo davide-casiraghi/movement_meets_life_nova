@@ -214,6 +214,23 @@
     .gest-tab { background: #e5e7eb; color: #374151; border-radius: 0.5rem; padding: 0.45rem 0.9rem; font-weight: 600; font-size: 0.95rem; }
     .gest-tab:hover { background: #d1d5db; }
     .gest-tab-active, .gest-tab-active:hover { background: var(--gest-accent); color: #fff; }
+    /* Contabilità, "Tasse" */
+    .gest-tax { display: flex; flex-direction: column; gap: 1rem; }
+    .gest-tax-hidden .gest-tax-amount { filter: blur(0.45rem); user-select: none; }
+    .gest-tax-notice { background: #fffbeb; border: 1px solid #fcd34d; color: #78350f; border-radius: 0.5rem; padding: 0.75rem 1rem; font-size: 0.9rem; line-height: 1.5; }
+    .gest-tax-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+    @media (max-width: 64rem) { .gest-tax-columns { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 40rem) { .gest-tax .gest-info-card-grid { grid-template-columns: 1fr; } .gest-tax .gest-info-card { padding: 1rem; } }
+    .gest-tax-table { width: 100%; font-size: 0.92rem; color: #374151; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    .gest-tax-table th, .gest-tax-table td { padding: 0.5rem 0; border-bottom: 1px solid #f3f4f6; text-align: left; vertical-align: top; font-weight: 400; }
+    .gest-tax-table th + th, .gest-tax-table td { text-align: right; white-space: nowrap; padding-left: 0.75rem; }
+    .gest-tax-table thead th { font-weight: 600; color: #6b7280; font-size: 0.82rem; }
+    .gest-tax-table .gest-tax-total > * { font-weight: 700; color: #111827; border-bottom: 0; }
+    .gest-tax-table small { display: block; color: #6b7280; }
+    .gest-tax-bar { height: 0.6rem; border-radius: 1rem; background: #e5e7eb; overflow: hidden; margin: 0.6rem 0; }
+    .gest-tax-bar > div { height: 100%; background: #16a34a; }
+    .gest-tax-bar > .gest-tax-bar-over { background: #dc2626; }
+    .gest-tax-foot { color: #6b7280; font-size: 0.85rem; line-height: 1.5; }
     /* Contabilità, "Sedute da saldare" */
     .gest-unpaid { background: #fff; border-radius: 0.25rem; box-shadow: 0 1px 3px #0000001a; overflow: visible; }
     .gest-unpaid-head, .gest-unpaid-row { display: grid; grid-template-columns: 2fr 2fr 1.4fr; align-items: center; padding: 0 1rem; }
