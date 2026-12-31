@@ -66,8 +66,8 @@ class Studio
 
     public static function isSaved(): bool
     {
-        // The default template of the Esercizi is kept here too, but it is not the data of the practice.
-        return \Illuminate\Support\Arr::except(static::data(), ['exercise_template', 'exercise_template_saved_at']) !== [];
+        // The default template of the Esercizi and the parameters of "Contabilità > Tasse" are kept here too, but they are not the data of the practice.
+        return \Illuminate\Support\Arr::except(static::data(), ['exercise_template', 'exercise_template_saved_at', 'taxes', 'tax_plan']) !== [];
     }
 
     public static function isCompany(): bool
