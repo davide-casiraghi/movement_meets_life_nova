@@ -130,6 +130,35 @@ class ProspettoTasseTest extends TestCase
             ->assertDontSee('Stima tasse');
     }
 
+    #[Test]
+    public function anInvoiceCanBeMarkedAsCollectedLaterAndBack(): void
+    {
+        $invoice = $this->invoice(['number' => 1, 'total' => 700, 'paid' => false]);
+
+        $page = Livewire::test(Contabilita::class)
+            ->assertTableActionVisible('markCollected', $invoice)
+            ->assertTableActionHidden('markToCollect', $invoice)
+            // Not in the future.
+            ->callTableAction('markCollected', $invoice, ['paid_on' => '2027-03-11'])
+            ->assertHasTableActionErrors(['paid_on']);
+        $this->assertFalse($invoice->refresh()->paid);
+
+        $page->setTableActionData(['paid_on' => '2027-03-05'])->callMountedTableAction()
+            ->assertHasNoTableActionErrors()
+            ->assertNotified('Fattura 1/2027 segnata come incassata')
+            ->assertTableActionHidden('markCollected', $invoice);
+        $this->assertSame('2027-03-05', $invoice->refresh()->paid_on->format('Y-m-d'));
+        $this->assertSame([['label' => 'Marzo', 'revenue' => 700.0]], array_map(
+            fn (array $month) => ['label' => $month['label'], 'revenue' => $month['revenue']],
+            $page->instance()->getTaxes()['months'],
+        ));
+
+        $page->callTableAction('markToCollect', $invoice);
+        $this->assertFalse($invoice->refresh()->paid);
+        $this->assertNull($invoice->paid_on);
+        $this->assertSame(0.0, (float) $page->instance()->getTaxes()['invoiced']);
+    }
+
     private function invoice(array $attributes): Invoice
     {
         return Invoice::create([
