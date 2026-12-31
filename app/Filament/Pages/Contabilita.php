@@ -21,6 +21,7 @@ use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\DatePicker;
 use Filament\Notifications\Notification;
 use Filament\Support\Enums\Width;
 use Filament\Pages\Page;
@@ -523,6 +524,41 @@ class Contabilita extends Page implements HasTable
                         ->url(fn (Invoice $record) => ProformaActions::invoicePdfUrl($record))
                         ->openUrlInNewTab(),
                     ProformaActions::sendInvoice('sendInvoice'),
+                    // "Data incasso" decides the year and month of the revenue in "Tasse".
+                    Action::make('markCollected')
+                        ->label('Segna come incassata')
+                        ->icon(Heroicon::OutlinedBanknotes)
+                        ->visible(fn (Invoice $record) => ! $record->paid && auth()->user()->can('update', $record))
+                        ->modalHeading(fn (Invoice $record) => "Fattura {$record->display_number} incassata")
+                        ->modalDescription(fn (Invoice $record) => 'Totale: '.$this->money((float) $record->total))
+                        ->modalWidth(Width::Medium)
+                        ->modalSubmitActionLabel('Segna come incassata')
+                        ->modalCancelActionLabel('Annulla')
+                        ->schema([
+                            DatePicker::make('paid_on')
+                                ->label('Data incasso')
+                                ->helperText('Il giorno in cui hai ricevuto il pagamento: conta per le tasse.')
+                                ->native(false)
+                                ->displayFormat('d-m-Y')
+                                ->default(fn () => today(config('gestionale.timezone'))->format('Y-m-d'))
+                                ->maxDate(fn () => today(config('gestionale.timezone'))->format('Y-m-d'))
+                                ->required(),
+                        ])
+                        ->action(function (Invoice $record, array $data): void {
+                            $record->update(['paid' => true, 'paid_on' => $data['paid_on']]);
+                            Notification::make()->title("Fattura {$record->display_number} segnata come incassata")->success()->send();
+                        }),
+                    Action::make('markToCollect')
+                        ->label('Segna come da incassare')
+                        ->icon(Heroicon::OutlinedArrowUturnLeft)
+                        ->visible(fn (Invoice $record) => $record->paid && auth()->user()->can('update', $record))
+                        ->requiresConfirmation()
+                        ->modalHeading(fn (Invoice $record) => "Segnare la fattura {$record->display_number} come da incassare?")
+                        ->modalDescription('La data di incasso verrà tolta e la fattura uscirà dalla stima delle tasse.')
+                        ->action(function (Invoice $record): void {
+                            $record->update(['paid' => false, 'paid_on' => null]);
+                            Notification::make()->title("Fattura {$record->display_number} segnata come da incassare")->success()->send();
+                        }),
                     // "Nuova fattura" filled as this one (number and date of today): saved only with "Crea documento".
                     Action::make('duplicateInvoice')
                         ->label('Duplica')
