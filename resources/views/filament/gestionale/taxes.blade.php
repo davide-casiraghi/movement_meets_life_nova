@@ -130,3 +130,6 @@
         </p>
     </div>
 @endif
+
+{{-- A page with a table leaves the modals of its actions to the table, that this tab does not have. --}}
+<x-filament-actions::modals />

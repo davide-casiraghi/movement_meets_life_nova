@@ -46,6 +46,8 @@ class ProspettoTasseTest extends TestCase
         $this->invoice(['number' => 2, 'year' => 2026, 'issued_on' => '2026-12-01', 'total' => 800, 'paid' => true, 'paid_on' => '2026-12-01']);
 
         $page = Livewire::test(Contabilita::class)->set('tab', 'taxes')
+            // Without it "Parametri" and "Imposta obiettivo" would not open.
+            ->assertSeeHtml('wire:partial="action-modals"')
             ->assertSee(['Stima tasse 2027', 'ancora da confermare', 'Gennaio', 'Febbraio', 'Una fattura del 2027 ancora da incassare', '700,00 €', '30 giugno 2028'])
             // 2000 x 78% = 1560; INPS 26.07% = 406.69; tax 5% = 78.
             ->assertSee(['1.560,00 €', '406,69 €', '78,00 €', '484,69 €']);
