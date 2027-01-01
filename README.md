@@ -111,6 +111,7 @@ The server must run the Laravel scheduler (`* * * * * php artisan schedule:run`)
 |---|---|
 | `sitemap:generate` | daily |
 | `gestionale:backup` (encrypted database backup) | daily at 02:30 |
+| `gestionale:backup --if-missing` (only if the backup of the night is missing) | daily at 03:30, 05:30 and 07:30 |
 | `backup:clean` / `backup:monitor` | daily at 03:15 / 09:00 |
 | emails for expiring repetitive events | daily |
 | prune the access log older than 24 months | monthly |

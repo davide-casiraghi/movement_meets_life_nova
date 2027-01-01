@@ -3,6 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Models\PatientAttachment;
+use App\Repositories\DatabaseBackupRepository;
+use App\Services\Gestionale\BackupRequests;
 use App\Services\Gestionale\BucketBackupFiles;
 use Illuminate\Console\Command;
 
@@ -13,12 +15,26 @@ use Illuminate\Console\Command;
  */
 class RunEncryptedBackup extends Command
 {
-    protected $signature = 'gestionale:backup';
+    protected $signature = 'gestionale:backup
+        {--if-missing : Solo se manca il backup di questa notte (es. il server si è riavviato durante il backup)}';
+
+    /** Every night at this time (UTC, config app.timezone). */
+    public const NIGHTLY_AT = '02:30';
 
     protected $description = 'Backup cifrato (AES-256) del database, degli allegati dei pazienti e delle immagini del sito (su Laravel Cloud copiati dai bucket). Si rifiuta di partire senza BACKUP_ARCHIVE_PASSWORD.';
 
-    public function handle(): int
+    public function handle(DatabaseBackupRepository $backups): int
     {
+        if ($this->option('if-missing')) {
+            // The names of the backups are their date and time (e.g. 2026-12-31-02-30-32.zip).
+            $latest = $backups->getAll()[0] ?? '';
+            if ($latest >= today()->setTimeFromTimeString(self::NIGHTLY_AT)->format('Y-m-d-H-i-s')
+                || (BackupRequests::inBackground() && BackupRequests::pending())) {
+                return self::SUCCESS;
+            }
+            $this->warn('Il backup di questa notte manca: nuovo tentativo.');
+        }
+
         $password = (string) config('backup.backup.password');
 
         if (strlen($password) < 20) {
