@@ -78,7 +78,8 @@ class Kernel extends ConsoleKernel
     private function inProcess(Schedule $schedule, string $command): CallbackEvent
     {
         return $schedule->call(function () use ($command): bool {
-            $ok = Artisan::call($command) === 0;
+            // --verbose: Laravel Cloud runs schedule:run --quiet, which would silence the output of the command too.
+            $ok = Artisan::call($command, ['--verbose' => true]) === 0;
             // Laravel Cloud logs the output only of the tasks with their own process.
             if (laravel_cloud()) {
                 Log::info(trim(Artisan::output()));

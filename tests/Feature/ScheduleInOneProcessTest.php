@@ -11,6 +11,7 @@ use Illuminate\Console\Scheduling\CallbackEvent;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\Test;
@@ -70,5 +71,24 @@ class ScheduleInOneProcessTest extends TestCase
         Storage::shouldReceive('disk')->andThrow(new \RuntimeException('bucket'));
 
         $this->assertFalse($this->event('gestionale:run-requested-backup')->filtersPass($this->app));
+    }
+
+    /** Laravel Cloud runs "schedule:run --quiet": the output is still logged. */
+    #[Test]
+    public function theOutputIsLoggedOnLaravelCloudEvenIfQuiet(): void
+    {
+        $this->travelTo('2027-01-02 02:31:00');
+        Storage::fake('private');
+        Log::spy();
+        $_SERVER['LARAVEL_CLOUD'] = '1';
+
+        try {
+            $this->app->make(\Illuminate\Contracts\Console\Kernel::class)->call('schedule:run', ['--quiet' => true]);
+        } finally {
+            unset($_SERVER['LARAVEL_CLOUD']);
+        }
+
+        Log::shouldHaveReceived('info')->with('Reminders: 0 email inviate.')->once();
+        Log::shouldHaveReceived('info')->with('Scheduled messages: 0 email inviate.')->once();
     }
 }
