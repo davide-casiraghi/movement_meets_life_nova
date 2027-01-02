@@ -52,11 +52,11 @@ class MissingBackupTest extends TestCase
     public function theLocksOfTheEmailTasksExpireSoonIfTheServerStops(): void
     {
         $locks = collect($this->app->make(Schedule::class)->events())
-            ->filter(fn (Event $event) => $event->withoutOverlapping && str_contains($event->command, 'gestionale:send-'));
+            ->filter(fn (Event $event) => $event->withoutOverlapping && str_starts_with((string) $event->description, 'gestionale:send-'));
 
         $this->assertCount(3, $locks);
         foreach ($locks as $event) {
-            $this->assertSame(10, $event->expiresAt, $event->command);
+            $this->assertSame(10, $event->expiresAt, $event->description);
         }
     }
 }
